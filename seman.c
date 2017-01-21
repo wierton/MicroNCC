@@ -712,6 +712,8 @@ int analyse_function(Node *root, Spec *functype) {
 	wt_assert(root->reduce_rule == AST_Block_is_Specifier_FuncDec_CompSt);
 
 	push_barrier();
+	char *funcname = get_child_node_dw(root, 2, FuncDec, ID)->idtype->cons.supval.st;
+	push_variable(root, funcname, functype);
 	/*register function arguments*/
 	for(int i = 0; i < functype->func.argv; i++) {
 		Spec *type = functype->func.arglist[i].type;
@@ -730,6 +732,17 @@ int analyse_function(Node *root, Spec *functype) {
 		stmt = get_child_node_w(stmtlist, Stmt);
 		analyse_statement(stmt);
 		stmtlist = get_child_node(stmtlist, StmtList);
+		/*check return type*/
+		if(stmt->reduce_rule == AST_Stmt_is_RETURN_SEMI) {
+			if(functype->func.ret != NULL) {
+				yyerr("line :%d: error: nonvoid function '%s' should return a value.", root->lineno, funcname);
+			}
+		}else if(stmt->reduce_rule == AST_Stmt_is_RETURN_Exp_SEMI) {
+			Spec *exptype = get_child_node_w(stmt, Exp)->idtype;
+			if(!type_is_compatible(functype->func.ret, exptype)) {
+				yyerr("line %d: error in function '%s': no viable conversion from returned value of type '%s' to function return type '%s'.\n", root->lineno, funcname, type_format(exptype), type_format(functype->func.ret));
+			}
+		}
 	}
 
 	pop_scope();
@@ -761,7 +774,7 @@ int semantic_analysis(Node *root)
 	Node *blocklist = get_child_node_w(root, BlockList);
 
 	//block reduce
-	while(blocklist != NULL) {
+	while(blocklist) {
 		Spec *type = NULL;
 		Node *idlist = NULL;
 		Node *block = get_child_node_w(blocklist, Block);
@@ -788,6 +801,12 @@ int semantic_analysis(Node *root)
 	}
 
 	return 0;
+}
+
+void print_intercode(Node *root) {
+
+	print_intercode(root->child);
+	print_intercode(root->sibling);
 }
 
 void init_seman()

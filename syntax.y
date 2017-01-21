@@ -122,6 +122,7 @@ Stmt:Exp SEMI {$$=build_subast(AST_Stmt_is_Exp_SEMI, &@$, $1, $2);}
 	|VarDef {$$=build_subast(AST_Stmt_is_VarDef, &@$, $1);}
 	|CompSt {$$=build_subast(AST_Stmt_is_CompSt, &@$, $1);}
 	|SEMI {}
+	|RETURN SEMI {$$=build_subast(AST_Stmt_is_RETURN_SEMI, &@$, $1, $2);}
 	|RETURN Exp SEMI {$$=build_subast(AST_Stmt_is_RETURN_Exp_SEMI, &@$, $1, $2, $3);}
 	|IF LP Exp RP Stmt %prec LOWWER_THAN_ELSE {$$=build_subast(AST_Stmt_is_IF_LP_Exp_RP_Stmt, &@$, $1, $2, $3, $4, $5);}
 	|IF LP Exp RP Stmt ELSE Stmt {$$=build_subast(AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt, &@$, $1, $2, $3, $4, $5, $6, $7);}

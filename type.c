@@ -91,10 +91,24 @@ bool type_is_num(Spec *type) {
 	return type_is_bit(type) || type_is_float(type);
 }
 
+bool type_is_pointer(Spec *type) {
+	if(!type
+	|| type->btype != SpecTypeComplex
+	|| type->comp.plevel <= 0)
+		return false;
+	return true;
+}
+
 bool type_is_compatible(Spec *typeA, Spec *typeB) {
+	bool is_a_bit = type_is_bit(typeA);
+	bool is_b_bit = type_is_bit(typeB);
+	bool is_a_ptr = type_is_pointer(typeA);
+	bool is_b_ptr = type_is_pointer(typeB);
 	bool is_a_number = type_is_num(typeA);
 	bool is_b_number = type_is_num(typeB);
+	if(compare_type(typeA, typeB)) return true;
 	if(is_a_number && is_b_number) return true;
+	if(is_a_bit && is_b_ptr || is_b_bit && is_a_ptr) return true;
 	return false;
 }
 

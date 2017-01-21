@@ -71,6 +71,7 @@ int yyerr(const char *format, ...)
 	int done;
 	va_list arg;
 	extern int curlineno;
+	is_syntax_error = true;
 	va_start(arg, format);
 	done = vfprintf(stderr, format, arg);
 	va_end(arg);

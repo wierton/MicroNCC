@@ -438,16 +438,16 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  10
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   652
+#define YYLAST   634
 
 /* YYNTOKENS -- Number of terminals.  */
 #define YYNTOKENS  48
 /* YYNNTS -- Number of nonterminals.  */
 #define YYNNTS  22
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  77
+#define YYNRULES  78
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  164
+#define YYNSTATES  165
 
 /* YYTRANSLATE[YYX] -- Symbol number corresponding to YYX as returned
    by yylex, with out-of-bounds checking.  */
@@ -501,11 +501,11 @@ static const yytype_uint8 yyrline[] =
        0,    72,    72,    75,    76,    79,    80,    81,    82,    85,
       86,    90,    93,    94,    97,    98,   102,   103,   106,   107,
      110,   113,   117,   118,   121,   122,   123,   124,   125,   126,
-     127,   128,   129,   130,   134,   138,   139,   142,   143,   146,
-     147,   148,   160,   161,   165,   166,   169,   173,   174,   175,
+     127,   128,   129,   130,   131,   135,   139,   140,   143,   144,
+     147,   148,   149,   161,   162,   166,   167,   170,   174,   175,
      176,   177,   178,   179,   180,   181,   182,   183,   184,   185,
      186,   187,   188,   189,   190,   191,   192,   193,   194,   195,
-     196,   197,   198,   199,   200,   201,   202,   203
+     196,   197,   198,   199,   200,   201,   202,   203,   204
 };
 #endif
 
@@ -554,23 +554,23 @@ static const yytype_uint16 yytoknum[] =
      STATE-NUM.  */
 static const yytype_int16 yypact[] =
 {
-     -33,   -53,   -40,    21,   -53,   -33,   -16,   -53,   -18,     9,
-     -53,   -53,   -15,   -53,   -53,    -4,    14,    27,    31,    52,
-      54,    24,   -33,    62,   -53,    44,   -15,    -5,   104,   -53,
-     -53,   -15,    88,   -15,    61,   -33,   -15,    64,   -53,   -53,
-      46,    70,    65,   -15,    88,    88,    88,    53,    56,    88,
-      88,   -53,    73,   104,    75,    79,    88,   -53,   -53,    85,
-     -53,    90,   104,   -53,   -15,   182,   -53,   462,    93,   -53,
-     -53,    95,   -53,   -53,   -53,    42,    62,   602,   602,    50,
-     -53,   -53,    50,   210,    88,    78,    88,    88,   238,   140,
-     -53,   -53,    88,    88,    88,    88,    88,    88,    88,    88,
-      88,    88,    88,    88,    88,    88,    88,    88,    83,    88,
-     -53,    84,   -53,   -53,   -53,   -53,   266,    87,   294,   322,
-     -53,   -53,   112,    89,   462,    23,    23,   619,   619,    23,
-      23,   602,   574,   546,   518,   -11,   -11,    50,    50,   490,
-     350,   -53,   462,   -53,   104,    88,   104,    88,   -53,    88,
-     -53,   124,   378,   -53,   406,   -53,   104,   113,    88,   -53,
-     -53,   434,   104,   -53
+      42,   -53,   -40,     8,   -53,    42,   -17,   -53,   -18,     0,
+     -53,   -53,   -15,   -53,   -53,     9,    -4,    18,    21,    19,
+      28,    17,    42,    24,   -53,    39,   -15,    55,   105,   -53,
+     -53,   -15,   150,   -15,    59,    42,   -15,    58,   -53,   -53,
+      51,    75,    73,   -15,   150,   150,   150,    65,    67,   150,
+     150,   -53,    91,   105,    96,   102,    89,   -53,   -53,   104,
+     -53,   101,   105,   -53,   -15,   192,   -53,   472,    99,   -53,
+     -53,   100,   -53,   -53,   -53,    52,    24,    27,    27,    57,
+     -53,   -53,    57,   220,   150,   109,   150,   150,   -53,   248,
+     141,   -53,   -53,   150,   150,   150,   150,   150,   150,   150,
+     150,   150,   150,   150,   150,   150,   150,   150,   150,   107,
+     150,   -53,   110,   -53,   -53,   -53,   -53,   276,   114,   304,
+     332,   -53,   -53,   121,   116,   472,   159,   159,   601,   601,
+     159,   159,    27,   584,   556,   528,   -10,   -10,    57,    57,
+     500,   360,   -53,   472,   -53,   105,   150,   105,   150,   -53,
+     150,   -53,   143,   388,   -53,   416,   -53,   105,   124,   150,
+     -53,   -53,   444,   105,   -53
 };
 
   /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -578,30 +578,30 @@ static const yytype_int16 yypact[] =
      means the default is an error.  */
 static const yytype_uint8 yydefact[] =
 {
-       0,    42,     0,     0,     2,     3,     0,     8,     0,    43,
-       1,     4,     0,     7,    39,     0,    10,    39,     0,     0,
-      36,    37,     0,    40,     6,     0,     0,     0,     0,     5,
-      34,     0,     0,     0,     0,    13,     0,     0,     9,    16,
+       0,    43,     0,     0,     2,     3,     0,     8,     0,    44,
+       1,     4,     0,     7,    40,     0,    10,    40,     0,     0,
+      37,    38,     0,    41,     6,     0,     0,     0,     0,     5,
+      35,     0,     0,     0,     0,    13,     0,     0,     9,    16,
        0,     0,    19,     0,     0,     0,     0,     0,     0,     0,
-       0,    27,     0,     0,     0,     0,     0,    50,    57,    47,
-      26,     0,    23,    25,     0,     0,    35,    38,     0,    11,
-      12,     0,    41,    43,    17,     0,    20,    54,    55,    56,
-      51,    52,    53,     0,     0,     0,     0,     0,     0,     0,
-      21,    22,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,    27,     0,     0,     0,     0,     0,    51,    58,    48,
+      26,     0,    23,    25,     0,     0,    36,    39,     0,    11,
+      12,     0,    42,    44,    17,     0,    20,    55,    56,    57,
+      52,    53,    54,     0,     0,     0,     0,     0,    28,     0,
+       0,    21,    22,     0,     0,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-      24,     0,    15,    14,    18,    76,     0,     0,     0,     0,
-      28,    48,     0,    45,    46,    67,    68,    69,    66,    71,
-      70,    74,    75,    72,    73,    62,    63,    64,    65,    58,
-       0,    60,    59,    61,     0,     0,     0,     0,    49,     0,
-      77,    29,     0,    31,     0,    44,     0,     0,     0,    30,
-      32,     0,     0,    33
+       0,    24,     0,    15,    14,    18,    77,     0,     0,     0,
+       0,    29,    49,     0,    46,    47,    68,    69,    70,    67,
+      72,    71,    75,    76,    73,    74,    63,    64,    65,    66,
+      59,     0,    61,    60,    62,     0,     0,     0,     0,    50,
+       0,    78,    30,     0,    32,     0,    45,     0,     0,     0,
+      31,    33,     0,     0,    34
 };
 
   /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int16 yypgoto[] =
 {
-     -53,   -53,   139,   -53,     0,    13,   111,   -53,   -53,    72,
-     -53,   135,    94,   -52,    82,   130,   -53,    15,     3,     6,
+     -53,   -53,   158,   -53,    56,   -16,   136,   -53,   -53,    98,
+     -53,   154,   113,   -52,    97,   145,   -53,    13,     4,    31,
      -53,   -32
 };
 
@@ -609,8 +609,8 @@ static const yytype_int16 yypgoto[] =
 static const yytype_int8 yydefgoto[] =
 {
       -1,     3,     4,     5,    15,     6,    34,    35,    18,    41,
-      42,    60,    61,    62,    63,    19,    20,    16,    64,   122,
-     123,    65
+      42,    60,    61,    62,    63,    19,    20,    16,    64,   123,
+     124,    65
 };
 
   /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -618,95 +618,94 @@ static const yytype_int8 yydefgoto[] =
      number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_uint8 yytable[] =
 {
-      67,    85,    12,     8,    12,    12,     1,     9,     8,   104,
-     105,     2,    77,    78,    79,   107,    13,    82,    83,   108,
-      39,    10,   111,    21,    88,    36,    38,    23,    24,    17,
-      43,    14,    14,    68,     1,    33,    71,    22,    36,    40,
-      25,   102,   103,   104,   105,    26,    21,    32,    33,   107,
-      25,    27,   116,   108,   118,   119,   111,   124,    76,    28,
-     125,   126,   127,   128,   129,   130,   131,   132,   133,   134,
-     135,   136,   137,   138,   139,   140,   107,   142,    43,    21,
-     108,     1,     7,   111,    30,    31,    40,     7,    25,    37,
-      69,    72,   151,    73,   153,    74,    75,    84,    80,    86,
-      44,    81,    45,    87,   159,    46,    47,    48,    49,    89,
-     163,   145,    50,   152,   117,   154,    44,   124,    45,    90,
-     149,    46,    47,    48,    49,   112,   161,   113,    50,   156,
-     141,   143,    28,    57,    58,    59,    51,   148,    52,    53,
-      54,    55,    56,     1,    11,   160,    70,   114,    40,    57,
-      58,    59,    44,    29,    45,   155,    91,    46,    47,    48,
-      49,    66,     0,     0,    50,   121,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,    57,    58,    59,    92,    93,
-      94,    95,    96,    97,    98,    99,     0,   100,   101,     0,
-     102,   103,   104,   105,     0,   106,     0,     0,   107,     0,
-       0,     0,   108,   109,   110,   111,    92,    93,    94,    95,
-      96,    97,    98,    99,     0,   100,   101,     0,   102,   103,
-     104,   105,     0,   106,     0,   115,   107,     0,     0,     0,
-     108,   109,     0,   111,    92,    93,    94,    95,    96,    97,
-      98,    99,     0,   100,   101,     0,   102,   103,   104,   105,
-       0,   106,     0,     0,   107,     0,     0,     0,   108,   109,
-     120,   111,    92,    93,    94,    95,    96,    97,    98,    99,
-       0,   100,   101,     0,   102,   103,   104,   105,     0,   106,
-       0,   144,   107,     0,     0,     0,   108,   109,     0,   111,
-      92,    93,    94,    95,    96,    97,    98,    99,     0,   100,
-     101,     0,   102,   103,   104,   105,     0,   106,     0,   146,
-     107,     0,     0,     0,   108,   109,     0,   111,    92,    93,
-      94,    95,    96,    97,    98,    99,     0,   100,   101,     0,
-     102,   103,   104,   105,     0,   106,     0,     0,   107,     0,
-       0,     0,   108,   109,   147,   111,    92,    93,    94,    95,
-      96,    97,    98,    99,     0,   100,   101,     0,   102,   103,
-     104,   105,     0,   106,     0,     0,   107,   150,     0,     0,
-     108,   109,     0,   111,    92,    93,    94,    95,    96,    97,
-      98,    99,     0,   100,   101,     0,   102,   103,   104,   105,
-       0,   106,     0,   157,   107,     0,     0,     0,   108,   109,
-       0,   111,    92,    93,    94,    95,    96,    97,    98,    99,
-       0,   100,   101,     0,   102,   103,   104,   105,     0,   106,
-       0,     0,   107,     0,     0,     0,   108,   109,   158,   111,
-      92,    93,    94,    95,    96,    97,    98,    99,     0,   100,
-     101,     0,   102,   103,   104,   105,     0,   106,     0,   162,
-     107,     0,     0,     0,   108,   109,     0,   111,    92,    93,
-      94,    95,    96,    97,    98,    99,     0,   100,   101,     0,
-     102,   103,   104,   105,     0,   106,     0,     0,   107,     0,
-       0,     0,   108,     0,     0,   111,    92,    93,    94,    95,
-      96,    97,    98,    99,     0,   100,   101,     0,   102,   103,
-     104,   105,     0,     0,     0,     0,   107,     0,     0,     0,
-     108,     0,     0,   111,    92,    93,    94,    95,    96,    97,
-      98,    99,     0,   100,     0,     0,   102,   103,   104,   105,
-       0,     0,     0,     0,   107,     0,     0,     0,   108,     0,
-       0,   111,    92,    93,    94,    95,    96,    97,    98,    99,
-       0,     0,     0,     0,   102,   103,   104,   105,     0,     0,
-       0,     0,   107,     0,     0,     0,   108,     0,     0,   111,
-      92,    93,    94,    95,    96,    97,    98,     0,     0,     0,
-       0,     0,   102,   103,   104,   105,     0,     0,     0,     0,
-     107,     0,     0,     0,   108,     0,     0,   111,    92,    93,
-      94,    95,    96,    97,     0,     0,     0,     0,     0,     0,
-     102,   103,   104,   105,     0,    92,    93,     0,   107,    96,
-      97,     0,   108,     0,     0,   111,     0,   102,   103,   104,
-     105,     0,     0,     0,     0,   107,     0,     0,     0,   108,
-       0,     0,   111
+      67,    85,    12,    12,     8,    12,    33,     9,    10,     8,
+     105,   106,    77,    78,    79,    13,   108,    82,    83,    33,
+     109,    21,    25,   112,    89,    23,    36,    26,    22,    17,
+      14,    43,    14,    93,    94,    95,    96,    97,    98,    36,
+      32,    24,    27,    25,    21,   103,   104,   105,   106,    28,
+      25,    30,   117,   108,   119,   120,    76,   109,   125,    31,
+     112,   126,   127,   128,   129,   130,   131,   132,   133,   134,
+     135,   136,   137,   138,   139,   140,   141,    21,   143,    43,
+      39,     1,    38,   108,    37,    72,     2,   109,    69,    68,
+     112,     1,    71,   152,     1,   154,    40,     7,    73,    40,
+      74,    44,     7,    45,    75,   160,    46,    47,    48,    49,
+      80,   164,    81,    50,   153,    84,   155,    44,   125,    45,
+      86,    88,    46,    47,    48,    49,    87,   162,    90,    50,
+      91,   113,   114,    28,    57,    58,    59,    51,   146,    52,
+      53,    54,    55,    56,     1,   118,   149,   150,   157,    40,
+      57,    58,    59,    44,   142,    45,   161,   144,    46,    47,
+      48,    49,    44,    11,    45,    50,   122,    46,    47,    48,
+      49,    70,    29,   115,    50,    92,    66,   103,   104,   105,
+     106,   156,     0,     0,     0,   108,    57,    58,    59,   109,
+       0,     0,   112,     0,     0,    57,    58,    59,    93,    94,
+      95,    96,    97,    98,    99,   100,     0,   101,   102,     0,
+     103,   104,   105,   106,     0,   107,     0,     0,   108,     0,
+       0,     0,   109,   110,   111,   112,    93,    94,    95,    96,
+      97,    98,    99,   100,     0,   101,   102,     0,   103,   104,
+     105,   106,     0,   107,     0,   116,   108,     0,     0,     0,
+     109,   110,     0,   112,    93,    94,    95,    96,    97,    98,
+      99,   100,     0,   101,   102,     0,   103,   104,   105,   106,
+       0,   107,     0,     0,   108,     0,     0,     0,   109,   110,
+     121,   112,    93,    94,    95,    96,    97,    98,    99,   100,
+       0,   101,   102,     0,   103,   104,   105,   106,     0,   107,
+       0,   145,   108,     0,     0,     0,   109,   110,     0,   112,
+      93,    94,    95,    96,    97,    98,    99,   100,     0,   101,
+     102,     0,   103,   104,   105,   106,     0,   107,     0,   147,
+     108,     0,     0,     0,   109,   110,     0,   112,    93,    94,
+      95,    96,    97,    98,    99,   100,     0,   101,   102,     0,
+     103,   104,   105,   106,     0,   107,     0,     0,   108,     0,
+       0,     0,   109,   110,   148,   112,    93,    94,    95,    96,
+      97,    98,    99,   100,     0,   101,   102,     0,   103,   104,
+     105,   106,     0,   107,     0,     0,   108,   151,     0,     0,
+     109,   110,     0,   112,    93,    94,    95,    96,    97,    98,
+      99,   100,     0,   101,   102,     0,   103,   104,   105,   106,
+       0,   107,     0,   158,   108,     0,     0,     0,   109,   110,
+       0,   112,    93,    94,    95,    96,    97,    98,    99,   100,
+       0,   101,   102,     0,   103,   104,   105,   106,     0,   107,
+       0,     0,   108,     0,     0,     0,   109,   110,   159,   112,
+      93,    94,    95,    96,    97,    98,    99,   100,     0,   101,
+     102,     0,   103,   104,   105,   106,     0,   107,     0,   163,
+     108,     0,     0,     0,   109,   110,     0,   112,    93,    94,
+      95,    96,    97,    98,    99,   100,     0,   101,   102,     0,
+     103,   104,   105,   106,     0,   107,     0,     0,   108,     0,
+       0,     0,   109,     0,     0,   112,    93,    94,    95,    96,
+      97,    98,    99,   100,     0,   101,   102,     0,   103,   104,
+     105,   106,     0,     0,     0,     0,   108,     0,     0,     0,
+     109,     0,     0,   112,    93,    94,    95,    96,    97,    98,
+      99,   100,     0,   101,     0,     0,   103,   104,   105,   106,
+       0,     0,     0,     0,   108,     0,     0,     0,   109,     0,
+       0,   112,    93,    94,    95,    96,    97,    98,    99,   100,
+       0,     0,     0,     0,   103,   104,   105,   106,     0,     0,
+       0,     0,   108,     0,     0,     0,   109,     0,     0,   112,
+      93,    94,    95,    96,    97,    98,    99,     0,     0,     0,
+       0,     0,   103,   104,   105,   106,     0,    93,    94,     0,
+     108,    97,    98,     0,   109,     0,     0,   112,     0,   103,
+     104,   105,   106,     0,     0,     0,     0,   108,     0,     0,
+       0,   109,     0,     0,   112
 };
 
 static const yytype_int16 yycheck[] =
 {
-      32,    53,    20,     0,    20,    20,    39,    47,     5,    20,
-      21,    44,    44,    45,    46,    26,    32,    49,    50,    30,
-      25,     0,    33,     8,    56,    22,    26,    12,    32,    47,
-      27,    47,    47,    33,    39,    22,    36,    28,    35,    44,
-      26,    18,    19,    20,    21,    31,    31,    23,    35,    26,
-      26,    24,    84,    30,    86,    87,    33,    89,    43,    28,
-      92,    93,    94,    95,    96,    97,    98,    99,   100,   101,
-     102,   103,   104,   105,   106,   107,    26,   109,    75,    64,
-      30,    39,     0,    33,    32,    31,    44,     5,    26,    45,
-      29,    27,   144,    47,   146,    25,    31,    24,    45,    24,
-      12,    45,    14,    24,   156,    17,    18,    19,    20,    24,
-     162,    24,    24,   145,    36,   147,    12,   149,    14,    29,
-      31,    17,    18,    19,    20,    32,   158,    32,    24,     5,
-      47,    47,    28,    45,    46,    47,    32,    25,    34,    35,
-      36,    37,    38,    39,     5,    32,    35,    75,    44,    45,
-      46,    47,    12,    18,    14,   149,    62,    17,    18,    19,
-      20,    31,    -1,    -1,    24,    25,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    45,    46,    47,     6,     7,
+      32,    53,    20,    20,     0,    20,    22,    47,     0,     5,
+      20,    21,    44,    45,    46,    32,    26,    49,    50,    35,
+      30,     8,    26,    33,    56,    12,    22,    31,    28,    47,
+      47,    27,    47,     6,     7,     8,     9,    10,    11,    35,
+      23,    32,    24,    26,    31,    18,    19,    20,    21,    28,
+      26,    32,    84,    26,    86,    87,    43,    30,    90,    31,
+      33,    93,    94,    95,    96,    97,    98,    99,   100,   101,
+     102,   103,   104,   105,   106,   107,   108,    64,   110,    75,
+      25,    39,    26,    26,    45,    27,    44,    30,    29,    33,
+      33,    39,    36,   145,    39,   147,    44,     0,    47,    44,
+      25,    12,     5,    14,    31,   157,    17,    18,    19,    20,
+      45,   163,    45,    24,   146,    24,   148,    12,   150,    14,
+      24,    32,    17,    18,    19,    20,    24,   159,    24,    24,
+      29,    32,    32,    28,    45,    46,    47,    32,    24,    34,
+      35,    36,    37,    38,    39,    36,    25,    31,     5,    44,
+      45,    46,    47,    12,    47,    14,    32,    47,    17,    18,
+      19,    20,    12,     5,    14,    24,    25,    17,    18,    19,
+      20,    35,    18,    75,    24,    62,    31,    18,    19,    20,
+      21,   150,    -1,    -1,    -1,    26,    45,    46,    47,    30,
+      -1,    -1,    33,    -1,    -1,    45,    46,    47,     6,     7,
        8,     9,    10,    11,    12,    13,    -1,    15,    16,    -1,
       18,    19,    20,    21,    -1,    23,    -1,    -1,    26,    -1,
       -1,    -1,    30,    31,    32,    33,     6,     7,     8,     9,
@@ -747,13 +746,10 @@ static const yytype_int16 yycheck[] =
       -1,    -1,    -1,    -1,    18,    19,    20,    21,    -1,    -1,
       -1,    -1,    26,    -1,    -1,    -1,    30,    -1,    -1,    33,
        6,     7,     8,     9,    10,    11,    12,    -1,    -1,    -1,
-      -1,    -1,    18,    19,    20,    21,    -1,    -1,    -1,    -1,
-      26,    -1,    -1,    -1,    30,    -1,    -1,    33,     6,     7,
-       8,     9,    10,    11,    -1,    -1,    -1,    -1,    -1,    -1,
-      18,    19,    20,    21,    -1,     6,     7,    -1,    26,    10,
-      11,    -1,    30,    -1,    -1,    33,    -1,    18,    19,    20,
-      21,    -1,    -1,    -1,    -1,    26,    -1,    -1,    -1,    30,
-      -1,    -1,    33
+      -1,    -1,    18,    19,    20,    21,    -1,     6,     7,    -1,
+      26,    10,    11,    -1,    30,    -1,    -1,    33,    -1,    18,
+      19,    20,    21,    -1,    -1,    -1,    -1,    26,    -1,    -1,
+      -1,    30,    -1,    -1,    33
 };
 
   /* YYSTOS[STATE-NUM] -- The (internal number of the) accessing
@@ -768,15 +764,15 @@ static const yytype_uint8 yystos[] =
       24,    32,    34,    35,    36,    37,    38,    45,    46,    47,
       59,    60,    61,    62,    66,    69,    63,    69,    52,    29,
       54,    52,    27,    47,    25,    31,    65,    69,    69,    69,
-      45,    45,    69,    69,    24,    61,    24,    24,    69,    24,
-      29,    60,     6,     7,     8,     9,    10,    11,    12,    13,
-      15,    16,    18,    19,    20,    21,    23,    26,    30,    31,
-      32,    33,    32,    32,    57,    25,    69,    36,    69,    69,
-      32,    25,    67,    68,    69,    69,    69,    69,    69,    69,
+      45,    45,    69,    69,    24,    61,    24,    24,    32,    69,
+      24,    29,    60,     6,     7,     8,     9,    10,    11,    12,
+      13,    15,    16,    18,    19,    20,    21,    23,    26,    30,
+      31,    32,    33,    32,    32,    57,    25,    69,    36,    69,
+      69,    32,    25,    67,    68,    69,    69,    69,    69,    69,
       69,    69,    69,    69,    69,    69,    69,    69,    69,    69,
-      69,    47,    69,    47,    25,    24,    25,    32,    25,    31,
-      27,    61,    69,    61,    69,    67,     5,    25,    32,    61,
-      32,    69,    25,    61
+      69,    69,    47,    69,    47,    25,    24,    25,    32,    25,
+      31,    27,    61,    69,    61,    69,    67,     5,    25,    32,
+      61,    32,    69,    25,    61
 };
 
   /* YYR1[YYN] -- Symbol number of symbol that rule YYN derives.  */
@@ -785,11 +781,11 @@ static const yytype_uint8 yyr1[] =
        0,    48,    49,    50,    50,    51,    51,    51,    51,    52,
       52,    53,    54,    54,    55,    55,    56,    56,    57,    57,
       58,    59,    60,    60,    61,    61,    61,    61,    61,    61,
-      61,    61,    61,    61,    62,    63,    63,    64,    64,    65,
-      65,    65,    66,    66,    67,    67,    68,    69,    69,    69,
+      61,    61,    61,    61,    61,    62,    63,    63,    64,    64,
+      65,    65,    65,    66,    66,    67,    67,    68,    69,    69,
       69,    69,    69,    69,    69,    69,    69,    69,    69,    69,
       69,    69,    69,    69,    69,    69,    69,    69,    69,    69,
-      69,    69,    69,    69,    69,    69,    69,    69
+      69,    69,    69,    69,    69,    69,    69,    69,    69
 };
 
   /* YYR2[YYN] -- Number of symbols on the right hand side of rule YYN.  */
@@ -797,12 +793,12 @@ static const yytype_uint8 yyr2[] =
 {
        0,     2,     1,     1,     2,     3,     3,     2,     1,     3,
        1,     5,     2,     1,     3,     3,     3,     4,     3,     1,
-       2,     3,     2,     1,     2,     1,     1,     1,     3,     5,
-       7,     5,     7,     9,     3,     3,     1,     1,     3,     1,
-       2,     4,     1,     2,     3,     1,     1,     1,     3,     4,
-       1,     2,     2,     2,     2,     2,     2,     1,     3,     3,
+       2,     3,     2,     1,     2,     1,     1,     1,     2,     3,
+       5,     7,     5,     7,     9,     3,     3,     1,     1,     3,
+       1,     2,     4,     1,     2,     3,     1,     1,     1,     3,
+       4,     1,     2,     2,     2,     2,     2,     2,     1,     3,
        3,     3,     3,     3,     3,     3,     3,     3,     3,     3,
-       3,     3,     3,     3,     3,     3,     3,     4
+       3,     3,     3,     3,     3,     3,     3,     3,     4
 };
 
 
@@ -1574,239 +1570,245 @@ yyreduce:
         case 2:
 #line 72 "syntax.y" /* yacc.c:1646  */
     {astroot=build_subast(AST_Program_is_BlockList, &(yyloc), (yyvsp[0].pnd));}
-#line 1578 "syntax.c" /* yacc.c:1646  */
+#line 1574 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 3:
 #line 75 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_BlockList_is_Block, &(yyloc), (yyvsp[0].pnd));}
-#line 1584 "syntax.c" /* yacc.c:1646  */
+#line 1580 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 4:
 #line 76 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_BlockList_is_Block_BlockList, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1590 "syntax.c" /* yacc.c:1646  */
+#line 1586 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 5:
 #line 79 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Block_is_Specifier_FuncDec_CompSt, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1596 "syntax.c" /* yacc.c:1646  */
+#line 1592 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 6:
 #line 80 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Block_is_StructDec_IdList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1602 "syntax.c" /* yacc.c:1646  */
+#line 1598 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 7:
 #line 81 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Block_is_StructDec_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1608 "syntax.c" /* yacc.c:1646  */
+#line 1604 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 8:
 #line 82 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Block_is_VarDef, &(yyloc), (yyvsp[0].pnd));}
-#line 1614 "syntax.c" /* yacc.c:1646  */
+#line 1610 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 9:
 #line 85 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_IdList_is_VarDec_COMMA_IdList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1620 "syntax.c" /* yacc.c:1646  */
+#line 1616 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 10:
 #line 86 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_IdList_is_VarDec, &(yyloc), (yyvsp[0].pnd));}
-#line 1626 "syntax.c" /* yacc.c:1646  */
+#line 1622 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 11:
 #line 90 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StructDec_is_STRUCT_ID_LC_StructDecVarList_RC, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1632 "syntax.c" /* yacc.c:1646  */
+#line 1628 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 12:
 #line 93 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StructDecVarList_is_StructDecVar_StructDecVarList, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1638 "syntax.c" /* yacc.c:1646  */
+#line 1634 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 13:
 #line 94 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StructDecVarList_is_StructDecVar, &(yyloc), (yyvsp[0].pnd));}
-#line 1644 "syntax.c" /* yacc.c:1646  */
+#line 1640 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 14:
 #line 97 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StructDecVar_is_Specifier_IdList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1650 "syntax.c" /* yacc.c:1646  */
+#line 1646 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 15:
 #line 98 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StructDecVar_is_StructDec_IdList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1656 "syntax.c" /* yacc.c:1646  */
+#line 1652 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 16:
 #line 102 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDec_is_ID_LP_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1662 "syntax.c" /* yacc.c:1646  */
+#line 1658 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 17:
 #line 103 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDec_is_ID_LP_FuncDefArgList_RP, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1668 "syntax.c" /* yacc.c:1646  */
+#line 1664 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 18:
 #line 106 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDefArgList_is_FuncDefArg_COMMA_FuncDefArgList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1674 "syntax.c" /* yacc.c:1646  */
+#line 1670 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 19:
 #line 107 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDefArgList_is_FuncDefArg, &(yyloc), (yyvsp[0].pnd));}
-#line 1680 "syntax.c" /* yacc.c:1646  */
+#line 1676 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 20:
 #line 110 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDefArg_is_Specifier_VarDec, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1686 "syntax.c" /* yacc.c:1646  */
+#line 1682 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 21:
 #line 113 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompSt_is_LC_StmtList_RC, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1692 "syntax.c" /* yacc.c:1646  */
+#line 1688 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 22:
 #line 117 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StmtList_is_Stmt_StmtList, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1698 "syntax.c" /* yacc.c:1646  */
+#line 1694 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 23:
 #line 118 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StmtList_is_Stmt, &(yyloc), (yyvsp[0].pnd));}
-#line 1704 "syntax.c" /* yacc.c:1646  */
+#line 1700 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 24:
 #line 121 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_Exp_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1710 "syntax.c" /* yacc.c:1646  */
+#line 1706 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 25:
 #line 122 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_VarDef, &(yyloc), (yyvsp[0].pnd));}
-#line 1716 "syntax.c" /* yacc.c:1646  */
+#line 1712 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 26:
 #line 123 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_CompSt, &(yyloc), (yyvsp[0].pnd));}
-#line 1722 "syntax.c" /* yacc.c:1646  */
+#line 1718 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 27:
 #line 124 "syntax.y" /* yacc.c:1646  */
     {}
-#line 1728 "syntax.c" /* yacc.c:1646  */
+#line 1724 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 28:
 #line 125 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Stmt_is_RETURN_Exp_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1734 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Stmt_is_RETURN_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1730 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 29:
 #line 126 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Stmt_is_IF_LP_Exp_RP_Stmt, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1740 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Stmt_is_RETURN_Exp_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1736 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 30:
 #line 127 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt, &(yyloc), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1746 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Stmt_is_IF_LP_Exp_RP_Stmt, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1742 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 31:
 #line 128 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Stmt_is_WHILE_LP_Exp_RP_Stmt, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1752 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt, &(yyloc), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1748 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 32:
 #line 129 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI, &(yyloc), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1758 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Stmt_is_WHILE_LP_Exp_RP_Stmt, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1754 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 33:
 #line 130 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Stmt_is_FOR_LP_Exp_SEMI_Exp_SEMI_Exp_RP_Stmt, &(yyloc), (yyvsp[-8].pnd), (yyvsp[-7].pnd), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1764 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI, &(yyloc), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1760 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 34:
-#line 134 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_VarDef_is_Specifier_DecList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1770 "syntax.c" /* yacc.c:1646  */
+#line 131 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Stmt_is_FOR_LP_Exp_SEMI_Exp_SEMI_Exp_RP_Stmt, &(yyloc), (yyvsp[-8].pnd), (yyvsp[-7].pnd), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1766 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 35:
-#line 138 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_DecList_is_Dec_COMMA_DecList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1776 "syntax.c" /* yacc.c:1646  */
+#line 135 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_VarDef_is_Specifier_DecList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1772 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 36:
 #line 139 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_DecList_is_Dec, &(yyloc), (yyvsp[0].pnd));}
-#line 1782 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_DecList_is_Dec_COMMA_DecList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1778 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 37:
-#line 142 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Dec_is_VarDec, &(yyloc), (yyvsp[0].pnd));}
-#line 1788 "syntax.c" /* yacc.c:1646  */
+#line 140 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_DecList_is_Dec, &(yyloc), (yyvsp[0].pnd));}
+#line 1784 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 38:
 #line 143 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Dec_is_VarDec_ASSIGNOP_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1794 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Dec_is_VarDec, &(yyloc), (yyvsp[0].pnd));}
+#line 1790 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 39:
-#line 146 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_VarDec_is_ID, &(yyloc), (yyvsp[0].pnd));}
-#line 1800 "syntax.c" /* yacc.c:1646  */
+#line 144 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Dec_is_VarDec_ASSIGNOP_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1796 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 40:
 #line 147 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_VarDec_is_MULT_VarDec, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1806 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_VarDec_is_ID, &(yyloc), (yyvsp[0].pnd));}
+#line 1802 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 41:
 #line 148 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_VarDec_is_MULT_VarDec, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1808 "syntax.c" /* yacc.c:1646  */
+    break;
+
+  case 42:
+#line 149 "syntax.y" /* yacc.c:1646  */
     {
 		if((yyvsp[-1].pnd)->idtype->cons.suptype == 'f')
 		{
@@ -1816,227 +1818,227 @@ yyreduce:
 		}
 		(yyval.pnd)=build_subast(AST_VarDec_is_VarDec_LB_NUM_RB, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));
 	}
-#line 1820 "syntax.c" /* yacc.c:1646  */
-    break;
-
-  case 42:
-#line 160 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Specifier_is_TYPE, &(yyloc), (yyvsp[0].pnd));}
-#line 1826 "syntax.c" /* yacc.c:1646  */
+#line 1822 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 43:
 #line 161 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Specifier_is_STRUCT_ID, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1832 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Specifier_is_TYPE, &(yyloc), (yyvsp[0].pnd));}
+#line 1828 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 44:
-#line 165 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_FuncCallArgList_is_FuncCallArg_COMMA_FuncCallArgList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1838 "syntax.c" /* yacc.c:1646  */
+#line 162 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Specifier_is_STRUCT_ID, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1834 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 45:
 #line 166 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_FuncCallArgList_is_FuncCallArg, &(yyloc), (yyvsp[0].pnd));}
-#line 1844 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_FuncCallArgList_is_FuncCallArg_COMMA_FuncCallArgList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1840 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 46:
-#line 169 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_FuncCallArg_is_Exp, &(yyloc), (yyvsp[0].pnd));}
-#line 1850 "syntax.c" /* yacc.c:1646  */
+#line 167 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_FuncCallArgList_is_FuncCallArg, &(yyloc), (yyvsp[0].pnd));}
+#line 1846 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 47:
-#line 173 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_ID, &(yyloc), (yyvsp[0].pnd));}
-#line 1856 "syntax.c" /* yacc.c:1646  */
+#line 170 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_FuncCallArg_is_Exp, &(yyloc), (yyvsp[0].pnd));}
+#line 1852 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 48:
 #line 174 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_ID_LP_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1862 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_ID, &(yyloc), (yyvsp[0].pnd));}
+#line 1858 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 49:
 #line 175 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_ID_LP_FuncCallArgList_RP, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1868 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_ID_LP_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1864 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 50:
 #line 176 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_NUM, &(yyloc), (yyvsp[0].pnd));}
-#line 1874 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_ID_LP_FuncCallArgList_RP, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1870 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 51:
 #line 177 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_ADD_NUM, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1880 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_NUM, &(yyloc), (yyvsp[0].pnd));}
+#line 1876 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 52:
 #line 178 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_SUB_NUM, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1886 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_ADD_NUM, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1882 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 53:
 #line 179 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_MULT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1892 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_SUB_NUM, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1888 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 54:
 #line 180 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_BITAND_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1898 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_MULT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1894 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 55:
 #line 181 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_BITNOT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1904 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_BITAND_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1900 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 56:
 #line 182 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_NOT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1910 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_BITNOT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1906 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 57:
 #line 183 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_STRING, &(yyloc), (yyvsp[0].pnd));}
-#line 1916 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_NOT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1912 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 58:
 #line 184 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_ASSIGNOP_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1922 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_STRING, &(yyloc), (yyvsp[0].pnd));}
+#line 1918 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 59:
 #line 185 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_COMMA_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1928 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_ASSIGNOP_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1924 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 60:
 #line 186 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_DOT_ID, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1934 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_COMMA_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1930 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 61:
 #line 187 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_POINTER_ID, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1940 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_DOT_ID, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1936 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 62:
 #line 188 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_ADD_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1946 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_POINTER_ID, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1942 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 63:
 #line 189 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_SUB_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1952 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_ADD_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1948 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 64:
 #line 190 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_MULT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1958 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_SUB_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1954 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 65:
 #line 191 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_DIV_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1964 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_MULT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1960 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 66:
 #line 192 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_EQ_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1970 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_DIV_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1966 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 67:
 #line 193 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1976 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_EQ_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1972 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 68:
 #line 194 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LE_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1982 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1978 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 69:
 #line 195 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_NE_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1988 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LE_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1984 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 70:
 #line 196 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_GT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 1994 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_NE_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1990 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 71:
 #line 197 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_GE_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2000 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_GT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 1996 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 72:
 #line 198 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_AND_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2006 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_GE_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 2002 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 73:
 #line 199 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_OR_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2012 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_AND_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 2008 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 74:
 #line 200 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_BITAND_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2018 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_OR_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 2014 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 75:
 #line 201 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_BITOR_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2024 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_BITAND_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 2020 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 76:
 #line 202 "syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd)=build_subast(AST_Exp_is_LP_Exp_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2030 "syntax.c" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_Exp_BITOR_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 2026 "syntax.c" /* yacc.c:1646  */
     break;
 
   case 77:
 #line 203 "syntax.y" /* yacc.c:1646  */
+    {(yyval.pnd)=build_subast(AST_Exp_is_LP_Exp_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+#line 2032 "syntax.c" /* yacc.c:1646  */
+    break;
+
+  case 78:
+#line 204 "syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LB_Exp_RB, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2036 "syntax.c" /* yacc.c:1646  */
+#line 2038 "syntax.c" /* yacc.c:1646  */
     break;
 
 
-#line 2040 "syntax.c" /* yacc.c:1646  */
+#line 2042 "syntax.c" /* yacc.c:1646  */
       default: break;
     }
   /* User semantic actions sometimes alter yychar, and that requires
