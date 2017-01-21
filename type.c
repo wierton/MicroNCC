@@ -147,6 +147,27 @@ Spec *type_more_accurate(Spec *typeA, Spec *typeB) {
  * function:
  *   return NULL if fail
  */
+Spec *find_type_struct(char *structname) {
+	for(int i = specptr - 1; i; i--) {
+		if(specpool[i].btype == SpecTypeStruct && specpool[i].aslevel == 0) {
+			if(strcmp(specpool[i].struc.struc_name, structname) == 0) {
+				return &specpool[i];
+			}
+		}
+	}
+	return NULL;
+}
+
+/* IN[0]: struct tagSpec *
+ *   struct type
+ *   **no restriction
+ * IN[1]: char *
+ *   member variable's id
+ * OUT[0]:
+ *   type of member variable
+ * function:
+ *   return NULL if fail
+ */
 Spec *find_type_of_struct_member(Spec *type, char *member) {
 	if(!type || type->btype != SpecTypeStruct) return NULL;
 	
@@ -558,6 +579,11 @@ Spec *register_type_struct(Node *root) {
 	wt_assert(root->token == StructDec);
 	int nr_var = 0, struct_width = 0;
 	char *struct_id = get_child_node_w(root, ID)->idtype->cons.supval.st;
+	if(find_type_struct(struct_id))	{
+		yyerr("line %d: error: redefinition of struct '%s'\n", root->lineno, struct_id);
+		return NULL;
+	}
+
 	Spec *newspec = new_spec();
 	newspec->btype = SpecTypeStruct;
 	newspec->width = 0;//just init

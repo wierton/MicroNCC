@@ -756,7 +756,18 @@ int analyse_vardef(Node *root) {
 	while(declist) {
 		char *varname = NULL;
 		Node *vardec = get_child_node_dw(declist, 2, Dec, VarDec);
+		Node *exp = get_sibling_node(vardec, Exp);
 		Spec *type = register_type_complex_var(vardec, &varname);
+		if(exp) {
+			analyse_expression(exp);
+			if(!compare_type(type, exp->idtype)){
+				if(!type_is_compatible(type, exp->idtype)) {
+					yyerr("line %d: error: no viable conversion from '%s' to '%s'\n", exp->lineno, type_format(exp->idtype), type_format(type));
+				}else{
+					yyerr("line %d: warning: conversion from '%s' to '%s'\n", exp->lineno, type_format(exp->idtype), type_format(type));
+				}
+			}
+		}
 		//push and check
 		vardec->idtype = type;
 		push_variable(vardec, varname, type);
@@ -803,6 +814,9 @@ int semantic_analysis(Node *root)
 	return 0;
 }
 
+/*
+ * print internal code
+ */
 void print_intercode(Node *root) {
 
 	print_intercode(root->child);
