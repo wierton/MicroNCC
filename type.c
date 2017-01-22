@@ -94,7 +94,7 @@ bool type_is_num(Spec *type) {
 bool type_is_pointer(Spec *type) {
 	if(!type
 	|| type->btype != SpecTypeComplex
-	|| type->comp.plevel <= 0)
+	|| type->comp.pl <= 0)
 		return false;
 	return true;
 }
@@ -168,12 +168,13 @@ Spec *find_type_struct(char *structname) {
  * function:
  *   return NULL if fail
  */
-Spec *find_type_of_struct_member(Spec *type, char *member) {
+Spec *find_type_of_struct_member(Spec *type, char *member, off_t *off) {
 	if(!type || type->btype != SpecTypeStruct) return NULL;
 	
 	for(int i = 0; i < type->struc.size; i++) {
-		if(strcmp(type->struc.varlist[i].varname, member) == 0) {
-			return type->struc.varlist[i].spec;
+		if(strcmp(type->struc.argv[i].varname, member) == 0) {
+			*off = type->struc.argv[i].offset;
+			return type->struc.argv[i].spec;
 		}
 	}
 
@@ -288,15 +289,15 @@ char *type_format(Spec *type) {
 
 	if(type->btype == SpecTypeFunc)	{
 		char **args_str = (char **)get_memory_pointer();
-		require_memory(type->func.argv * sizeof(char *));
+		require_memory(type->func.argc * sizeof(char *));
 		char *ret_str = type_format(type->func.ret);
-		for(int i = 0; i < type->func.argv; i++) {
-			args_str[i] = type_format(type->func.arglist[i].type);
+		for(int i = 0; i < type->func.argc; i++) {
+			args_str[i] = type_format(type->func.argv[i].type);
 		}
-		type->format_string = sformat("%s (%s)", ret_str, strjoin(args_str, type->func.argv, ", "));
+		type->format_string = sformat("%s (%s)", ret_str, strjoin(args_str, type->func.argc, ", "));
 	} else if(type->btype == SpecTypeComplex) {
 		char *rawtype_str = type_format(type->comp.spec);
-		char *star_str = strmul("*", type->comp.plevel);
+		char *star_str = strmul("*", type->comp.pl);
 
 		int arr_size = 0;
 		char *arr_str = (char *)get_memory_pointer();
@@ -334,7 +335,7 @@ bool compare_type(Spec *s, Spec *t) {
 			wt_assert(0);
 			break;
 		case SpecTypeComplex:
-			if(s->comp.plevel != t->comp.plevel)
+			if(s->comp.pl != t->comp.pl)
 				return false;
 			else if(!compare_type(s->comp.spec, t->comp.spec))
 				return false;
@@ -415,8 +416,8 @@ Spec *register_type_function(Node *root) {
 		deflist = get_child_node(deflist, FuncDefArgList);
 	}
 
-	newspec->func.argv = parg;
-	newspec->func.arglist = args;
+	newspec->func.argc = parg;
+	newspec->func.argv = args;
 
 	//final check
 	wt_assert(argv == parg);
@@ -460,7 +461,7 @@ Spec *register_complex_var_with_type(Spec *type, Node *root, char **varname) {
 	if(!root || !type) return NULL;
 	wt_assert(root->token == VarDec);
 	Spec *newspec = new_spec();
-	newspec->comp.plevel = 0;
+	newspec->comp.pl = 0;
 	newspec->btype = SpecTypeComplex;
 	newspec->width = 1;
 	Node *vardef = root;
@@ -468,7 +469,7 @@ Spec *register_complex_var_with_type(Spec *type, Node *root, char **varname) {
 	
 	//process star corresponding to `POINTER`
 	while(root->reduce_rule == AST_VarDec_is_MULT_VarDec) {
-		newspec->comp.plevel ++;
+		newspec->comp.pl ++;
 		root = get_child_node_w(root, VarDec);
 	}
 
@@ -490,7 +491,7 @@ Spec *register_complex_var_with_type(Spec *type, Node *root, char **varname) {
 		varname[0] = get_child_node_w(root, ID)->idtype->cons.supval.st;
 	}
 
-	if(newspec->comp.plevel == 0) {//pure array 
+	if(newspec->comp.pl == 0) {//pure array 
 		if(newspec->comp.size == 0) {//pure variable
 			specptr --;
 			return type;
@@ -599,9 +600,9 @@ Spec *register_type_struct(Node *root) {
 		}
 		dvl = get_child_node(dvl, StructDecVarList);
 	}
-	//alloc memory for struc.varlist
-	newspec->struc.varlist = get_memory_pointer();
-	require_memory(sizeof(newspec->struc.varlist[0]) * nr_var);
+	//alloc memory for struc.argv
+	newspec->struc.argv = get_memory_pointer();
+	require_memory(sizeof(newspec->struc.argv[0]) * nr_var);
 
 	//second traverse to register type of variable
 	dvl = get_child_node_w(root, StructDecVarList);
@@ -619,11 +620,11 @@ Spec *register_type_struct(Node *root) {
 		while(idlist) {
 			//TODO:round the size of width to 4
 			Spec *newtype = NULL;
-			char **specvarname = &(newspec->struc.varlist[newspec->struc.size].varname);
+			char **specvarname = &(newspec->struc.argv[newspec->struc.size].varname);
 			newtype = register_complex_var_with_type(curtype,\
 				   	get_child_node_w(idlist, VarDec), specvarname);
-			newspec->struc.varlist[newspec->struc.size].spec = newtype;
-			newspec->struc.varlist[newspec->struc.size].offset = newspec->width;
+			newspec->struc.argv[newspec->struc.size].spec = newtype;
+			newspec->struc.argv[newspec->struc.size].offset = newspec->width;
 			newspec->struc.size ++;
 			newspec->width += newtype->width;
 
@@ -634,9 +635,9 @@ Spec *register_type_struct(Node *root) {
 
 	//check duplication
 	check_dupset(sformat("line %d: error: duplicate member '%%s' in struct '%s'.\n", root->lineno, struct_id), 
-			newspec->struc.varlist,
+			newspec->struc.argv,
 			newspec->struc.size,
-			sizeof(newspec->struc.varlist[0]),
+			sizeof(newspec->struc.argv[0]),
 			0
 		);
 
@@ -669,26 +670,26 @@ void print_spec(Spec *type) {
 		for(int j = 0; j < indent - 2; j++)
 			printf(" ");
 		printf("struct %s:%d {\n", type->struc.struc_name, type->aslevel);
-		Spec *old_spec = type->struc.varlist[0].spec;
+		Spec *old_spec = type->struc.argv[0].spec;
 		for(int j = 0; j < indent + 2; j++)
 			printf(" ");
 		indent += 2;
-		print_spec(type->struc.varlist[0].spec);
+		print_spec(type->struc.argv[0].spec);
 		indent -= 2;
-		printf("%s(%d)", type->struc.varlist[0].varname, type->struc.varlist[0].offset);
+		printf("%s(%d)", type->struc.argv[0].varname, type->struc.argv[0].offset);
 		for(i = 1; i < type->struc.size; i++) {
-			if(old_spec != type->struc.varlist[i].spec) {
+			if(old_spec != type->struc.argv[i].spec) {
 				printf(";\n");
 				for(int j = 0; j < indent + 2; j++)
 					printf(" ");
 				indent += 2;
-				print_spec(type->struc.varlist[i].spec);
+				print_spec(type->struc.argv[i].spec);
 				indent -= 2;
-				printf("%s(%d)", type->struc.varlist[i].varname, type->struc.varlist[i].offset);
+				printf("%s(%d)", type->struc.argv[i].varname, type->struc.argv[i].offset);
 			}
 			else
-				printf(", %s(%d)", type->struc.varlist[i].varname, type->struc.varlist[i].offset);
-			old_spec = type->struc.varlist[i].spec;
+				printf(", %s(%d)", type->struc.argv[i].varname, type->struc.argv[i].offset);
+			old_spec = type->struc.argv[i].spec;
 		}
 
 		printf(";\n");
@@ -701,17 +702,17 @@ void print_spec(Spec *type) {
 	}else if(type->btype == SpecTypeFunc) {
 		print_spec(type->func.ret);
 		printf("function(");
-		for(int i = 0; i < (int)(type->func.argv); i++) {
-			print_spec(type->func.arglist[i].type);
-			if(i != type->func.argv - 1)
-				printf("%s, ", type->func.arglist[i].varname);
+		for(int i = 0; i < (int)(type->func.argc); i++) {
+			print_spec(type->func.argv[i].type);
+			if(i != type->func.argc - 1)
+				printf("%s, ", type->func.argv[i].varname);
 			else
-				printf("%s", type->func.arglist[i].varname);
+				printf("%s", type->func.argv[i].varname);
 		}
 		printf(");\n");
 	}else if(type->btype == SpecTypeArray) {
 		print_spec(type->comp.spec);
-		for(int i = 0; i < type->comp.plevel; i++)
+		for(int i = 0; i < type->comp.pl; i++)
 			printf("*");
 		for(int i = type->comp.size - 1; i >= 0; i--) {
 			printf("[%lu]", type->comp.dim[i]);
@@ -745,13 +746,13 @@ void reset_spec_state() {
 	specpool[specptr].lval = SpecLvalue;
 	specpool[specptr].btype = SpecTypeComplex;
 	specpool[specptr].comp.spec = &specpool[2 * SpecTypeChar];
-	specpool[specptr].comp.plevel = 1;
+	specpool[specptr].comp.pl = 1;
 	specpool[specptr].aslevel = 1;
 	specptr ++;
 	specpool[specptr].lval = SpecRvalue;
 	specpool[specptr].btype = SpecTypeComplex;
 	specpool[specptr].comp.spec = &specpool[2 * SpecTypeChar];
-	specpool[specptr].comp.plevel = 1;
+	specpool[specptr].comp.pl = 1;
 	specpool[specptr].aslevel = 1;
 	specptr ++;
 }
@@ -776,8 +777,8 @@ void init_spec() {
 
 	retspec = register_type_function(find_child_node(astroot, FuncDec));
 	UNIT_TEST_STR_EQUAL(type_format(retspec), "int ()");
-	UNIT_TEST_EQUAL(retspec->func.argv, 0);
-	UNIT_TEST_EQUAL(retspec->func.arglist, NULL);
+	UNIT_TEST_EQUAL(retspec->func.argc, 0);
+	UNIT_TEST_EQUAL(retspec->func.argv, NULL);
 	UNIT_TEST_EQUAL(retspec->func.ret->btype, SpecTypeInt);
 
 
@@ -788,13 +789,13 @@ void init_spec() {
 
 	retspec = register_type_function(find_child_node(astroot, FuncDec));
 	UNIT_TEST_STR_EQUAL(type_format(retspec), "int (int, char, int)");
-	UNIT_TEST_EQUAL(retspec->func.argv, 3);
-	UNIT_TEST_EQUAL(retspec->func.arglist[0].type->btype, SpecTypeInt);
-	UNIT_TEST_EQUAL(retspec->func.arglist[1].type->btype, SpecTypeChar);
-	UNIT_TEST_EQUAL(retspec->func.arglist[2].type->btype, SpecTypeInt);
-	UNIT_TEST_STR_EQUAL(retspec->func.arglist[0].varname, "a");
-	UNIT_TEST_STR_EQUAL(retspec->func.arglist[1].varname, "b");
-	UNIT_TEST_STR_EQUAL(retspec->func.arglist[2].varname, "c");
+	UNIT_TEST_EQUAL(retspec->func.argc, 3);
+	UNIT_TEST_EQUAL(retspec->func.argv[0].type->btype, SpecTypeInt);
+	UNIT_TEST_EQUAL(retspec->func.argv[1].type->btype, SpecTypeChar);
+	UNIT_TEST_EQUAL(retspec->func.argv[2].type->btype, SpecTypeInt);
+	UNIT_TEST_STR_EQUAL(retspec->func.argv[0].varname, "a");
+	UNIT_TEST_STR_EQUAL(retspec->func.argv[1].varname, "b");
+	UNIT_TEST_STR_EQUAL(retspec->func.argv[2].varname, "c");
 	UNIT_TEST_EQUAL(retspec->func.ret->btype, SpecTypeInt);
 
 
@@ -806,7 +807,7 @@ void init_spec() {
 	retspec = register_type_complex_var(find_child_node(astroot, VarDec), NULL);
 	UNIT_TEST_STR_EQUAL(type_format(retspec), "int **[12][34][56]");
 	UNIT_TEST_EQUAL(retspec->btype, SpecTypeComplex);
-	UNIT_TEST_EQUAL(retspec->comp.plevel, 2);
+	UNIT_TEST_EQUAL(retspec->comp.pl, 2);
 	UNIT_TEST_EQUAL(retspec->comp.size, 3);
 	UNIT_TEST_EQUAL(retspec->comp.dim[0], 56);
 	UNIT_TEST_EQUAL(retspec->comp.dim[1], 34);
@@ -837,19 +838,19 @@ void init_spec() {
 	register_type_struct(find_child_node(astroot, StructDec));
 	retspec = register_type_function(find_child_node(astroot, FuncDec));
 	UNIT_TEST_STR_EQUAL(type_format(retspec), "int (struct A *[45][78], struct A)");
-	UNIT_TEST_EQUAL(retspec->func.argv, 2);
+	UNIT_TEST_EQUAL(retspec->func.argc, 2);
 	UNIT_TEST_EQUAL(retspec->func.ret->btype, SpecTypeInt);
-	UNIT_TEST_EQUAL(retspec->func.arglist[0].type->btype, SpecTypeComplex);
-	UNIT_TEST_EQUAL(retspec->func.arglist[0].type->comp.plevel, 1);
-	UNIT_TEST_EQUAL(retspec->func.arglist[0].type->width, (get_size_of_btype(SpecTypePointer) * 45 * 78));
-	UNIT_TEST_EQUAL(retspec->func.arglist[1].type->btype, SpecTypeStruct);
-	UNIT_TEST_STR_EQUAL(retspec->func.arglist[1].type->struc.struc_name, "A");
-	UNIT_TEST_EQUAL(retspec->func.arglist[1].type->struc.size, 1);
-	UNIT_TEST_STR_EQUAL(retspec->func.arglist[1].type->struc.varlist[0].varname, "a");
-	UNIT_TEST_EQUAL(retspec->func.arglist[1].type->struc.varlist[0].offset, 0);
-	UNIT_TEST_EQUAL(retspec->func.arglist[1].type->struc.varlist[0].spec->btype, SpecTypeInt);
-	UNIT_TEST_STR_EQUAL(retspec->func.arglist[0].varname, "a");
-	UNIT_TEST_STR_EQUAL(retspec->func.arglist[1].varname, "b");
+	UNIT_TEST_EQUAL(retspec->func.argv[0].type->btype, SpecTypeComplex);
+	UNIT_TEST_EQUAL(retspec->func.argv[0].type->comp.pl, 1);
+	UNIT_TEST_EQUAL(retspec->func.argv[0].type->width, (get_size_of_btype(SpecTypePointer) * 45 * 78));
+	UNIT_TEST_EQUAL(retspec->func.argv[1].type->btype, SpecTypeStruct);
+	UNIT_TEST_STR_EQUAL(retspec->func.argv[1].type->struc.struc_name, "A");
+	UNIT_TEST_EQUAL(retspec->func.argv[1].type->struc.size, 1);
+	UNIT_TEST_STR_EQUAL(retspec->func.argv[1].type->struc.argv[0].varname, "a");
+	UNIT_TEST_EQUAL(retspec->func.argv[1].type->struc.argv[0].offset, 0);
+	UNIT_TEST_EQUAL(retspec->func.argv[1].type->struc.argv[0].spec->btype, SpecTypeInt);
+	UNIT_TEST_STR_EQUAL(retspec->func.argv[0].varname, "a");
+	UNIT_TEST_STR_EQUAL(retspec->func.argv[1].varname, "b");
 	UNIT_TEST_EQUAL(retspec->func.ret->btype, SpecTypeInt);
 
 
@@ -873,13 +874,13 @@ void init_spec() {
 	STATE_TEST_EQUAL(specpool[2*SpecTypeString].btype, SpecTypeComplex);
 	STATE_TEST_EQUAL(specpool[2*SpecTypeString].lval, SpecLvalue);
 	STATE_TEST_EQUAL(specpool[2*SpecTypeString].aslevel, 1);
-	STATE_TEST_EQUAL(specpool[2*SpecTypeString].comp.plevel, 1);
+	STATE_TEST_EQUAL(specpool[2*SpecTypeString].comp.pl, 1);
 	STATE_TEST_EQUAL(specpool[2*SpecTypeString].comp.spec, &specpool[2 * SpecTypeChar]);
 
 	STATE_TEST_EQUAL(specpool[2*SpecTypeString+1].btype, SpecTypeComplex);
 	STATE_TEST_EQUAL(specpool[2*SpecTypeString+1].lval, SpecRvalue);
 	STATE_TEST_EQUAL(specpool[2*SpecTypeString+1].aslevel, 1);
-	STATE_TEST_EQUAL(specpool[2*SpecTypeString+1].comp.plevel, 1);
+	STATE_TEST_EQUAL(specpool[2*SpecTypeString+1].comp.pl, 1);
 	STATE_TEST_EQUAL(specpool[2*SpecTypeString].comp.spec, &specpool[2 * SpecTypeChar]);
 	STATE_TEST_END;
 #else

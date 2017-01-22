@@ -42,5 +42,6 @@ char *strjoin(char **strlist, int size, char *delim);
 char *strmul(char *str, int dup);
 int strcnt(const char *strin, char ch);
 int yylex_destroy();
+void *wtlalloc(size_t size);
 
 #endif

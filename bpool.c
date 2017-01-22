@@ -35,6 +35,12 @@ void require_memory(size_t size) {
 	assert(ptr <= POOL_SIZE);
 }
 
+void *wtlalloc(size_t size) {
+	void *ptr = get_memory_pointer();
+	require_memory(size);
+	return ptr;
+}
+
 char *strmul(char *str, int dup) {
 	int len = strlen(str);
 	char *ret = get_memory_pointer();
@@ -69,4 +75,16 @@ int strcnt(const char *strin, char ch)
 	char *p = (char*)strin;
 	do{ret+=*p==ch;}while(*p++);
 	return ret;
+}
+
+char *random_string(char ch, int len) {
+	char *st = get_memory_pointer();
+	st[0] = ch;
+	for(int i = 1; i <= len; i++) {
+		int t = rand() % (26+26+10+1);
+		if(t < 26) st[i] = t + 'a';
+		else if(t < 52) st[i] = t - 26 +'A';
+		else if(t < 62) st[i] = t - 52 +'0';
+		else st[i] = '_';
+	}
 }

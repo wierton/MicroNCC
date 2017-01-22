@@ -1,13 +1,14 @@
 #include "common.h"
 
 bool is_syntax_error = false;
+bool is_print_inter_code = false;
 int last_syntax_error;
 
 typedef struct tagVarElement {
 	char *varname;
 	Spec *type;
 	Node *node;
-	int citcount;
+	VarAddr *va;
 } VarElement;
 
 static int asptr, actionlevel;
@@ -75,7 +76,7 @@ VarElement *find_variable(Node *node, char *varname) {
 	for(int i = asptr - 1; i>=0; i--) {
 		if(actionscope[i].varname) {
 			if(strcmp(varname, actionscope[i].varname) == 0) {
-				actionscope[i].citcount ++;
+				actionscope[i].va->cc ++;
 				return &actionscope[i];
 			}
 		}
@@ -108,19 +109,23 @@ void push_variable(Node *node, char *varname, Spec *type) {
 	wt_assert(node && varname && type);
 	find_duplication(varname);
 
+	static int vcnt = 0;
+	VarAddr *va = (VarAddr*)wtlalloc(sizeof(VarAddr));
+	node->va = va;
+
 	//calculate base
 	if(node->idtype)
-		node->var_size = node->idtype->width;
+		va->vs = node->idtype->width;
 	if(actionscope[asptr].node)
-		node->base_addr = actionscope[asptr].node->base_addr + actionscope[asptr].node->var_size;
+		va->ba = actionscope[asptr].va->ba + actionscope[asptr].va->vs;
 	else
-		node->base_addr = 0;
+		va->ba = 0;
 
 	//decide base type
 	if(actionlevel > 0) {
-		node->base_type = 2;//global
+		va->bt = 2;//global
 	} else if(actionlevel == 0) {
-		node->base_type = 1;//local stack
+		va->bt = 1;//local stack
 	} else {
 		logw("actionlevel = %d < 0\n", actionlevel);
 	}
@@ -130,13 +135,15 @@ void push_variable(Node *node, char *varname, Spec *type) {
 	if(find_duplication(varname)) {
 		yyerrtype(ErrorRedefinition, node->lineno, varname);
 		is_syntax_error = true;
+		return;
 	}
 
 	//push variable
 	actionscope[asptr].varname = varname;
 	actionscope[asptr].node = node;
+	actionscope[asptr].va = va;
 	actionscope[asptr].type = type;
-	actionscope[asptr].citcount = 1;
+	va->cc = 1;
 	asptr ++;
 }
 
@@ -165,12 +172,12 @@ void check_function_call(Node *root, VarElement *func) {
 	if(!root || !func) return;
 	wt_assert(root->reduce_rule == AST_Exp_is_ID_LP_RP
 		|| root->reduce_rule == AST_Exp_is_ID_LP_FuncCallArgList_RP);
-	//need  <==> func->type->func.argv
+	//need  <==> func->type->func.argc
 	//given <==> root->reduce_rule
 	if(func->type->btype != SpecTypeFunc) {
 		//function not callable
 		yyerrtype(ErrorNotCallable, root->lineno, get_child_node_w(root, ID)->idtype->cons.supval.st);
-	}else if(func->type->func.argv == 0) {
+	}else if(func->type->func.argc == 0) {
 		//0 parameter need, ? given
 		if(root->reduce_rule != AST_Exp_is_ID_LP_RP) {
 			yyerrtype(ErrorCall0vx, root->lineno);
@@ -178,21 +185,21 @@ void check_function_call(Node *root, VarElement *func) {
 	}else{
 		if(root->reduce_rule != AST_Exp_is_ID_LP_FuncCallArgList_RP) {
 			//n parameter need, 0 given
-			yyerrtype(ErrorCallnv0, root->lineno, func->type->func.argv);
+			yyerrtype(ErrorCallnv0, root->lineno, func->type->func.argc);
 		} else {
 			//n parameter need, m given, n may equal to m
 			Node *arglist = get_child_node(root, FuncCallArgList);
-			for(int i = 0; i < func->type->func.argv; i++) {
+			for(int i = 0; i < func->type->func.argc; i++) {
 				if(!arglist) {
 					//n parameter need, m given, n > m
-					yyerrtype(ErrorCallngtm, root->lineno, func->type->func.argv, i);
+					yyerrtype(ErrorCallngtm, root->lineno, func->type->func.argc, i);
 					break;
 				}
 				//check every parameter if mismatch
 				Node *expnode = get_child_node_dw(arglist, 2, FuncCallArg, Exp);
 				analyse_expression(expnode);
-				if(!compare_type(func->type->func.arglist[i].type, expnode->idtype)) {
-					yyerrtype(ErrorCallParameterNotMatch, root->lineno, type_format(expnode->idtype), type_format(func->type->func.arglist[i].type), i + 1);
+				if(!compare_type(func->type->func.argv[i].type, expnode->idtype)) {
+					yyerrtype(ErrorCallParameterNotMatch, root->lineno, type_format(expnode->idtype), type_format(func->type->func.argv[i].type), i + 1);
 				}
 
 				arglist = get_child_node(arglist, FuncCallArgList);
@@ -200,7 +207,7 @@ void check_function_call(Node *root, VarElement *func) {
 			
 			if(arglist) {
 				//n parameter need, m given, n < m
-				yyerrtype(ErrorCallnltm, root->lineno, func->type->func.argv);
+				yyerrtype(ErrorCallnltm, root->lineno, func->type->func.argc);
 			}
 		}
 	}
@@ -237,13 +244,17 @@ int analyse_expression(Node *root) {
 	VarElement *var;
 	Node *id = NULL, *num = NULL, *st = NULL;
 	Node *exp = NULL, *exp2 = NULL;
+	off_t off;
 
 	switch(root->reduce_rule) {
 		case AST_Exp_is_ID:
 			id = get_child_node_w(root, ID);
 			root->idtype = get_spec_by_btype(SpecTypeInt, SpecLvalue);
 			var = find_variable(root, id->idtype->cons.supval.st);
-			if(var)	root->idtype = var->type;
+			if(var) {
+				root->idtype = var->type;
+				root->va = var->va;
+			}
 			break;
 		case AST_Exp_is_ID_LP_RP:
 			id = get_child_node_w(root, ID);
@@ -287,10 +298,10 @@ int analyse_expression(Node *root) {
 			root->idtype = exp->idtype;
 			if(exp->idtype->btype != SpecTypeComplex){
 				yyerrtype(ErrorNotPointer, root->lineno);
-			}else if(exp->idtype->comp.plevel > 1){
+			}else if(exp->idtype->comp.pl > 1){
 				root->idtype = copy_spec(exp->idtype);
-				root->idtype->comp.plevel --;
-			}else if(root->idtype->comp.plevel == 1){
+				root->idtype->comp.pl --;
+			}else if(root->idtype->comp.pl == 1){
 				root->idtype = exp->idtype->comp.spec;
 			}else{
 				yyerrtype(ErrorNotPointer, root->lineno);
@@ -307,14 +318,14 @@ int analyse_expression(Node *root) {
 			if(exp->idtype->btype == SpecTypeComplex){
 				root->idtype = copy_spec(exp->idtype);
 				root->idtype->width = get_size_of_btype(SpecTypePointer);
-				root->idtype->comp.plevel ++;
+				root->idtype->comp.pl ++;
 			}else{
 				root->idtype = new_spec();
 				root->idtype->lval = SpecRvalue;
 				root->idtype->btype = SpecTypeComplex;
 				root->idtype->comp.spec = exp->idtype;
 				root->idtype->width = get_size_of_btype(SpecTypePointer);
-				root->idtype->comp.plevel = 1;
+				root->idtype->comp.pl = 1;
 			}
 
 			if(exp->idtype->lval != SpecLvalue) {
@@ -339,7 +350,7 @@ int analyse_expression(Node *root) {
 			root->idtype = get_spec_by_btype(SpecTypeBool, SpecRvalue);
 			if(!(type_is_num(exp->idtype)
 				|| ( exp->idtype->btype == SpecTypeComplex
-				   && (exp->idtype->comp.plevel
+				   && (exp->idtype->comp.pl
 					   || exp->idtype->comp.size)
 				   )
 				)
@@ -362,8 +373,12 @@ int analyse_expression(Node *root) {
 			root->idtype = exp->idtype;
 			if(exp->idtype->lval != SpecLvalue){
 				yyerrtype(ErrorNotAssignable, root->lineno);
-			}else if(!type_is_compatible(exp->idtype, exp2->idtype)) {
-				yyerrtype(ErrorAssignIncompatible, root->lineno, type_format(exp->idtype), type_format(exp2->idtype));
+			}else if(!compare_type(exp->idtype, exp2->idtype)) {
+				if(!type_is_compatible(exp->idtype, exp2->idtype)) {
+					yyerrtype(ErrorAssignIncompatible, root->lineno, type_format(exp->idtype), type_format(exp2->idtype));
+				}else{
+					yyerr("line %d: warning: conversion from '%s' to '%s'\n", exp->lineno, type_format(exp->idtype), type_format(exp2->idtype));
+				}
 			}
 			break;
 		case AST_Exp_is_Exp_COMMA_Exp:
@@ -382,12 +397,14 @@ int analyse_expression(Node *root) {
 				//not a struct
 				yyerrtype(ErrorReferenceStructMember, root->lineno, type_format(exp->idtype));
 			} else {
-				type = find_type_of_struct_member(exp->idtype, id->idtype->cons.supval.st);
+				type = find_type_of_struct_member(exp->idtype, id->idtype->cons.supval.st, &off);
 				if(type == NULL) {
 					//no this member
 					yyerrtype(ErrorNoSuchMember, root->lineno, id->idtype->cons.supval.st, type_format(exp->idtype));
 				} else {
 					root->idtype = type;
+					root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
+					root->va->off = off;
 				}
 			}
 			break;
@@ -401,16 +418,18 @@ int analyse_expression(Node *root) {
 			if(exp->idtype->btype != SpecTypeComplex) {
 				yyerrtype(ErrorReferenceNotPointer, root->lineno, type_format(exp->idtype));
 			} else if((exp->idtype->comp.size == 1
-					    &&exp->idtype->comp.plevel == 0)
+					    &&exp->idtype->comp.pl == 0)
 					||(exp->idtype->comp.size == 0
-						&&exp->idtype->comp.plevel == 1)) {
+						&&exp->idtype->comp.pl == 1)) {
 				//struct{int b;} a[1]; a->b;
-				type = find_type_of_struct_member(exp->idtype->comp.spec, id->idtype->cons.supval.st);
+				type = find_type_of_struct_member(exp->idtype->comp.spec, id->idtype->cons.supval.st, &off);
 				if(type == NULL) {
 					//no this member
 					yyerrtype(ErrorNoSuchMember, root->lineno, id->idtype->cons.supval.st, type_format(exp->idtype));
 				} else {
 					root->idtype = type;
+					root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
+					root->va->off = off;
 				}
 			} else {
 				yyerrtype(ErrorReferenceStructMember, root->lineno, type_format(exp->idtype));
@@ -551,14 +570,14 @@ int analyse_expression(Node *root) {
 			}else if(type_is_float(exp->idtype)){
 				if(exp2->idtype->btype == SpecTypeComplex
 				&& ( exp2->idtype->comp.size > 0
-				   || exp2->idtype->comp.plevel > 0)
+				   || exp2->idtype->comp.pl > 0)
 				  ) {
 					yyerrtype(ErrorInvalidOperand, root->lineno, type_format(exp->idtype), type_format(exp2->idtype));
 				}
 			}else if(type_is_float(exp2->idtype)){
 				if(exp->idtype->btype == SpecTypeComplex
 				&& ( exp->idtype->comp.size > 0
-				   || exp->idtype->comp.plevel > 0)
+				   || exp->idtype->comp.pl > 0)
 				  ) {
 					yyerrtype(ErrorInvalidOperand, root->lineno, type_format(exp->idtype), type_format(exp2->idtype));
 				}
@@ -606,23 +625,28 @@ int analyse_expression(Node *root) {
 			}else if(exp->idtype->comp.size > 0){
 				//subscripted value is an array
 				if(root->idtype->comp.size == 1
-				&& exp->idtype->comp.plevel == 0) {
+				&& exp->idtype->comp.pl == 0) {
 					root->idtype = exp->idtype->comp.spec;
 				}else{
 					root->idtype = copy_spec(exp->idtype);
 					root->idtype->comp.size --;
 				}
-			}else if(exp->idtype->comp.plevel > 0){
+			}else if(exp->idtype->comp.pl > 0){
 				//pure pointer
-				if(exp->idtype->comp.plevel == 1) {
+				if(exp->idtype->comp.pl == 1) {
 					root->idtype = exp->idtype->comp.spec;
 				}else{
 					root->idtype = copy_spec(exp->idtype);
-					root->idtype->comp.plevel --;
+					root->idtype->comp.pl --;
 				}
 			}else{
 				logw("check here :(\n");
 			}
+			break;
+		case AST_Exp_is_READ_LP_RP:
+			root->idtype = get_spec_by_btype(SpecTypeInt, SpecLvalue);
+			break;
+		case AST_Exp_is_WRITE_LP_Exp_RP:
 			break;
 		default:
 			wt_assert(0);
@@ -715,9 +739,9 @@ int analyse_function(Node *root, Spec *functype) {
 	char *funcname = get_child_node_dw(root, 2, FuncDec, ID)->idtype->cons.supval.st;
 	push_variable(root, funcname, functype);
 	/*register function arguments*/
-	for(int i = 0; i < functype->func.argv; i++) {
-		Spec *type = functype->func.arglist[i].type;
-		char *varname = functype->func.arglist[i].varname;
+	for(int i = 0; i < functype->func.argc; i++) {
+		Spec *type = functype->func.argv[i].type;
+		char *varname = functype->func.argv[i].varname;
 		if(type == NULL	|| varname == NULL)
 			logw("check here!\n");
 		push_variable(root, varname, type);
@@ -739,8 +763,12 @@ int analyse_function(Node *root, Spec *functype) {
 			}
 		}else if(stmt->reduce_rule == AST_Stmt_is_RETURN_Exp_SEMI) {
 			Spec *exptype = get_child_node_w(stmt, Exp)->idtype;
-			if(!type_is_compatible(functype->func.ret, exptype)) {
-				yyerr("line %d: error in function '%s': no viable conversion from returned value of type '%s' to function return type '%s'.\n", root->lineno, funcname, type_format(exptype), type_format(functype->func.ret));
+			if(!compare_type(functype->func.ret, exptype)){
+				if(!type_is_compatible(functype->func.ret, exptype)) {
+					yyerr("line %d: error in function '%s': no viable conversion from returned value of type '%s' to function return type '%s'.\n", stmt->lineno, funcname, type_format(exptype), type_format(functype->func.ret));
+				}else{
+					yyerr("line %d: warning: conversion of return value from '%s' to '%s'\n", stmt->lineno, type_format(exptype), type_format(functype->func.ret));
+				}
 			}
 		}
 	}
@@ -762,7 +790,7 @@ int analyse_vardef(Node *root) {
 			analyse_expression(exp);
 			if(!compare_type(type, exp->idtype)){
 				if(!type_is_compatible(type, exp->idtype)) {
-					yyerr("line %d: error: no viable conversion from '%s' to '%s'\n", exp->lineno, type_format(exp->idtype), type_format(type));
+					yyerrtype(ErrorAssignIncompatible, root->lineno, type_format(exp->idtype), type_format(type));
 				}else{
 					yyerr("line %d: warning: conversion from '%s' to '%s'\n", exp->lineno, type_format(exp->idtype), type_format(type));
 				}
@@ -816,10 +844,196 @@ int semantic_analysis(Node *root)
 
 /*
  * print internal code
+ *	statement, vardef and exp
+ *
+ * some examples:
+ *	
  */
 void print_intercode(Node *root) {
+	if(!root) return;int record = 0;
+	static int lbase = 0;
+	static int exp_base = 0, scnt = 0;
+	static char *operators[] = {
+		[BITAND] = "&",
+		[BITOR] = "|",
+		[BITNOT] = "~",
+		[AND] = "&&",
+		[OR] = "||",
+		[NOT] = "!",
+		[ADD] = "+",
+		[SUB] = "-",
+		[MULT] = "*",
+		[DIV] = "/",
+		[EQ] = "==",
+		[LT] = "<",
+		[LE] = "<=",
+		[NE] = "!=",
+		[GE] = ">=",
+		[GT] = ">",
+	};
 
-	print_intercode(root->child);
+	if(!root->va) root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
+
+	if(root->reduce_rule == AST_Block_is_Specifier_FuncDec_CompSt){
+		//function
+		Node *idnode = get_child_node_dw(root, 2, FuncDec, ID);
+		Node *stmtlist = get_child_node_dw(root, 2, CompSt, StmtList);
+		printf("FUNCTION %s:\n", idnode->idtype->cons.supval.st);
+		print_intercode(stmtlist);
+	}else if(root->reduce_rule == AST_Dec_is_VarDec_ASSIGNOP_Exp) {
+		//vardef
+		Node *exp = get_child_node_w(root, Exp);
+		print_intercode(exp);
+		//FIXME
+	}else if(root->token == Stmt) {
+		//statement
+		if(root->reduce_rule == AST_Stmt_is_Exp_SEMI) {
+			Node *exp = get_child_node_w(root, Exp);
+			print_intercode(exp);
+		}else if(root->child->token == VarDef) {
+			logw("FIXME\n");
+			print_intercode(root->child);
+		}else if(root->reduce_rule == AST_Stmt_is_CompSt) {
+			print_intercode(root->child);
+		}else if(root->reduce_rule == AST_Stmt_is_RETURN_SEMI) {
+			printf("RETURN\n");
+		}else if(root->reduce_rule == AST_Stmt_is_RETURN_Exp_SEMI) {
+			Node *exp = get_child_node_w(root, Exp);
+			print_intercode(exp);
+			printf("RETURN %s\n", exp->va->hn);
+		}else if(root->reduce_rule == AST_Stmt_is_IF_LP_Exp_RP_Stmt) {
+			int label = lbase ++;
+			Node *exp = get_child_node_w(root, Exp);
+			Node *stmt = get_child_node_w(root, Stmt);
+			print_intercode(exp);
+			printf("IF t%d == 0 GOTO l%d\n", exp_base, label);
+			print_intercode(stmt);
+			printf("LABEL l%d:\n", label);
+		}else if(root->reduce_rule == AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt){
+			int label1 = lbase ++;
+			int label2 = lbase ++;
+			Node *exp = get_child_node_w(root, Exp);
+			Node *stmt1 = get_child_node_w(root, Stmt);
+			Node *stmt2 = get_child_node_with_skip_w(root, Stmt, 1);
+			print_intercode(exp);
+			printf("IF t%d == 0 GOTO l%d\n", exp_base, label1);
+			print_intercode(stmt1);
+			printf("GOTO l%d\n", label2);
+			printf("LABEL l%d:\n", label1);
+			print_intercode(stmt2);
+			printf("LABEL l%d:\n", label2);
+		}else if(root->reduce_rule == AST_Stmt_is_WHILE_LP_Exp_RP_Stmt) {
+			int label1 = lbase ++;
+			int label2 = lbase ++;
+			Node *exp = get_child_node_w(root, Exp);
+			Node *stmt = get_child_node_w(root, Stmt);
+			printf("LABEL l%d:\n", label1);
+			print_intercode(exp);
+			printf("IF t%d == 0 GOTO l%d\n", exp_base, label2);
+			print_intercode(stmt);
+			printf("GOTO l%d\n", label1);
+			printf("LABEL l%d:\n", label2);
+		}else if(root->reduce_rule == AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI) {
+			int label = lbase ++;
+			Node *exp = get_child_node_w(root, Exp);
+			Node *stmt = get_child_node_w(root, Stmt);
+			printf("LABEL l%d:\n", label);
+			print_intercode(stmt);
+			printf("IF t%d != 0 GOTO l%d\n", exp_base, label);
+		}else if(root->reduce_rule == AST_Stmt_is_FOR_LP_Exp_SEMI_Exp_SEMI_Exp_RP_Stmt) {
+			int label1 = lbase ++;
+			int label2 = lbase ++;
+			Node *exp1 = get_child_node_w(root, Exp);
+			Node *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+			Node *exp3 = get_child_node_with_skip_w(root, Exp, 2);
+			Node *stmt = get_child_node_w(root, Stmt);
+			print_intercode(exp1);
+			printf("LABEL l%d:\n", label1);
+			print_intercode(exp2);
+			printf("IF t%d == 0 GOTO l%d\n", exp_base, label2);
+			print_intercode(stmt);
+			print_intercode(exp3);
+			printf("GOTO l%d\n", label1);
+			printf("LABEL l%d:\n", label2);
+		}
+	}else if(root->token == Exp){
+		Node *exp1 = get_child_node(root, Exp);
+		Node *exp2 = get_child_node_with_skip(root, Exp, 1);
+		if(!exp1) {
+			//ID NUM STRING
+			if(root->reduce_rule == AST_Exp_is_ID) {
+				//FIXME
+				if(!(root->va->hn))
+					root->va->hn = sformat("s%d", scnt++);
+			}else if(root->reduce_rule == AST_Exp_is_NUM){
+				Node *numnode = get_child_node_w(root, NUM);
+				root->va->hn = sformat("#%d", numnode->idtype->cons.supval.i);
+			}else if(root->reduce_rule == AST_Exp_is_ADD_NUM){
+				Node *numnode = get_child_node_w(root, NUM);
+				root->va->hn = sformat("#%d", numnode->idtype->cons.supval.i);
+			}else if(root->reduce_rule == AST_Exp_is_SUB_NUM){
+				Node *numnode = get_child_node_w(root, NUM);
+				root->va->hn = sformat("#%d", -numnode->idtype->cons.supval.i);
+			}else if(root->reduce_rule == AST_Exp_is_ID_LP_RP){
+				//function call
+				Node *idnode = get_child_node_w(root, ID);
+				root->va->hn = sformat("t%d", exp_base);
+				printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
+			}else if(root->reduce_rule == AST_Exp_is_ID_LP_FuncCallArgList_RP) {
+				logw("repair it\n");
+				Node *idnode = get_child_node_w(root, ID);
+				Node *alist = get_child_node_w(root, FuncCallArgList);
+				root->va->hn = sformat("t%d", exp_base);
+				while(alist) {
+					Node *exp = get_child_node_dw(alist, 2, FuncCallArg, Exp);
+					print_intercode(exp);
+					printf("ARG %s\n", exp->va->hn);
+					alist = get_child_node(alist, FuncCallArgList);
+				}
+				printf("%s := call %s\n", root->va->hn, idnode->idtype->cons.supval.st);
+			}else if(root->reduce_rule == AST_Exp_is_READ_LP_RP){
+				root->va->hn = sformat("t%d", exp_base);
+				printf("READ %s\n", root->va->hn);
+			}
+		}else if(exp2) {//two operands
+			if(root->reduce_rule != AST_Exp_is_Exp_LB_Exp_RB) {
+				print_intercode(exp1);
+				exp_base ++;
+				print_intercode(exp2);
+				exp_base --;
+				if(root->reduce_rule != AST_Exp_is_Exp_ASSIGNOP_Exp) {
+					Node *op = exp1->sibling;
+					wt_assert(op->token != Exp);
+					if(root->va->hn)
+						logw("check here '%s'!\n", root->va->hn);
+					root->va->hn = sformat("t%d", exp_base);
+					printf("%s := %s %s %s\n", root->va->hn, \
+							exp1->va->hn, operators[op->token], exp2->va->hn);
+				}else{
+					printf("%s := %s\n", exp1->va->hn, exp2->va->hn);
+					root->va->hn = exp1->va->hn;
+				}
+			}else{
+				//TODO
+				logw(":(");
+			}
+		}else{//one operand
+			//FIXME
+			if(root->reduce_rule == AST_Exp_is_WRITE_LP_Exp_RP){
+				Node *exp = get_child_node_w(root, Exp);
+				print_intercode(exp);
+				printf("WRITE %s\n", exp->va->hn);
+			}else if(root->reduce_rule == AST_Exp_is_LP_Exp_RP){
+				Node *exp = get_child_node_w(root, Exp);
+				print_intercode(exp);
+				root->va->hn = exp->va->hn;
+			}
+		}
+		return;//no need to print sibling node
+	}else{
+		print_intercode(root->child);
+	}
+
 	print_intercode(root->sibling);
 }
 

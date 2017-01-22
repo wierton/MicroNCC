@@ -104,6 +104,9 @@ enum                {tokout("ENUM");	return symbol(ENUM);}
 struct              {tokout("STRUCT");	return symbol(STRUCT);}
 return              {tokout("RETURN");	return symbol(RETURN);}
 
+read                {tokout("READ");	return symbol(READ);}
+write               {tokout("WRITE");	return symbol(WRITE);}
+
 {int}               {tokout("NUM:i");	return num('i');}
 {hex}               {tokout("NUM:x");	return num('x');}
 {oct}               {tokout("NUM:o");	return num('o');}
@@ -112,7 +115,7 @@ return              {tokout("RETURN");	return symbol(RETURN);}
 {invalidnum}        {
 						tokout("NUM:v");
 						yydebug(yylineno, yycolumn-yyleng, yyleng, ErrorInvalidNUM);
-						return symbol(NUM);
+						return num('i');
 					}
 {string}            {tokout("STR");		return reg(STRING);}
 {id}                {tokout("ID");		return reg(ID);}

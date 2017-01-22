@@ -17,7 +17,8 @@ COMPILER=compiler
 
 #CMM=test/simple.c
 #CMM=test/token.c
-CMM=test/case-total.c
+#CMM=test/case-total.c
+CMM=test/case3.1.c
 
 all:$(COMPILER)
 
@@ -34,7 +35,7 @@ $(COMPILER):$(YFILE) $(LFILE) $(CFILES) $(HFILES)
 ast.h:syntax.y ast.c
 	python genast.py > ast.h
 
-.PHONY:run run-ast run-rdu test test-lex clean count
+.PHONY:run run-ast run-rdu run-code test test-lex clean count
 
 run:$(COMPILER)
 	./$(COMPILER) $(CMM)
@@ -44,6 +45,9 @@ run-ast:$(COMPILER)
 
 run-rdu:$(COMPILER)
 	./$(COMPILER) --print-reduce $(CMM)
+
+run-code:$(COMPILER)
+	./$(COMPILER) --print-code $(CMM)
 
 test:$(COMPILER)
 	bash test.sh $(COMPILER)

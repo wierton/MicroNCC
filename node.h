@@ -43,8 +43,8 @@ typedef struct tagSpec {
 	union {
 		struct {
 			struct tagSpec *ret;
-			SinArg *arglist;
-			size_t argv;
+			SinArg *argv;
+			size_t argc;
 		} func;//func type
 
 		struct {
@@ -53,7 +53,7 @@ typedef struct tagSpec {
 				char *varname;
 				off_t offset;//offset of current var in struct
 				struct tagSpec *spec;
-			} *varlist;
+			} *argv;
 			size_t size;
 		} struc;//for structure
 
@@ -61,7 +61,7 @@ typedef struct tagSpec {
 			struct tagSpec *spec;//actual spec,such as `struct A`
 			size_t *dim;//dimension array:a[2][3][4]=>[2,3,4]
 			size_t size;//length of(dim)
-			int plevel;//pointer level
+			int pl;//pointer level
 					   //default to be zero(not pointer)
 		} comp;//complex variable, array or pointer or both
 
@@ -83,6 +83,18 @@ typedef struct tagSpec {
 	};
 } Spec;
 
+typedef struct tagVarAddr {
+	int bt;//0 for code area
+				  //1 for global data
+				  //2 for local stack
+				  //3 for register
+	uintptr_t ba;//base addr offset
+	size_t vs;//structure need size
+	uint32_t cc;//citcount
+	off_t off;//for nested member in structure
+	char *hn;
+} VarAddr;
+
 typedef struct tagNode {
 	struct tagNode *sibling;
 	struct tagNode *child;
@@ -91,18 +103,9 @@ typedef struct tagNode {
 	/* semantic structure */
 	int token;//syntax value like `Program` `TYPE` `INT`
 	int reduce_rule;//semantic value like `AST_Exp_is_ID`
-
-	/****************declared just for ID******************/
 	/*id type*/
 	Spec *idtype;//specify the type of identifier
-	//for variable
-	int base_type;//0 for code area
-				  //1 for global data
-				  //2 for local stack
-				  //3 for register
-	uintptr_t base_addr;
-	size_t var_size;//structure need size
-	/****************declared just for ID******************/
+	VarAddr *va;//variable addr 
 
 	/* for debugging */
 	int error;
@@ -118,7 +121,7 @@ Spec *get_spec_by_btype(int btype, int lr);
 Spec *get_spec_of_const(Spec *const_spec);
 bool type_is_compatible(Spec *typeA, Spec *typeB);
 Spec *find_type_of_spec(struct tagNode *root);
-Spec *find_type_of_struct_member(Spec *type, char *member);
+Spec *find_type_of_struct_member(Spec *type, char *member, off_t *off);
 Spec *register_type_function(struct tagNode *root);
 Spec *register_type_struct(struct tagNode *root);
 Spec *register_type_complex_var(Node *root, char **varname);

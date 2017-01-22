@@ -4,7 +4,9 @@ exe=./$1
 dir=output
 mkdir -p ${dir}
 
-for file in `find test -name "*.cmm"`;do
+for file in `find test -name "*.c"`;do
 	bname=`basename ${file}`
-	$exe $file 1>${dir}/${bname/cmm/out} 2>${dir}/${bname/cmm/err}
+	printf "test at $file:"
+	$exe $file 1>${dir}/${bname/c/out} 2>${dir}/${bname/cmm/err}
+	echo
 done

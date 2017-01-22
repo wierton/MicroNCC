@@ -27,7 +27,7 @@ extern Node *astroot;
 	IF ELSE DO WHILE FOR RETURN /* inline key words */
 	TYPE INT CHAR FLOAT ENUM STRUCT /* inline specifier */
 	NUM STRING
-	ID
+	ID READ WRITE
 
 %left COMMA
 %left ASSIGNOP
@@ -77,6 +77,7 @@ BlockList:Block {$$=build_subast(AST_BlockList_is_Block, &@$, $1);}
 ;
 
 Block:Specifier FuncDec CompSt {$$=build_subast(AST_Block_is_Specifier_FuncDec_CompSt, &@$, $1, $2, $3);}
+     |Specifier FuncDec SEMI {$$=build_subast(AST_Block_is_Specifier_FuncDec_SEMI, &@$, $1, $2, $3);}
 	 |StructDec IdList SEMI {$$=build_subast(AST_Block_is_StructDec_IdList_SEMI, &@$, $1, $2, $3);}
 	 |StructDec SEMI {$$=build_subast(AST_Block_is_StructDec_SEMI, &@$, $1, $2);}
 	 |VarDef {$$=build_subast(AST_Block_is_VarDef, &@$, $1);}
@@ -111,6 +112,7 @@ FuncDefArg:Specifier VarDec {$$=build_subast(AST_FuncDefArg_is_Specifier_VarDec,
 ;
 
 CompSt:LC StmtList RC {$$=build_subast(AST_CompSt_is_LC_StmtList_RC, &@$, $1, $2, $3);}
+      |LC RC {$$=build_subast(AST_CompSt_is_LC_RC, &@$, $1, $2);}
 ;
 
 /* statement in function */
@@ -173,6 +175,8 @@ FuncCallArg:Exp %prec ASSIGNOP {$$=build_subast(AST_FuncCallArg_is_Exp, &@$, $1)
 /*expression*/
 Exp:ID {$$=build_subast(AST_Exp_is_ID, &@$, $1);}
    |ID LP RP {$$=build_subast(AST_Exp_is_ID_LP_RP, &@$, $1, $2, $3);}
+   |READ LP RP {$$=build_subast(AST_Exp_is_READ_LP_RP, &@$, $1, $2, $3);}
+   |WRITE LP Exp RP {$$=build_subast(AST_Exp_is_WRITE_LP_Exp_RP, &@$, $1, $2, $3, $4);}
    |ID LP FuncCallArgList RP {$$=build_subast(AST_Exp_is_ID_LP_FuncCallArgList_RP, &@$, $1, $2, $3, $4);}
    |NUM {$$=build_subast(AST_Exp_is_NUM, &@$, $1);}
    |ADD NUM {$$=build_subast(AST_Exp_is_ADD_NUM, &@$, $1, $2);}

@@ -89,7 +89,9 @@ extern int yydebug;
     STRUCT = 299,
     NUM = 300,
     STRING = 301,
-    ID = 302
+    ID = 302,
+    READ = 303,
+    WRITE = 304
   };
 #endif
 
@@ -102,7 +104,7 @@ union YYSTYPE
 
 	Node *pnd;
 
-#line 106 "syntax.h" /* yacc.c:1909  */
+#line 108 "syntax.h" /* yacc.c:1909  */
 };
 
 typedef union YYSTYPE YYSTYPE;
