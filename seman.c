@@ -956,6 +956,9 @@ void print_intercode(Node *root) {
 			printf("GOTO l%d\n", label1);
 			printf("LABEL l%d:\n", label2);
 		}
+
+		if(!root->sibling || root->sibling->token != StmtList)
+			return;
 	}else if(root->token == Exp){
 		Node *exp1 = get_child_node(root, Exp);
 		Node *exp2 = get_child_node_with_skip(root, Exp, 1);
