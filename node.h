@@ -90,10 +90,11 @@ typedef struct tagVarAddr {
 				  //3 for register
 	uintptr_t ba;//base addr offset
 	size_t vs;//structure need size
-	size_t rw;//raw width
 	uint32_t cc;//citcount
+	size_t rw;//raw width
 	off_t off;//for nested member in structure
 	char *hn;
+	bool via;//venderIfAtomic
 } VarAddr;
 
 typedef struct tagNode {

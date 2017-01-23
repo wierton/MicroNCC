@@ -258,7 +258,7 @@ int analyse_expression(Node *root) {
 			break;
 		case AST_Exp_is_ID_LP_RP:
 			id = get_child_node_w(root, ID);
-			root->idtype = get_spec_by_btype(SpecTypeInt, SpecLvalue);
+			root->idtype = get_spec_by_btype(SpecTypeInt, SpecRvalue);
 			var = find_variable(root, id->idtype->cons.supval.st);
 			if(var) {
 				root->idtype = var->type->func.ret;
@@ -268,7 +268,7 @@ int analyse_expression(Node *root) {
 			break;
 		case AST_Exp_is_ID_LP_FuncCallArgList_RP:
 			id = get_child_node_w(root, ID);
-			root->idtype = get_spec_by_btype(SpecTypeInt, SpecLvalue);
+			root->idtype = get_spec_by_btype(SpecTypeInt, SpecRvalue);
 			var = find_variable(root, id->idtype->cons.supval.st);
 			if(var) {
 				root->idtype = var->type->func.ret;
@@ -1033,8 +1033,13 @@ void print_intercode(Node *root) {
 			}else if(root->reduce_rule == AST_Exp_is_ID_LP_RP){
 				//function call
 				Node *idnode = get_child_node_w(root, ID);
-				root->va->hn = sformat("t%d", exp_base);
-				printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
+				logw("here!\n");
+				if(root->va->via) {
+					root->va->hn = sformat("CALL %s", idnode->idtype->cons.supval.st);
+				}else{
+					root->va->hn = sformat("t%d", exp_base);
+					printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
+				}
 			}else if(root->reduce_rule == AST_Exp_is_ID_LP_FuncCallArgList_RP) {
 				logw("FIXME:args order\n");
 				Node *idnode = get_child_node_w(root, ID);
@@ -1046,13 +1051,19 @@ void print_intercode(Node *root) {
 					printf("ARG %s\n", exp->va->hn);
 					alist = get_child_node(alist, FuncCallArgList);
 				}
-				printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
+				if(root->va->via)
+					root->va->hn = sformat("CALL %s", idnode->idtype->cons.supval.st);
+				else
+					printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
 			}else if(root->reduce_rule == AST_Exp_is_READ_LP_RP){
 				root->va->hn = sformat("t%d", exp_base);
 				printf("READ %s\n", root->va->hn);
 			}
 		}else if(exp2) {//two operands
 			if(root->reduce_rule != AST_Exp_is_Exp_LB_Exp_RB) {
+				if(!exp1->va) logw("check here :(\n");
+				if(root->reduce_rule == AST_Exp_is_Exp_ASSIGNOP_Exp)
+					exp1->va->via = 1;
 				print_intercode(exp1);
 				exp_base ++;
 				print_intercode(exp2);
@@ -1066,6 +1077,7 @@ void print_intercode(Node *root) {
 					printf("%s := %s %s %s\n", root->va->hn, \
 							exp1->va->hn, operators[op->token], exp2->va->hn);
 				}else{
+					//assign expression, a = b
 					printf("%s := %s\n", exp1->va->hn, exp2->va->hn);
 					root->va->hn = exp1->va->hn;
 				}
@@ -1096,9 +1108,15 @@ void print_intercode(Node *root) {
 						//address
 						if(root->va->off > 0){
 							printf("%s := %s + #%d\n", root->va->hn, exp->va->hn, root->va->off);
-							printf("%s := *%s\n", root->va->hn, root->va->hn);
+							if(root->va->via)
+								root->va->hn = sformat("*%s", root->va->hn);
+							else
+								printf("%s := *%s\n", root->va->hn, root->va->hn);
 						}else{
-							printf("%s := *%s\n", root->va->hn, exp->va->hn);
+							if(root->va->via)
+								root->va->hn = sformat("*%s", exp->va->hn);
+							else
+								printf("%s := *%s\n", root->va->hn, exp->va->hn);
 						}
 					}else{
 						//do nothing
