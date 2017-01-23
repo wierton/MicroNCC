@@ -90,6 +90,7 @@ typedef struct tagVarAddr {
 				  //3 for register
 	uintptr_t ba;//base addr offset
 	size_t vs;//structure need size
+	size_t rw;//raw width
 	uint32_t cc;//citcount
 	off_t off;//for nested member in structure
 	char *hn;
@@ -119,6 +120,7 @@ bool compare_type(Spec *s, Spec *t);
 size_t get_size_of_btype(int btype);
 Spec *get_spec_by_btype(int btype, int lr);
 Spec *get_spec_of_const(Spec *const_spec);
+bool type_is_btype(Spec *type);
 bool type_is_compatible(Spec *typeA, Spec *typeB);
 Spec *find_type_of_spec(struct tagNode *root);
 Spec *find_type_of_struct_member(Spec *type, char *member, off_t *off);

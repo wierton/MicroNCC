@@ -62,6 +62,22 @@ Spec *get_spec_of_const(Spec *const_spec) {
 	return NULL;
 }
 
+bool type_is_btype(Spec *type) {
+	if(!type) {
+		logw("check here :( !\n");
+		return false;
+	}
+	switch(type->btype) {
+		case SpecTypeBool:
+		case SpecTypeChar:
+		case SpecTypeInt:
+		case SpecTypeUnsigned:
+		case SpecTypeFloat:
+			return true;
+	}
+	return false;
+}
+
 bool type_is_bit(Spec *type) {
 	if(!type) return false;
 	switch(type->btype) {
