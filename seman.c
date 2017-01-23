@@ -6,9 +6,9 @@ int last_syntax_error;
 
 typedef struct tagVarElement {
 	char *varname;
-	Spec *type;
-	Node *node;
-	VarAddr *va;
+	Spec *type;//type system
+	Node *node;//position
+	VarAddr *va;//variale address, maybe :(
 } VarElement;
 
 static int asptr, actionlevel;
@@ -402,6 +402,7 @@ int analyse_expression(Node *root) {
 					//no this member
 					yyerrtype(ErrorNoSuchMember, root->lineno, id->idtype->cons.supval.st, type_format(exp->idtype));
 				} else {
+					//valid reference
 					root->idtype = type;
 					root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
 					root->va->off = off;
@@ -739,13 +740,24 @@ int analyse_function(Node *root, Spec *functype) {
 	char *funcname = get_child_node_dw(root, 2, FuncDec, ID)->idtype->cons.supval.st;
 	push_variable(root, funcname, functype);
 	/*register function arguments*/
-	for(int i = 0; i < functype->func.argc; i++) {
-		Spec *type = functype->func.argv[i].type;
-		char *varname = functype->func.argv[i].varname;
-		if(type == NULL	|| varname == NULL)
-			logw("check here!\n");
-		push_variable(root, varname, type);
+	/*bind va to each `FuncDefArg` node*/
+	int i = 0;
+	Node *funcdec = get_child_node_w(root, FuncDec);
+	if(funcdec->reduce_rule == AST_FuncDec_is_ID_LP_FuncDefArgList_RP) {
+		Node *arglist = get_child_node_w(funcdec, FuncDefArgList);
+		while(arglist) {
+			Spec *type = functype->func.argv[i].type;
+			char *varname = functype->func.argv[i].varname;
+			Node *arg = get_child_node_w(arglist, FuncDefArg);
+			if(type == NULL	|| varname == NULL) logw("check here!\n");
+			push_variable(root, varname, type);
+			arg->va = root->va;
+			arglist = get_child_node(arglist, FuncDefArgList);
+			i = i + 1;
+		}
 	}
+
+	wt_assert(functype->func.argc == i);
 
 
 	Node *stmt = NULL;
@@ -797,6 +809,7 @@ int analyse_vardef(Node *root) {
 			}
 		}
 		//push and check
+		/* bind va to vardec */
 		vardec->idtype = type;
 		push_variable(vardec, varname, type);
 		declist = get_child_node(declist, DecList);
@@ -876,9 +889,21 @@ void print_intercode(Node *root) {
 
 	if(root->reduce_rule == AST_Block_is_Specifier_FuncDec_CompSt){
 		//function
-		Node *idnode = get_child_node_dw(root, 2, FuncDec, ID);
+		Node *funcdec = get_child_node_w(root, FuncDec);
+		Node *idnode = get_child_node_w(funcdec, ID);
 		Node *stmtlist = get_child_node_dw(root, 2, CompSt, StmtList);
-		printf("FUNCTION %s:\n", idnode->idtype->cons.supval.st);
+		printf("\nFUNCTION %s:\n", idnode->idtype->cons.supval.st);
+		if(funcdec->reduce_rule == AST_FuncDec_is_ID_LP_FuncDefArgList_RP) {
+			int argcnt = 0;
+			Node *arglist = get_child_node_w(funcdec, FuncDefArgList);
+			while(arglist) {
+				Node *arg = get_child_node_w(arglist, FuncDefArg);
+				if(!(arg->va)) logw("check here!\n");
+				arg->va->hn = sformat("v%d", argcnt ++);
+				arglist = get_child_node(arglist, FuncDefArgList);
+				printf("PARAM %s\n", arg->va->hn);
+			}
+		}
 		print_intercode(stmtlist);
 	}else if(root->reduce_rule == AST_Dec_is_VarDec_ASSIGNOP_Exp) {
 		//vardef
@@ -890,9 +915,19 @@ void print_intercode(Node *root) {
 		if(root->reduce_rule == AST_Stmt_is_Exp_SEMI) {
 			Node *exp = get_child_node_w(root, Exp);
 			print_intercode(exp);
-		}else if(root->child->token == VarDef) {
-			logw("FIXME\n");
-			print_intercode(root->child);
+		}else if(root->reduce_rule == AST_Stmt_is_VarDef) {
+			Node *declist = get_child_node_dw(root, 2, VarDef, DecList);
+			while(declist) {
+				Node *dec = get_child_node_w(declist, Dec);
+				if(dec->reduce_rule == AST_Dec_is_VarDec_ASSIGNOP_Exp) {
+					Node *vardec = get_child_node_w(dec, VarDec);
+					Node *exp = get_child_node_w(dec, Exp);
+					vardec->va->hn = sformat("s%d", scnt++);
+					print_intercode(exp);
+					printf("%s := %s\n", vardec->va->hn, exp->va->hn);
+				}
+				declist = get_child_node(root, DecList);
+			}
 		}else if(root->reduce_rule == AST_Stmt_is_CompSt) {
 			print_intercode(root->child);
 		}else if(root->reduce_rule == AST_Stmt_is_RETURN_SEMI) {
@@ -965,7 +1000,6 @@ void print_intercode(Node *root) {
 		if(!exp1) {
 			//ID NUM STRING
 			if(root->reduce_rule == AST_Exp_is_ID) {
-				//FIXME
 				if(!(root->va->hn))
 					root->va->hn = sformat("s%d", scnt++);
 			}else if(root->reduce_rule == AST_Exp_is_NUM){
@@ -983,7 +1017,7 @@ void print_intercode(Node *root) {
 				root->va->hn = sformat("t%d", exp_base);
 				printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
 			}else if(root->reduce_rule == AST_Exp_is_ID_LP_FuncCallArgList_RP) {
-				logw("repair it\n");
+				logw("FIXME\n");
 				Node *idnode = get_child_node_w(root, ID);
 				Node *alist = get_child_node_w(root, FuncCallArgList);
 				root->va->hn = sformat("t%d", exp_base);
@@ -993,7 +1027,7 @@ void print_intercode(Node *root) {
 					printf("ARG %s\n", exp->va->hn);
 					alist = get_child_node(alist, FuncCallArgList);
 				}
-				printf("%s := call %s\n", root->va->hn, idnode->idtype->cons.supval.st);
+				printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
 			}else if(root->reduce_rule == AST_Exp_is_READ_LP_RP){
 				root->va->hn = sformat("t%d", exp_base);
 				printf("READ %s\n", root->va->hn);
@@ -1030,6 +1064,18 @@ void print_intercode(Node *root) {
 				Node *exp = get_child_node_w(root, Exp);
 				print_intercode(exp);
 				root->va->hn = exp->va->hn;
+			}else if(root->reduce_rule == AST_Exp_is_Exp_DOT_ID){
+				logw("FIXME\n");
+				Node *exp = get_child_node_w(root, Exp);
+				print_intercode(exp);
+				root->va->hn = exp->va->hn;
+			}else if(root->reduce_rule == AST_Exp_is_Exp_POINTER_ID){
+				logw("FIXME\n");
+				Node *exp = get_child_node_w(root, Exp);
+				print_intercode(exp);
+				root->va->hn = exp->va->hn;
+			}else{
+				logw("FIXME\n");
 			}
 		}
 		return;//no need to print sibling node
