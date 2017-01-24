@@ -18,7 +18,7 @@ COMPILER=compiler
 #CMM=test/simple.c
 #CMM=test/token.c
 #CMM=test/case-total.c
-CMM=test/case3.3.c
+CMM=test/case3.2.c
 
 all:$(COMPILER)
 

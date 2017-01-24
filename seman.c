@@ -239,6 +239,8 @@ void register_idlist(Node *root, Spec *type) {
 int analyse_expression(Node *root) {
 	if(root == NULL) return 0;
 	wt_assert(root->token == Exp);
+	if(!root->va)
+		root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
 
 	Spec *type;
 	VarElement *var;
@@ -648,6 +650,8 @@ int analyse_expression(Node *root) {
 			root->idtype = get_spec_by_btype(SpecTypeInt, SpecLvalue);
 			break;
 		case AST_Exp_is_WRITE_LP_Exp_RP:
+			exp = get_child_node_w(root, Exp);
+			analyse_expression(exp);
 			break;
 		default:
 			wt_assert(0);
@@ -865,6 +869,7 @@ int semantic_analysis(Node *root)
  *	
  */
 void print_intercode(Node *root) {
+#define sformat(...) sformat(__VA_ARGS__);do{if(scnt==3)logw("scnt==%d\n", scnt-1);}while(0);
 	if(!root) return;int record = 0;
 	static int lbase = 0;
 	static int exp_base = 0, scnt = 0;
@@ -886,6 +891,11 @@ void print_intercode(Node *root) {
 		[GE] = ">=",
 		[GT] = ">",
 	};
+	/* via:
+	 *    0 for normal
+	 *    1 for atomic
+	 *    2 for reverse
+	 */
 
 	if(!root->va) root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
 
@@ -942,6 +952,7 @@ void print_intercode(Node *root) {
 						vardec->va->hn = sformat("s%d", scnt++);
 						vardec->va->rw = vardec->idtype->width;
 						printf("DEC %s %d\n", vardec->va->hn, (vardec->idtype->width + 3) & ~3);
+						printf("%s := &%s\n", vardec->va->hn, vardec->va->hn);
 					}
 				}
 				declist = get_child_node(root, DecList);
@@ -958,8 +969,9 @@ void print_intercode(Node *root) {
 			int label = lbase ++;
 			Node *exp = get_child_node_w(root, Exp);
 			Node *stmt = get_child_node_w(root, Stmt);
+			exp->va->via = 2;
 			print_intercode(exp);
-			printf("IF t%d == 0 GOTO l%d\n", exp_base, label);
+			printf("IF %s GOTO l%d\n", exp->va->hn, label);
 			print_intercode(stmt);
 			printf("LABEL l%d:\n", label);
 		}else if(root->reduce_rule == AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt){
@@ -968,8 +980,9 @@ void print_intercode(Node *root) {
 			Node *exp = get_child_node_w(root, Exp);
 			Node *stmt1 = get_child_node_w(root, Stmt);
 			Node *stmt2 = get_child_node_with_skip_w(root, Stmt, 1);
+			exp->va->via = 2;
 			print_intercode(exp);
-			printf("IF t%d == 0 GOTO l%d\n", exp_base, label1);
+			printf("IF %s GOTO l%d\n", exp->va->hn, label1);
 			print_intercode(stmt1);
 			printf("GOTO l%d\n", label2);
 			printf("LABEL l%d:\n", label1);
@@ -981,8 +994,9 @@ void print_intercode(Node *root) {
 			Node *exp = get_child_node_w(root, Exp);
 			Node *stmt = get_child_node_w(root, Stmt);
 			printf("LABEL l%d:\n", label1);
+			exp->va->via = 2;
 			print_intercode(exp);
-			printf("IF t%d == 0 GOTO l%d\n", exp_base, label2);
+			printf("IF %s GOTO l%d\n", exp->va->hn, label2);
 			print_intercode(stmt);
 			printf("GOTO l%d\n", label1);
 			printf("LABEL l%d:\n", label2);
@@ -992,7 +1006,9 @@ void print_intercode(Node *root) {
 			Node *stmt = get_child_node_w(root, Stmt);
 			printf("LABEL l%d:\n", label);
 			print_intercode(stmt);
-			printf("IF t%d != 0 GOTO l%d\n", exp_base, label);
+			exp->va->via = 1;
+			print_intercode(exp);
+			printf("IF %s GOTO l%d\n", exp->va->hn, label);
 		}else if(root->reduce_rule == AST_Stmt_is_FOR_LP_Exp_SEMI_Exp_SEMI_Exp_RP_Stmt) {
 			int label1 = lbase ++;
 			int label2 = lbase ++;
@@ -1002,8 +1018,9 @@ void print_intercode(Node *root) {
 			Node *stmt = get_child_node_w(root, Stmt);
 			print_intercode(exp1);
 			printf("LABEL l%d:\n", label1);
+			exp2->va->via = 2;
 			print_intercode(exp2);
-			printf("IF t%d == 0 GOTO l%d\n", exp_base, label2);
+			printf("IF %s GOTO l%d\n", exp2->va->hn, label2);
 			print_intercode(stmt);
 			print_intercode(exp3);
 			printf("GOTO l%d\n", label1);
@@ -1019,8 +1036,23 @@ void print_intercode(Node *root) {
 			//ID NUM STRING
 			if(root->reduce_rule == AST_Exp_is_ID) {
 				//addr if struct, else pure num
-				if(!(root->va->hn))
-					root->va->hn = sformat("s%d", scnt++);
+				if(root->va->via == 0) {
+					if(!(root->va->hn)){
+						root->va->hn = sformat("s%d", scnt++);
+					}
+				}else if(root->va->via == 2){
+					VarAddr *va = root->va;
+					root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
+					if(va->hn){
+						root->va->hn = sformat("%s == 0", va->hn);
+					}else{
+						root->va->hn = sformat("s%d == 0", scnt++);
+					}
+				}else{
+					if(!(root->va->hn)){
+						root->va->hn = sformat("s%d", scnt++);
+					}
+				}
 			}else if(root->reduce_rule == AST_Exp_is_NUM){
 				Node *numnode = get_child_node_w(root, NUM);
 				root->va->hn = sformat("#%d", numnode->idtype->cons.supval.i);
@@ -1047,13 +1079,14 @@ void print_intercode(Node *root) {
 				root->va->hn = sformat("t%d", exp_base);
 				while(alist) {
 					Node *exp = get_child_node_dw(alist, 2, FuncCallArg, Exp);
+					exp->va->via = 0;
 					print_intercode(exp);
 					printf("ARG %s\n", exp->va->hn);
 					alist = get_child_node(alist, FuncCallArgList);
 				}
-				if(root->va->via)
+				if(root->va->via){
 					root->va->hn = sformat("CALL %s", idnode->idtype->cons.supval.st);
-				else
+				}else
 					printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
 			}else if(root->reduce_rule == AST_Exp_is_READ_LP_RP){
 				root->va->hn = sformat("t%d", exp_base);
@@ -1062,8 +1095,11 @@ void print_intercode(Node *root) {
 		}else if(exp2) {//two operands
 			if(root->reduce_rule != AST_Exp_is_Exp_LB_Exp_RB) {
 				if(!exp1->va) logw("check here :(\n");
-				if(root->reduce_rule == AST_Exp_is_Exp_ASSIGNOP_Exp)
+				if(!exp2->va) logw("check here :(\n");
+				if(root->reduce_rule == AST_Exp_is_Exp_ASSIGNOP_Exp){
 					exp1->va->via = 1;
+					exp2->va->via = 1;
+				}
 				print_intercode(exp1);
 				exp_base ++;
 				print_intercode(exp2);
@@ -1074,15 +1110,38 @@ void print_intercode(Node *root) {
 					if(root->va->hn)
 						logw("check here '%s'!\n", root->va->hn);
 					root->va->hn = sformat("t%d", exp_base);
-					printf("%s := %s %s %s\n", root->va->hn, \
+					//logw("FIXME:if cond :(\n");
+					if(root->va->via == 1){
+						root->va->hn = sformat("%s %s %s", exp1->va->hn, operators[op->token], exp2->va->hn);
+					}else if(root->va->via == 2){
+						if(op->token == EQ) {
+							root->va->hn = sformat("%s != %s", exp1->va->hn, exp2->va->hn);
+						}else if(op->token == NE){
+							root->va->hn = sformat("%s == %s", exp1->va->hn, exp2->va->hn);
+						}else if(op->token == LT){
+							root->va->hn = sformat("%s >= %s", exp1->va->hn, exp2->va->hn);
+						}else if(op->token == GE){
+							root->va->hn = sformat("%s < %s", exp1->va->hn, exp2->va->hn);
+						}else if(op->token == LE){
+							root->va->hn = sformat("%s > %s", exp1->va->hn, exp2->va->hn);
+						}else if(op->token == GT){
+							root->va->hn = sformat("%s <= %s", exp1->va->hn, exp2->va->hn);
+						}else{
+							printf("%s := %s %s %s\n", root->va->hn, \
+								exp1->va->hn, operators[op->token], exp2->va->hn);
+							root->va->hn = sformat("%s == 0", root->va->hn);
+						}
+					}else{
+						printf("%s := %s %s %s\n", root->va->hn, \
 							exp1->va->hn, operators[op->token], exp2->va->hn);
+					}
 				}else{
 					//assign expression, a = b
 					printf("%s := %s\n", exp1->va->hn, exp2->va->hn);
 					root->va->hn = exp1->va->hn;
 				}
 			}else{
-				//TODO
+				//TODO:Exp [ Exp ]
 				logw(":(");
 			}
 		}else{//one operand
@@ -1108,15 +1167,17 @@ void print_intercode(Node *root) {
 						//address
 						if(root->va->off > 0){
 							printf("%s := %s + #%d\n", root->va->hn, exp->va->hn, root->va->off);
-							if(root->va->via)
+							if(root->va->via){
 								root->va->hn = sformat("*%s", root->va->hn);
-							else
+							}else{
 								printf("%s := *%s\n", root->va->hn, root->va->hn);
+							}
 						}else{
-							if(root->va->via)
+							if(root->va->via){
 								root->va->hn = sformat("*%s", exp->va->hn);
-							else
+							}else{
 								printf("%s := *%s\n", root->va->hn, exp->va->hn);
+							}
 						}
 					}else{
 						//do nothing
