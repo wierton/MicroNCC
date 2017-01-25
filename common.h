@@ -3,7 +3,7 @@
 
 /* some common macro will be defined in this file  */
 
-//#define __DEBUG__
+#define __DEBUG__
 
 /* some common header files will be included here. */
 #include <stdio.h>

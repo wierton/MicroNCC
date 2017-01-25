@@ -932,15 +932,10 @@ void print_intercode(Node *root) {
 		print_intercode(stmtlist);
 	}else if(root->token == FuncCallArgList) {
 		Node *alist = get_child_node(root, FuncCallArgList);
-		Node *exp = get_child_node_dw(alist, 2, FuncCallArg, Exp);
-		logw(":(\n");
+		Node *exp = get_child_node_dw(root, 2, FuncCallArg, Exp);
 		if(alist) print_intercode(alist);
-		logw("%p\n", exp);
-		logw("%p\n", exp->va);
 		exp->va->via = 0;
-		logw(":(\n");
 		print_intercode(exp);
-		logw(":(\n");
 		printf("ARG %s\n", exp->va->hn);
 		return;
 			
@@ -1057,6 +1052,10 @@ void print_intercode(Node *root) {
 			if(root->reduce_rule == AST_Exp_is_ID) {
 				//addr if struct, else pure num
 				if(root->idtype->btype == SpecTypeComplex){//array or pointer
+					if(!(root->va->hn)){
+						root->va->hn = sformat("s%d", scnt++);
+						printf("DEC %s %d\n", root->va->hn, root->idtype->width);
+					}
 					if(root->idtype->comp.size > 0){//array
 						root->va->off = root->idtype->width / root->idtype->comp.dim[root->idtype->comp.size - 1];
 					}
@@ -1093,7 +1092,6 @@ void print_intercode(Node *root) {
 					printf("%s := CALL %s\n", root->va->hn, idnode->idtype->cons.supval.st);
 				}
 			}else if(root->reduce_rule == AST_Exp_is_ID_LP_FuncCallArgList_RP) {
-				logw("FIXME:args order\n");
 				Node *idnode = get_child_node_w(root, ID);
 				Node *alist = get_child_node_w(root, FuncCallArgList);
 				root->va->hn = sformat("t%d", exp_base);
@@ -1107,7 +1105,21 @@ void print_intercode(Node *root) {
 				printf("READ %s\n", root->va->hn);
 			}
 		}else if(exp2) {//two operands
-			if(root->reduce_rule != AST_Exp_is_Exp_LB_Exp_RB) {
+			if(root->reduce_rule == AST_Exp_is_Exp_LB_Exp_RB) {
+				//TODO:Exp [ Exp ]
+				print_intercode(exp1);
+				print_intercode(exp2);
+				root->va->hn = sformat("t%d", exp_base);
+				logw("FIXME\n");
+				if(type_is_btype(root->idtype)) {
+					printf("%s := %s + t%d\n", root->va->hn, root->va->hn, exp_base);
+					root->va->hn = sformat("*%s", exp1->va->hn);
+				}else{
+					root->va->hn = sformat("t%d", exp_base);
+					printf("%s := %d * %s\n", root->va->hn, root->idtype->width, exp2->va->hn);
+					printf("%s := %s + %s\n", root->va->hn, exp1->va->hn, root->va->hn);
+				}
+			}else{
 				if(!exp1->va) logw("check here :(\n");
 				if(!exp2->va) logw("check here :(\n");
 				if(root->reduce_rule == AST_Exp_is_Exp_ASSIGNOP_Exp){
@@ -1116,7 +1128,19 @@ void print_intercode(Node *root) {
 					exp2->va->via |= LevelAtomic;
 				}
 				print_intercode(exp1);
-				if(root->reduce_rule != AST_Exp_is_Exp_ASSIGNOP_Exp) {
+				if(root->reduce_rule == AST_Exp_is_Exp_ASSIGNOP_Exp) {
+					//assign expression, a = b
+					if(exp2->reduce_rule == AST_Exp_is_READ_LP_RP){
+						printf("READ %s\n", exp1->va->hn);
+						root->va->hn = exp1->va->hn;
+					}else{
+						exp_base ++;
+						print_intercode(exp2);
+						exp_base --;
+						printf("%s := %s\n", exp1->va->hn, exp2->va->hn);
+						root->va->hn = exp1->va->hn;
+					}
+				}else{
 					exp_base ++;
 					print_intercode(exp2);
 					exp_base --;
@@ -1150,27 +1174,6 @@ void print_intercode(Node *root) {
 						printf("%s := %s %s %s\n", root->va->hn, \
 							exp1->va->hn, operators[op->token], exp2->va->hn);
 					}
-				}else{
-					//assign expression, a = b
-					if(exp2->reduce_rule == AST_Exp_is_READ_LP_RP){
-						printf("READ %s\n", exp1->va->hn);
-						root->va->hn = exp1->va->hn;
-					}else{
-						exp_base ++;
-						print_intercode(exp2);
-						exp_base --;
-						printf("%s := %s\n", exp1->va->hn, exp2->va->hn);
-						root->va->hn = exp1->va->hn;
-					}
-				}
-			}else{
-				//TODO:Exp [ Exp ]
-				print_intercode(exp1);
-				print_intercode(exp2);
-				root->va->hn = sformat("t%d", exp_base);
-				if(type_is_btype(root->idtype)) {
-				}else{
-					logw("FIXME\n");
 				}
 			}
 		}else{//one operand
@@ -1183,7 +1186,8 @@ void print_intercode(Node *root) {
 				Node *exp = get_child_node_w(root, Exp);
 				print_intercode(exp);
 				root->va->hn = exp->va->hn;
-			}else if(root->reduce_rule == AST_Exp_is_Exp_DOT_ID){
+			}else if(root->reduce_rule == AST_Exp_is_Exp_DOT_ID
+			  || root->reduce_rule == AST_Exp_is_Exp_POINTER_ID){
 				Node *exp = get_child_node_w(root, Exp);
 				print_intercode(exp);
 				root->va->rw = exp->va->rw;

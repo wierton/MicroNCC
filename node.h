@@ -117,6 +117,7 @@ typedef struct tagNode {
 Spec *new_spec();
 Spec *copy_spec(Spec *s);
 char *type_format(Spec *type);
+void print_type(Spec *type);
 bool compare_type(Spec *s, Spec *t);
 size_t get_size_of_btype(int btype);
 Spec *get_spec_by_btype(int btype, int lr);

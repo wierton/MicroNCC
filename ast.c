@@ -124,30 +124,38 @@ void print_ast(Node *root)
 
 	/* print semanval or lexval */
 	if(root->token == ID)
-		printf("%s:%s\n", str_lexval[root->token], root->idtype->cons.supval.st);
+		printf("%s:%s", str_lexval[root->token], root->idtype->cons.supval.st);
 	else if(root->token == NUM) {
 		switch(root->idtype->cons.suptype) {
 		case 'i':
-			printf("NUM:%d\n", root->idtype->cons.supval.i);
+			printf("NUM:%d", root->idtype->cons.supval.i);
 			break;
 		case 'o':
-			printf("NUM:0%o\n", root->idtype->cons.supval.i);
+			printf("NUM:0%o", root->idtype->cons.supval.i);
 			break;
 		case 'x':
-			printf("NUM:0x%x\n", root->idtype->cons.supval.i);
+			printf("NUM:0x%x", root->idtype->cons.supval.i);
 			break;
 		case 'f':
-			printf("NUM:%f\n", root->idtype->cons.supval.f);
+			printf("NUM:%f", root->idtype->cons.supval.f);
 			break;
 		default:
-			printf("NUM:0\n");
+			printf("NUM:0");
 			break;
 		}
 	}
 	else if(root->token == TYPE)
-		printf("TYPE:%s\n", str_lexval[root->idtype->cons.suptype]);
+		printf("TYPE:%s", str_lexval[root->idtype->cons.suptype]);
 	else
-		printf("%s\n", str_lexval[root->token]);
+		printf("%s", str_lexval[root->token]);
+#ifdef __DEBUG__
+	if(root->idtype){
+		printf(" {type:");
+		print_type(root->idtype);
+		printf(", width:%d}", root->idtype->width);
+	}
+#endif
+	printf("\n");
 
 
 	/* recursively print ast */

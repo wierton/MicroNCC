@@ -274,6 +274,63 @@ Spec *copy_spec(Spec *s) {
 	return t;
 }
 
+/* IN[0]: struct tagSpec *
+ *   type pointer
+ * function:
+ *   print type
+ */
+void print_type(Spec *type) {
+	if(!type) return;
+	if(type->format_string) {
+		printf("%s", type->format_string);
+		fflush(stdout);
+		return;
+	}
+	switch(type->btype) {
+		case SpecTypeConst: 
+			if(type->cons.suptype == 's')
+				type->format_string = "string";
+			else
+				type->format_string = "constant";
+			break;
+		case SpecTypeVoid:     type->format_string = "void";break;
+		case SpecTypeBool:     type->format_string = "bool";break;
+		case SpecTypeChar:     type->format_string = "char";break;
+		case SpecTypeInt:      type->format_string = "int";break;
+		case SpecTypeUnsigned: type->format_string = "unsigned";break;
+		case SpecTypeFloat:    type->format_string = "float";break;
+		case SpecTypeStruct:
+			printf("struct %s", type->struc.struc_name);
+			fflush(stdout);
+			return;
+	}
+	if(type->format_string) {
+		printf("%s", type->format_string);
+		fflush(stdout);
+		return;
+	}
+
+	if(type->btype == SpecTypeFunc)	{
+		print_type(type->func.ret);
+		printf(" (");
+		for(int i = 0; i < type->func.argc; i++) {
+			print_type(type->func.argv[i].type);
+			if(i < type->func.argc - 1)
+				printf(", ");
+		}
+		printf(")");
+	} else if(type->btype == SpecTypeComplex) {
+		print_type(type->comp.spec);
+		printf(" ");
+		for(int i = 0; i < type->comp.pl; i++)
+			printf("*");
+		for(int i = type->comp.size - 1; i >= 0; i--) {
+			printf("[%lu]", type->comp.dim[i]);
+		}
+	}
+
+	fflush(stdout);
+}
 
 /* IN[0]: struct tagSpec *
  *   type pointer
