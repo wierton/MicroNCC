@@ -930,6 +930,20 @@ void print_intercode(Node *root) {
 			}
 		}
 		print_intercode(stmtlist);
+	}else if(root->token == FuncCallArgList) {
+		Node *alist = get_child_node(root, FuncCallArgList);
+		Node *exp = get_child_node_dw(alist, 2, FuncCallArg, Exp);
+		logw(":(\n");
+		if(alist) print_intercode(alist);
+		logw("%p\n", exp);
+		logw("%p\n", exp->va);
+		exp->va->via = 0;
+		logw(":(\n");
+		print_intercode(exp);
+		logw(":(\n");
+		printf("ARG %s\n", exp->va->hn);
+		return;
+			
 	}else if(root->reduce_rule == AST_Dec_is_VarDec_ASSIGNOP_Exp) {
 		//vardef
 		Node *exp = get_child_node_w(root, Exp);
@@ -1083,13 +1097,7 @@ void print_intercode(Node *root) {
 				Node *idnode = get_child_node_w(root, ID);
 				Node *alist = get_child_node_w(root, FuncCallArgList);
 				root->va->hn = sformat("t%d", exp_base);
-				while(alist) {
-					Node *exp = get_child_node_dw(alist, 2, FuncCallArg, Exp);
-					exp->va->via = 0;
-					print_intercode(exp);
-					printf("ARG %s\n", exp->va->hn);
-					alist = get_child_node(alist, FuncCallArgList);
-				}
+				print_intercode(alist);
 				if(root->va->via != LevelNormal){
 					root->va->hn = sformat("CALL %s", idnode->idtype->cons.supval.st);
 				}else

@@ -256,6 +256,8 @@ Node* __attribute__((noinline))get_child_node_dw(Node *root, int depth, ...)
 {
 	va_list vlist;
 	va_start(vlist, depth);
+	if(!root)
+		logw("invalid parameter: 'root'=(nil)\n");
 	for(int i = 0; root && i < depth; i++) {
 		int token = va_arg(vlist, int);
 		root = get_child_node_w(root, token);
