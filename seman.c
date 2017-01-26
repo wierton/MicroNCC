@@ -213,6 +213,59 @@ void check_function_call(Node *root, VarElement *func) {
 	}
 }
 
+void const_exp1_op_exp2(Node *root) {
+#define inner_op(a, b, c, op) do { \
+		switch(op) { \
+			case ADD:a = b + c;break; \
+			case SUB:a = b - c;break; \
+			case MULT:a = b * c;break; \
+			case DIV:a = b / c;break; \
+			default:logw("check here\n"); \
+		} \
+	}while(0)
+	/*  i op i ==> i
+	 *  i op f ==> f
+	 *  f op i ==> f
+	 *  f op f ==> f
+	 */
+	Node *exp1 = get_child_node_w(root, Exp);
+	Node *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+	if(exp1->idtype->btype != SpecTypeConst
+	|| exp2->idtype->btype != SpecTypeConst)
+		return;
+	int operator = exp1->sibling->token;
+	if(exp1->idtype->cons.suptype == 'i') {
+		if(exp2->idtype->cons.suptype == 'i'){
+			inner_op(
+			exp1->idtype->cons.supval.i,
+			exp1->idtype->cons.supval.i,
+			exp2->idtype->cons.supval.i,
+			operator);
+		}else if(exp2->idtype->cons.suptype == 'f'){
+			inner_op(
+			exp1->idtype->cons.supval.f,
+			exp1->idtype->cons.supval.i,
+			exp2->idtype->cons.supval.f,
+			operator);
+		}
+	}else if(exp1->idtype->cons.suptype == 'f') {
+		if(exp2->idtype->cons.suptype == 'i'){
+			inner_op(
+			exp1->idtype->cons.supval.f,
+			exp1->idtype->cons.supval.f,
+			exp2->idtype->cons.supval.i,
+			operator);
+		}else if(exp2->idtype->cons.suptype == 'f'){
+			inner_op(
+			exp1->idtype->cons.supval.f,
+			exp1->idtype->cons.supval.f,
+			exp2->idtype->cons.supval.f,
+			operator);
+		}
+	}
+	root->idtype = exp1->idtype;
+}
+
 
 /*
  *
@@ -281,17 +334,21 @@ int analyse_expression(Node *root) {
 		case AST_Exp_is_NUM:
 			//rval
 			num = get_child_node_w(root, NUM);
-			root->idtype = get_spec_of_const(num->idtype);
+			root->idtype = num->idtype;
 			break;
 		case AST_Exp_is_ADD_NUM:
 			//rval
 			num = get_child_node_w(root, NUM);
-			root->idtype = get_spec_of_const(num->idtype);
+			root->idtype = num->idtype;
 			break;
 		case AST_Exp_is_SUB_NUM:
 			//rval
 			num = get_child_node_w(root, NUM);
-			root->idtype = get_spec_of_const(num->idtype);
+			root->idtype = num->idtype;
+			if(num->idtype->cons.suptype == 'i')
+				root->idtype->cons.supval.i = - num->idtype->cons.supval.i;
+			else if(num->idtype->cons.suptype == 'f')
+				root->idtype->cons.supval.f = - num->idtype->cons.supval.f;
 			break;
 		case AST_Exp_is_MULT_Exp:
 			//int *p; *p
@@ -462,6 +519,7 @@ int analyse_expression(Node *root) {
 					//error
 					yyerrtype(ErrorInvalidOperand, root->lineno, type_format(exp->idtype), type_format(exp2->idtype));
 				}else{
+					//valid
 					if(exp->idtype->lval == SpecRvalue){
 						root->idtype = exp->idtype;
 					}else{
@@ -475,6 +533,7 @@ int analyse_expression(Node *root) {
 					//error
 					yyerrtype(ErrorInvalidOperand, root->lineno, type_format(exp->idtype), type_format(exp2->idtype));
 				}else{
+					//valid
 					if(exp2->idtype->lval == SpecRvalue){
 						root->idtype = exp2->idtype;
 					}else{
@@ -485,11 +544,18 @@ int analyse_expression(Node *root) {
 			}else if(type_is_num(exp->idtype)
 				  && type_is_num(exp2->idtype) ){
 				//valid operation
-				root->idtype = type_more_accurate(exp->idtype, exp2->idtype);
+				//pure num
+				if(exp->idtype->btype == SpecTypeConst
+				&& exp2->idtype->btype == SpecTypeConst) {
+					const_exp1_op_exp2(root);
+				}else{
+					root->idtype = type_more_accurate(exp->idtype, exp2->idtype);
+				}
 			}else{
 				//invalid
 				yyerrtype(ErrorInvalidOperand, root->lineno, type_format(exp->idtype), type_format(exp2->idtype));
 			}
+
 			break;
 		case AST_Exp_is_Exp_MULT_Exp:
 		case AST_Exp_is_Exp_DIV_Exp:
@@ -513,7 +579,12 @@ int analyse_expression(Node *root) {
 			 */
 			if(type_is_num(exp->idtype)
 			&& type_is_num(exp2->idtype)) {
-				root->idtype = type_more_accurate(exp->idtype, exp2->idtype);
+				if(exp->idtype->btype == SpecTypeConst
+				&& exp2->idtype->btype == SpecTypeConst) {
+					const_exp1_op_exp2(root);
+				}else{
+					root->idtype = type_more_accurate(exp->idtype, exp2->idtype);
+				}
 			}else{
 				yyerrtype(ErrorInvalidOperand, root->lineno, type_format(exp->idtype), type_format(exp2->idtype));
 			}
@@ -651,6 +722,7 @@ int analyse_expression(Node *root) {
 			root->idtype = get_spec_by_btype(SpecTypeInt, SpecLvalue);
 			break;
 		case AST_Exp_is_WRITE_LP_Exp_RP:
+			root->idtype = get_spec_by_btype(SpecTypeInt, SpecLvalue);
 			exp = get_child_node_w(root, Exp);
 			analyse_expression(exp);
 			break;
@@ -902,6 +974,7 @@ void print_intercode(Node *root) {
 		LevelAtomic = 1,
 		LevelReverse = 2,
 		LevelLeftValue = 4,
+		LevelNoTemp = 8,
 	};
 
 	if(!root->va) root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
@@ -1046,6 +1119,17 @@ void print_intercode(Node *root) {
 		if(!root->sibling || root->sibling->token != StmtList)
 			return;
 	}else if(root->token == Exp){
+		if(root->parent->token != Exp)
+			exp_base = 0;
+		if(root->idtype->btype == SpecTypeConst) {
+			if(root->idtype->cons.suptype == 'i')
+				root->va->hn = sformat("#%d", root->idtype->cons.supval.i);
+			else if(root->idtype->cons.suptype == 'f')
+				root->va->hn = sformat("#%f", root->idtype->cons.supval.f);
+			else
+				logw("check here\n");
+			return;
+		}
 		Node *exp1 = get_child_node(root, Exp);
 		Node *exp2 = get_child_node_with_skip(root, Exp, 1);
 		if(!exp1) {
@@ -1108,25 +1192,50 @@ void print_intercode(Node *root) {
 		}else if(exp2) {//two operands
 			if(root->reduce_rule == AST_Exp_is_Exp_LB_Exp_RB) {
 				//TODO:Exp [ Exp ]
+				char *tvar = NULL;
 				print_intercode(exp1);
 				print_intercode(exp2);
-				logw("FIXME\n");
-				if(type_is_btype(root->idtype)) {
-					printf("t%d := #%d * %s\n", exp_base, root->idtype->width, exp2->va->hn);
-					printf("t%d := t%d + %s\n", exp_base + 1, exp_base, exp1->va->hn);
-					root->va->hn = sformat("*t%d", exp_base + 1);
+				if(exp2->idtype->btype == SpecTypeConst) {
+					tvar = sformat("#%d", root->idtype->width * exp2->idtype->cons.supval.i);
 				}else{
-					root->va->hn = sformat("t%d", exp_base + 1);
-					//t0 = off * i
 					printf("t%d := #%d * %s\n", exp_base, root->idtype->width, exp2->va->hn);
-					//t1 = t0 + exp1
-					printf("%s := t%d + %s\n", root->va->hn, exp_base, exp1->va->hn);
+					tvar = sformat("t%d", exp_base);
+				}
+				if(type_is_btype(root->idtype)) {
+					//FIXME:root, t%d ==> s%d
+					if(strcmp(tvar, "#0") == 0) {
+						if(root->va->via & LevelNoTemp) {
+							printf("s%d := %s\n", scnt, exp1->va->hn);
+							root->va->hn = sformat("*s%d", scnt);
+						}else{
+							root->va->hn = sformat("*%s", exp1->va->hn);
+						}
+					}else{
+						if(root->va->via & LevelNoTemp) {
+							printf("s%d := %s + %s\n", scnt, tvar, exp1->va->hn);
+							root->va->hn = sformat("*s%d", scnt);
+						}else{
+							printf("t%d := %s + %s\n", exp_base + 1, tvar, exp1->va->hn);
+							root->va->hn = sformat("*t%d", exp_base + 1);
+						}
+					}
+				}else{
+					if(strcmp(tvar, "#0") == 0) {
+						root->va->hn = exp1->va->hn;
+					}else{
+						root->va->hn = sformat("t%d", exp_base + 1);
+						//t1 = t0 + exp1
+						printf("%s := %s + %s\n", root->va->hn, tvar, exp1->va->hn);
+					}
 				}
 			}else{
 				if(!exp1->va) logw("check here :(\n");
 				if(!exp2->va) logw("check here :(\n");
 				if(root->reduce_rule == AST_Exp_is_Exp_ASSIGNOP_Exp){
 					exp1->va->via |= LevelAtomic;
+					if(exp2->reduce_rule == AST_Exp_is_ID_LP_RP
+					|| exp2->reduce_rule == AST_Exp_is_ID_LP_FuncCallArgList_RP)
+						exp1->va->via |= LevelNoTemp;
 					exp1->va->via |= LevelLeftValue;
 					exp2->va->via |= LevelAtomic;
 				}
@@ -1139,7 +1248,7 @@ void print_intercode(Node *root) {
 					}else{
 						exp_base ++;
 						print_intercode(exp2);
-						exp_base --;
+						exp_base ++;
 						printf("%s := %s\n", exp1->va->hn, exp2->va->hn);
 						root->va->hn = exp1->va->hn;
 					}
@@ -1223,8 +1332,6 @@ void print_intercode(Node *root) {
 				}else{
 					root->va->hn = exp->va->hn;
 				}
-			}else if(root->reduce_rule == AST_Exp_is_Exp_POINTER_ID){
-				logw("FIXME\n");
 			}else{
 				logw("FIXME\n");
 			}

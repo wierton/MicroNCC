@@ -54,6 +54,8 @@ void parse_arguments(int argc, char *argv[]) {
 			fp=fopen(argv[i], "rb");
 			if(fp != NULL) {
 				is_file=true;
+			}else{
+				loge("fail to open file '%s'\n", argv[i]);
 			}
 		}
 	}
