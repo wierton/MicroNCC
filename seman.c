@@ -872,6 +872,7 @@ int semantic_analysis(Node *root)
 void print_intercode(Node *root) {
 	if(!root) return;int record = 0;
 	static int lbase = 0;
+	static int tlock = -1;
 	static int exp_base = 0, scnt = 0;
 	static char *operators[] = {
 		[BITAND] = "&",
@@ -1109,15 +1110,17 @@ void print_intercode(Node *root) {
 				//TODO:Exp [ Exp ]
 				print_intercode(exp1);
 				print_intercode(exp2);
-				root->va->hn = sformat("t%d", exp_base);
 				logw("FIXME\n");
 				if(type_is_btype(root->idtype)) {
-					printf("%s := %s + t%d\n", root->va->hn, root->va->hn, exp_base);
-					root->va->hn = sformat("*%s", exp1->va->hn);
+					printf("t%d := #%d * %s\n", exp_base, root->idtype->width, exp2->va->hn);
+					printf("t%d := t%d + %s\n", exp_base + 1, exp_base, exp1->va->hn);
+					root->va->hn = sformat("*t%d", exp_base + 1);
 				}else{
-					root->va->hn = sformat("t%d", exp_base);
-					printf("%s := %d * %s\n", root->va->hn, root->idtype->width, exp2->va->hn);
-					printf("%s := %s + %s\n", root->va->hn, exp1->va->hn, root->va->hn);
+					root->va->hn = sformat("t%d", exp_base + 1);
+					//t0 = off * i
+					printf("t%d := #%d * %s\n", exp_base, root->idtype->width, exp2->va->hn);
+					//t1 = t0 + exp1
+					printf("%s := t%d + %s\n", root->va->hn, exp_base, exp1->va->hn);
 				}
 			}else{
 				if(!exp1->va) logw("check here :(\n");
