@@ -10,6 +10,37 @@
  */
 
 enum {
+	MacroOpLP,
+	MacroOpRP,
+	MacroOpLNOT,
+	MacroOpNOT,
+	MacroOpDEFINED,
+	MacroOpPLUS,
+	MacroOpMINUS,
+	MacroOpMULT,
+	MacroOpDIV,
+	MacroOpMOD,
+	MacroOpADD,
+	MacroOpSUB,
+	MacroOpLSHIFT,
+	MacroOpRSHIFT,
+	MacroOpLT,
+	MacroOpLE,
+	MacroOpGE,
+	MacroOpGT,
+	MacroOpEQ,
+	MacroOpNE,
+	MacroOpAND,
+	MacroOpXOR,
+	MacroOpOR,
+	MacroOpLAND,
+	MacroOpLOR,
+	MacroOpQOP,
+	MacroOpCOLON,
+	MacroOpCOMMA,
+};
+
+enum {
 	MacroID = 0,
 	MacroLP = 1,
 	MacroRP = 2,

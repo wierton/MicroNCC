@@ -2836,17 +2836,17 @@ static int num(int numtype) {
 
 	switch(numtype) {
 		case 'i':
-			pnd->cv.t = 'i';
+			pnd->cv.t = SpecTypeInt32;
 			pnd->cv.i = next_number(&pstr, 10);
 			break;
 		case 'o':
 			pstr++;
-			pnd->cv.t = 'o';
+			pnd->cv.t = SpecTypeInt32;
 			pnd->cv.i = next_number(&pstr, 8);
 			break;
 		case 'x':
 			pstr+=2;
-			pnd->cv.t = 'x';
+			pnd->cv.t = SpecTypeInt32;
 			pnd->cv.i = next_number(&pstr, 16);
 			break;
 		case 'f':
@@ -3030,29 +3030,150 @@ bool match_const_macro_exp() {
 	//&, |, ~, ^, &&, ||, !
 	//defined(), ','
 	//warning: no floating, no zero division
+	//invoke macro: #if MACRO(1, 2)
 	static int priority[] = {
-		[LP] = 1, [RP] = 1,
-		[LNOT] = 2, [NOT] = 2, [DEFINED] = 2,
-		[MULT] = 3, [DIV] = 3, [MOD] = 3,
-		[LSHIFT] = 4, [RSHIFT] = 4,
-		[LT] = 5, [LE] = 5, [GE] = 5, [GT] = 5,
-		[EQ] = 6, [NE] = 6,
-		[AND] = 7, [XOR] = 8, [OR] = 9, [LAND] = 10, [LOR] = 11,
-		[QOP] = 12, [COLON] = 12, [COMMA] = 13,
+		[MacroOpLP] = 15, [MacroOpRP] = 0,
+		[MacroOpLNOT] = 14, [MacroOpNOT] = 14, [MacroOpDEFINED] = 14,
+		[MacroOpPLUS] = 13, [MacroOpMINUS] = 13,
+		[MacroOpMULT] = 12, [MacroOpDIV] = 12, [MacroOpMOD] = 12,
+		[MacroOpADD] = 11, [MacroOpSUB] = 11,
+		[MacroOpLSHIFT] = 10, [MacroOpRSHIFT] = 10,
+		[MacroOpLT] = 9, [MacroOpLE] = 9, [MacroOpGE] = 9, [MacroOpGT] = 9,
+		[MacroOpEQ] = 8, [MacroOpNE] = 8,
+		[MacroOpAND] = 7, [MacroOpXOR] = 6, [MacroOpOR] = 5, [MacroOpLAND] = 4, [MacroOpLOR] = 3,
+		[MacroOpQOP] = 2, [MacroOpCOLON] = 2, [MacroOpCOMMA] = 1,
 	};
 
+	int os[2];//[bt|val]
+	int cur_op = -1, last_token = -1;
 	vec_t opstack, outstack;
-	vector_init(&opstack, sizeof(node_t *));
-	vector_init(&outstack, sizeof(int));
-	if(swallow_space() == NEWLINE) {
-		//TODO:report error
-		return false;
-	}else{
-		vector_push(&opstack, &(yylval.pnd));
-	}
+	vector_init(&opstack, sizeof(int));
+	vector_init(&outstack, sizeof(int) * 2);
 
 	while(vector_size(&opstack)) {
+		swallow_space();
+		node_t *pnd = yylval.pnd;
+
+		switch(pnd->token) {
+			case LP:cur_op = MacroOpLP;break;
+			case RP:cur_op = MacroOpRP;break;
+			case LNOT:cur_op = MacroOpLNOT;break;
+			case NOT:cur_op = MacroOpNOT;break;
+			case DEFINED:cur_op = MacroOpDEFINED;break;
+			case MULT:cur_op = MacroOpMULT;break;
+			case DIV:cur_op = MacroOpDIV;break;
+			case MOD:cur_op = MacroOpMOD;break;
+			case ADD:
+				if(last_token == NUM) cur_op = MacroOpADD;
+				else cur_op = MacroOpPLUS;
+				break;
+			case SUB:
+				if(last_token == NUM) cur_op = MacroOpSUB;
+				else cur_op = MacroOpMINUS;
+				break;
+			case LSHIFT:cur_op = MacroOpLSHIFT;break;
+			case RSHIFT:cur_op = MacroOpRSHIFT;break;
+			case LT:cur_op = MacroOpLT;break;
+			case LE:cur_op = MacroOpLE;break;
+			case GE:cur_op = MacroOpGE;break;
+			case GT:cur_op = MacroOpGT;break;
+			case EQ:cur_op = MacroOpEQ;break;
+			case NE:cur_op = MacroOpNE;break;
+			case AND:cur_op = MacroOpAND;break;
+			case XOR:cur_op = MacroOpXOR;break;
+			case OR:cur_op = MacroOpOR;break;
+			case LAND:cur_op = MacroOpLAND;break;
+			case LOR:cur_op = MacroOpLOR;break;
+			case QOP:cur_op = MacroOpQOP;break;
+			case COLON:cur_op = MacroOpCOLON;break;
+			case COMMA:cur_op = MacroOpCOMMA;break;
+			case NUM:
+				if(pnd->cv.t == SpecTypeInt32){
+					os[0] = pnd->cv.i;
+					os[1] = 0;
+					vector_push(&outstack, os);
+				}else{
+					//FIXME:report error
+					assert(0);
+				}
+				break;
+			default:assert(0);
+		}
+
+		last_token = pnd->token;
+
+#define macro_unary_op(_op) do{\
+	op1 = vector_top(&outstack);\
+	if(!op1) assert(0);\
+	else op1[0] = _op op1[0];\
+}while(0)
+#define macro_binocular_op(_op) do{\
+	op2 = vector_pop(&outstack);\
+	op1 = vector_top(&outstack);\
+	if(!op1 || !op2) assert(0);\
+	else op1[0] = op1[0] _op op2[0];\
+}while(0)
+		//calculation
+		int *top = NULL;
+		while((top = vector_top(&opstack)) != NULL
+			&& priority[cur_op] <= priority[top[0]]) {
+			int *op1, *op2;
+			vector_pop(&opstack);
+			switch(top[0]){
+				//calculate result
+				case MacroOpLP:
+					if(cur_op == MacroOpRP)
+						goto exit_while_loop;
+				case MacroOpRP:
+					/*FIXME:report error*/
+					assert(0);
+					break;
+				case MacroOpLNOT:macro_unary_op(!);break;
+				case MacroOpNOT:macro_unary_op(~);break;
+				case MacroOpDEFINED:assert(0);
+				case MacroOpPLUS:macro_unary_op(+);break;
+				case MacroOpMINUS:macro_unary_op(-);break;
+				case MacroOpMULT:macro_binocular_op(*);break;
+				case MacroOpDIV:
+					op2 = vector_pop(&outstack);
+					op1 = vector_top(&outstack);
+					if(!op1 || !op2) assert(0);
+					else if(!op2[0]) assert(0);
+					else op1[0] = op1[0] / op2[0];
+					break;
+				case MacroOpMOD:
+					op2 = vector_pop(&outstack);
+					op1 = vector_top(&outstack);
+					if(!op1 || !op2) assert(0);
+					else if(!op2[0]) assert(0);
+					else op1[0] = op1[0] % op2[0];
+					break;
+				case MacroOpLSHIFT:macro_binocular_op(<<);break;
+				case MacroOpRSHIFT:macro_binocular_op(>>);break;
+				case MacroOpLT:macro_binocular_op(<);break;
+				case MacroOpLE:macro_binocular_op(<=);break;
+				case MacroOpGE:macro_binocular_op(>=);break;
+				case MacroOpGT:macro_binocular_op(>);break;
+				case MacroOpEQ:macro_binocular_op(==);break;
+				case MacroOpNE:macro_binocular_op(!=);break;
+				case MacroOpAND:macro_binocular_op(&);break;
+				case MacroOpXOR:macro_binocular_op(^);break;
+				case MacroOpOR:macro_binocular_op(|);break;
+				case MacroOpLAND:macro_binocular_op(&&);break;
+				case MacroOpLOR:macro_binocular_op(||);break;
+				case MacroOpCOMMA:
+					op2 = vector_pop(&outstack);
+					op1 = vector_top(&outstack);
+					if(!op1 || !op2) assert(0);
+					else op1[0] = op2[0];
+					break;
+				default:assert(0);
+			}
+		}
+		vector_push(&opstack, &cur_op);
+		exit_while_loop:;
 	}
+	return false;
 }
 
 int match_macro() {
