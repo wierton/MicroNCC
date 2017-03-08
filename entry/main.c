@@ -19,21 +19,21 @@ static struct {
 	/* add your options here.
 	 * for example:
 	 */
-	[ArgumentPrintSyntaxTree] = {NULL, "print-syntax-tree"},
-	[ArgumentPrintReduceStep] = {NULL, "print-reduce-step"},
+	[CmdPrintSyntaxTree] = {NULL, "print-syntax-tree"},
+	[CmdPrintReduceStep] = {NULL, "print-reduce-step"},
 
 	/*----------*/
-	[ArgumentHelp] = {"h", "help"},
+	[CmdHelp] = {"h", "help"},
 };
 
-bool get_onoff_from_arguments(int arg) {
+bool get_cmd_onoff(int arg) {
 	if(arg < sizeof(registered_arguments) / sizeof(registered_arguments[0])) {
 		return registered_arguments[arg].onoff;
 	}
 	return false;
 }
 
-char *get_value_from_arguments(int arg) {
+char *get_cmd_value(int arg) {
 	if(arg < sizeof(registered_arguments) / sizeof(registered_arguments[0])) {
 		return registered_arguments[arg].value;
 	}
@@ -119,7 +119,7 @@ void parse_arguments(int argc, char *argv[]) {
 	logd("parse arguments={%d, %s}.\n", argc - 1, dumps_argv(argc, argv));
 	vector_init(&cmd_files, sizeof(char *));
 	load_opt(argc, argv);
-	if(get_onoff_from_arguments(ArgumentHelp))
+	if(get_cmd_onoff(CmdHelp))
 		print_help_information();
 }
 
@@ -138,7 +138,7 @@ int main(int argc, char *argv[])
 	init_vector();
 
 	/*int front module*/
-	init_front();
+	//init_front();
 
 	/*init your own module*/
 

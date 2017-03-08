@@ -2,7 +2,8 @@
 
 int semantic_analysis(void *root);
 void print_ast(node_t *), yyrestart(FILE *);
-int yyparse(), init_ast(), init_spec(), init_seman(), init_lexical();
+int yyparse(), init_ast(), init_spec(), init_seman();
+int init_lexical(), init_macro();
 
 /*global declaration*/
 FILE *fp = NULL;
@@ -15,9 +16,9 @@ bool is_file = false;
 
 void init_front_global_variables() {
 	extern vec_t cmd_files;
-	if(get_onoff_from_arguments(ArgumentPrintSyntaxTree))
+	if(get_cmd_onoff(CmdPrintSyntaxTree))
 		is_print_ast = true;
-	if(get_onoff_from_arguments(ArgumentPrintReduceStep))
+	if(get_cmd_onoff(CmdPrintReduceStep))
 		is_print_reduce_step = true;
 	char **files = vector_ptr(&cmd_files);
 	if(vector_size(&cmd_files) == 0)
@@ -42,6 +43,9 @@ int init_front() {
 
 	/*init lexical file*/
 	init_lexical();
+
+	/*init macro module*/
+	init_macro();
 
 	/*init semantic module*/
 	init_seman();

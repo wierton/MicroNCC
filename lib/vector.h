@@ -22,6 +22,9 @@ void vector_push(vec_t *v, void *t);
 /* pop a element and return its pointer */
 void *vector_pop(vec_t *v);
 
+/*pop all elements*/
+void vector_popall(vec_t *v);
+
 /* return top element's pointer */
 void *vector_top(vec_t *v);
 

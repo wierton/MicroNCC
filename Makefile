@@ -11,11 +11,11 @@ ALL_PARTS := front lib entry
 
 all: $(COMPILER)
 
-include Makefile.build
-include $(patsubst %,%/Makefile.part,$(ALL_PARTS))
-
 # use your own testcase
 TESTCASE := test/more.c
+
+include Makefile.build
+include $(patsubst %,%/Makefile.part,$(ALL_PARTS))
 
 $(foreach part,$(ALL_PARTS),$(eval $(part): $($(part)_PART_OBJ)))
 

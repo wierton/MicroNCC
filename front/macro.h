@@ -104,5 +104,7 @@ typedef struct macro_t {
 	macro_token_t *mt;
 } macro_t;
 
+typedef struct macro_call_t {
+} macro_call_t;
 
 #endif

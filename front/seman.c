@@ -1282,7 +1282,6 @@ int init_seman() {
 		UNIT_TEST_STR_EQUAL(test_case[i].format_string, sol);
 	}
 	UNIT_TEST_END;
-	return 0;
-	//assert(0);
 #endif
+	return 0;
 }

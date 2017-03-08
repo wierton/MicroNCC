@@ -2,14 +2,14 @@
 #define OPT_H
 
 enum {
-	ArgumentPrintSyntaxTree,
-	ArgumentPrintReduceStep,
+	CmdPrintSyntaxTree,
+	CmdPrintReduceStep,
 /* declare your own opt here
  */
-	ArgumentHelp,
+	CmdHelp,
 };
 
-bool get_onoff_from_arguments(int arg);
-char *get_value_from_arguments(int arg);
+bool get_cmd_onoff(int arg);
+char *get_cmd_value(int arg);
 
 #endif

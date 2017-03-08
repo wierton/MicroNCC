@@ -20,7 +20,7 @@ $(eval $(call make_common_rules,front,))
 .PHONY: run-ast run-src run-rdu
 
 run-ast:$(COMPILER)
-	@./$(COMPILER) --print-syntax-tree $(CMM)
+	@./$(COMPILER) --print-syntax-tree $(TESTCASE)
 
 run-rdu:$(COMPILER)
-	@./$(COMPILER) --print-reduce-step $(CMM)
+	@./$(COMPILER) --print-reduce-step $(TESTCASE)

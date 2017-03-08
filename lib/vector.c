@@ -32,6 +32,10 @@ void *vector_pop(vec_t *v) {
 	}
 }
 
+void vector_popall(vec_t *v) {
+	v->ptr = 0;
+}
+
 void *vector_ptr(vec_t *v) {
 	return v->p;
 }
@@ -50,6 +54,8 @@ void vector_resize(vec_t *v, size_t size) {
 }
 
 size_t vector_size(vec_t *v) {
+	if(!(v->unit_size))
+		loge("get size from a uninitialized vector.\n");
 	return v->ptr / v->unit_size;
 }
 

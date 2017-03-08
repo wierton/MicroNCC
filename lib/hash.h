@@ -19,12 +19,18 @@ typedef struct hash_table_t {
 void hash_init(hash_table_t *ht);
 
 /* push a element into hash table */
-void hash_push(hash_table_t *ht, uint8_t *keybuf, size_t size, void *value);
+void hash_push(hash_table_t *ht, const uint8_t *keybuf, size_t size, const void *value);
 
 /* find element from hash table */
-void *hash_get(hash_table_t *ht, uint8_t *keybuf, size_t size);
+void *hash_get(hash_table_t *ht, const uint8_t *keybuf, size_t size);
+
+/*delete element from hash table*/
+void hash_delete(hash_table_t *ht, const uint8_t *keybuf, size_t size);
 
 /* destroy all elements in a hash table */
 void hash_destroy_element(hash_table_t *ht);
+
+/*free memory used by hash table*/
+void hash_free(hash_table_t *ht);
 
 #endif
