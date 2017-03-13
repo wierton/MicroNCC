@@ -165,7 +165,8 @@ extern int yydebug;
     CONCAT = 375,
     SPACE = 376,
     VA_ARGS = 377,
-    DEFINED = 378
+    DEFINED = 378,
+    NONTERMINAL_SYMBOL_END = 379
   };
 #endif
 
@@ -178,7 +179,7 @@ union YYSTYPE
 
 	node_t *pnd;
 
-#line 182 "front/syntax.h" /* yacc.c:1909  */
+#line 183 "front/syntax.h" /* yacc.c:1909  */
 };
 
 typedef union YYSTYPE YYSTYPE;

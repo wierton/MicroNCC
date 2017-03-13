@@ -203,8 +203,6 @@ typedef struct node_t {
 	int token;//syntax value like `Program` `TYPE` `INT`
 	int production;//semantic reduce rule like `AST_Exp_is_ID`
 
-	char *raw_s;
-
 	//dt + vi for id
 	//dt + vi + cv for exp
 	//for ID node, dt donates id's type, if id is constant, cv.t will indicate this

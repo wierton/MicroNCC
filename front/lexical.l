@@ -263,7 +263,6 @@ static int num(int numtype) {
 	pnd->dt = new_spec();//FIXME:overflow of int
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
-	pnd->cv.str = sformat("%s", yytext);
 	yylval.pnd = pnd;
 
 	switch(numtype) {

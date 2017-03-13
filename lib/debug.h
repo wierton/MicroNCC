@@ -36,7 +36,7 @@ int yylog(FILE *fp, const char *tag, const char *format, ...);
 
 #define logw(fmt, ...) do { \
 	set_break(); \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[WARNING] \033[0m" "line:%d, file:%s, " "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __LINE__, __FILE__, ## __VA_ARGS__); \
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[WARNING] \033[0m" "%s:%d: " "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__); \
 } while(0)
 
 #define logi(fmt, ...) \
@@ -47,7 +47,7 @@ int yylog(FILE *fp, const char *tag, const char *format, ...);
 
 #ifdef __DEBUG__
 #define logd(fmt, ...) \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" fmt, ## __VA_ARGS__)
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "%s:%-3d: " fmt, __func__, __LINE__, ## __VA_ARGS__)
 #else
 #define logd(...) do{}while(0)
 #endif

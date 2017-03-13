@@ -10,7 +10,7 @@
  */
 
 enum {
-	MacroOpLP,
+	MacroOpLP = 1,
 	MacroOpRP,
 	MacroOpLNOT,
 	MacroOpNOT,
@@ -38,6 +38,7 @@ enum {
 	MacroOpQOP,
 	MacroOpCOLON,
 	MacroOpCOMMA,
+	MacroOpEOF,
 };
 
 enum {
@@ -73,6 +74,24 @@ enum {
 	MacroTokenArg = 6,
 };
 
+// conventions:
+//   arg defined and used in scan stage
+//   para defined and used in call stage
+//   buffered token designed for yylex(FIFO queue)
+
+typedef struct macro_para_t {
+	int token;
+	node_t *pnd;
+	char *raw_s;
+} macro_para_t;
+
+// defined and used in macro expansion stage
+//   describe the details of passed arg
+typedef struct buffered_token_t {
+	int token;
+	node_t *pnd;
+} buffered_token_t;
+
 /* for macro_t
  *   common
  *   # arg[i]
@@ -85,9 +104,11 @@ typedef struct macro_token_t {
 	uint8_t mtt;//macro token type
 	uint8_t i;
 	uint8_t j;
+	char *raw_s;
 	node_t *pnd;
 } macro_token_t;
 
+// defined and used in scan stage
 typedef struct macro_arg_t {
 	int token;//ID ELLIPSIS IDELLIPSIS
 	char *id;
@@ -103,8 +124,5 @@ typedef struct macro_t {
 	size_t mtlen;
 	macro_token_t *mt;
 } macro_t;
-
-typedef struct macro_call_t {
-} macro_call_t;
 
 #endif

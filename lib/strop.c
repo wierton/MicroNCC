@@ -13,7 +13,7 @@ char *sformat(const char *format, ...) {
 /* function:
  *		return a format string which stored in temporary buffer
  * It dont't guarantee the timeliness of return string.
- * What can be ensure is that the memory will not be change
+ * What can be ensured is that the memory won't be changed
  * until the next call of get_memory_pointer
  * */
 char *sformat_t(const char *format, ...) {
@@ -99,4 +99,22 @@ char *strseek(const char *strin, char ch) {
 		return (char *)strin;
 	else
 		return NULL;
+}
+
+/*
+ * return a copy of input string which length is len + 1
+ */
+char *copy_string_l(const char *s, size_t len) {
+	if(!s) return NULL;
+	char *ret = malloc(len + 1);
+	memcpy(ret, s, len);
+	ret[len] = 0;
+	return ret;
+}
+
+/*
+ * return a copy of parameter `string`
+ */
+char *copy_string(const char *s) {
+	return copy_string_l(s, strlen(s));
 }

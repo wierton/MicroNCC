@@ -167,7 +167,10 @@ node_t* find_child_node_w(node_t *root, int token) {
 }
 
 char *token_format(node_t *node) {
-	if(node->token == TYPE) {
+	if(!node){
+		logw("fail\n");
+		return NULL;
+	}else if(node->token == TYPE) {
 		return str_lexval[node->production];
 	}else if(node->token == TypeQulfr) {
 		switch(node->cv.ex) {
@@ -180,14 +183,6 @@ char *token_format(node_t *node) {
 			case QulfrVolatile:return "volatile";
 			default:return NULL;
 		}
-	}else if(node->token == NUM){
-		return node->cv.str;
-	}else if(node->token == LITERAL){
-		return node->cv.str;
-	}else if(node->token == STRING){
-		return node->cv.str;
-	}else if(node->token == ID){
-		return node->cv.id;
 	}else{
 		return str_lexval[node->token];
 	}

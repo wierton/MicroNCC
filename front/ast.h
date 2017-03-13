@@ -513,6 +513,7 @@ static char* str_lexval[] = {
 	[SPACE] = "SPACE",
 	[VA_ARGS] = "VA_ARGS",
 	[DEFINED] = "DEFINED",
+	[NONTERMINAL_SYMBOL_END] = "NONTERMINAL_SYMBOL_END",
 	[Program] = "Program",
 	[ExtDecln] = "ExtDecln",
 	[ExtDeclnList] = "ExtDeclnList",

@@ -22,4 +22,10 @@ int strcnt(const char *strin, char ch);
 /* return a sub-string of `strin` which start with `ch` */
 char *strseek(const char *strin, char ch);
 
+/* return a copy of parameter `string` */
+char *copy_string(const char *s);
+
+/* return a copy of input string which length is len + 1 */
+char *copy_string_l(const char *s, size_t len);
+
 #endif

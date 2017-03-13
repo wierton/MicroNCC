@@ -107,6 +107,7 @@ void mempool_free(mem_pool_t *mp) {
 void *get_memory_pointer() {
 	if(toggle_caller_state != 0 && toggle_caller_state != 2) {
 		logw("state:%d, some function else has hold the memptr\n", toggle_caller_state);
+		assert(0);
 	}
 #ifdef __DEBUG_BPOOL__
 	logd2("%s, ptr: %d.\n", __func__, ptr);

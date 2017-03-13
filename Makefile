@@ -12,7 +12,8 @@ ALL_PARTS := front lib entry
 all: $(COMPILER)
 
 # use your own testcase
-TESTCASE := test/more.c
+# TESTCASE := test/more.c
+TESTCASE := test/macro_test.c
 
 include Makefile.build
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))
