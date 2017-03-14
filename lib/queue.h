@@ -13,9 +13,19 @@ typedef struct {
 	size_t unit_size;
 } queue_t;
 
+/* init the queue */
 void queue_init(queue_t *q, size_t unit_size);
+
+/* push element to the back */
 void queue_push(queue_t *q, void *p);
+
+/* pop element from the front */
 void *queue_pop(queue_t *q);
+
+/* return the size of queue */
 size_t queue_size(queue_t *q);
+
+/* cat two queue */
+queue_t *queue_cat(queue_t *p, queue_t *q);
 
 #endif

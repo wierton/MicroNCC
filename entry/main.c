@@ -63,7 +63,7 @@ void print_help_information() {
 	"  --print-reduce-step  Print reduce step while reducing\n"
 	"\n"	
 	"This program built for nanos\n"
-	"Report bugs to <https://github.com/NJUCS-ComputerSystemLab-2017/MicroNCC>\n";
+	"Report bugs to <https://github.com/Wierton/MicroNCC>\n";
 	printf("%s", help);
 	exit(0);
 }

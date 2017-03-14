@@ -42,21 +42,6 @@ enum {
 };
 
 enum {
-	MacroID = 0,
-	MacroLP = 1,
-	MacroRP = 2,
-	MacroCOMMA = 3,
-	MacroELLIPSIS = 4,
-	MacroIDELLIPSIS = 5,
-	MacroCONCAT = 6,
-	MacroSTRINGIFY = 7,
-	MacroNEWLINE = 8,
-	MacroSPACE = 9,
-	MacroOther = 10,
-	MacroEOF = 11,
-};
-
-enum {
 	MacroNormal,//#define M 12
 	MacroArgs,//#define M(args...)
 	MacroBad,
@@ -65,13 +50,10 @@ enum {
 #define MacroTokenSize (MacroEOF + 1)
 
 enum {
-	MacroTokenConcatTT = 0,//## token token
-	MacroTokenConcatTJ = 1,//(I) ## token
-	MacroTokenConcatIT = 2,//(I) ## token
-	MacroTokenConcatIJ = 3,//(I,J) ##
-	MacroTokenCommon = 4,
-	MacroTokenStringify = 5,
-	MacroTokenArg = 6,
+	MacroTokenCommon,
+	MacroTokenArg,
+	MacroTokenStringify,
+	MacroTokenConcat,//## token token
 };
 
 // conventions:
@@ -87,10 +69,14 @@ typedef struct macro_para_t {
 
 // defined and used in macro expansion stage
 //   describe the details of passed arg
+/*
 typedef struct buffered_token_t {
 	int token;
 	node_t *pnd;
+	char *raw_s;
 } buffered_token_t;
+*/
+typedef struct macro_para_t buffered_token_t;
 
 /* for macro_t
  *   common
@@ -101,9 +87,11 @@ typedef struct buffered_token_t {
  *   token  ## token
  */
 typedef struct macro_token_t {
-	uint8_t mtt;//macro token type
-	uint8_t i;
-	uint8_t j;
+	int mtt;         // macro token type
+	union {
+		off_t p; // point to arg in macro
+		size_t len;  // make sence for ##, eg. a ## b ## c ## d
+	};
 	char *raw_s;
 	node_t *pnd;
 } macro_token_t;

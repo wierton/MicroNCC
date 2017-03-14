@@ -170,6 +170,8 @@ char *token_format(node_t *node) {
 	if(!node){
 		logw("fail\n");
 		return NULL;
+	}else if(node->token == ID) {
+		return node->cv.id;
 	}else if(node->token == TYPE) {
 		return str_lexval[node->production];
 	}else if(node->token == TypeQulfr) {

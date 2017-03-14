@@ -222,12 +222,13 @@ extern int yydebug;
     MACRO_LINE = 371,
     MACRO_WARNING = 372,
     MACRO_ERROR = 373,
-    STRINGIFY = 374,
-    CONCAT = 375,
-    SPACE = 376,
-    VA_ARGS = 377,
-    DEFINED = 378,
-    NONTERMINAL_SYMBOL_END = 379
+    IDELLIPSIS = 374,
+    STRINGIFY = 375,
+    CONCAT = 376,
+    SPACE = 377,
+    VA_ARGS = 378,
+    DEFINED = 379,
+    NONTERMINAL_SYMBOL_END = 380
   };
 #endif
 
@@ -240,7 +241,7 @@ union YYSTYPE
 
 	node_t *pnd;
 
-#line 244 "front/syntax.c" /* yacc.c:355  */
+#line 245 "front/syntax.c" /* yacc.c:355  */
 };
 
 typedef union YYSTYPE YYSTYPE;
@@ -271,7 +272,7 @@ int yyparse (void);
 
 /* Copy the second part of user declarations.  */
 
-#line 275 "front/syntax.c" /* yacc.c:358  */
+#line 276 "front/syntax.c" /* yacc.c:358  */
 
 #ifdef short
 # undef short
@@ -518,7 +519,7 @@ union yyalloc
 #define YYLAST   1929
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  125
+#define YYNTOKENS  126
 /* YYNNTS -- Number of nonterminals.  */
 #define YYNNTS  39
 /* YYNRULES -- Number of rules.  */
@@ -529,7 +530,7 @@ union yyalloc
 /* YYTRANSLATE[YYX] -- Symbol number corresponding to YYX as returned
    by yylex, with out-of-bounds checking.  */
 #define YYUNDEFTOK  2
-#define YYMAXUTOK   379
+#define YYMAXUTOK   380
 
 #define YYTRANSLATE(YYX)                                                \
   ((unsigned int) (YYX) <= YYMAXUTOK ? yytranslate[YYX] : YYUNDEFTOK)
@@ -575,7 +576,8 @@ static const yytype_uint8 yytranslate[] =
       85,    86,    87,    88,    89,    90,    91,    92,    93,    94,
       95,    96,    97,    98,    99,   100,   101,   102,   103,   104,
      105,   106,   107,   108,   109,   110,   111,   112,   113,   114,
-     115,   116,   117,   118,   119,   120,   121,   122,   123,   124
+     115,   116,   117,   118,   119,   120,   121,   122,   123,   124,
+     125
 };
 
 #if YYDEBUG
@@ -622,15 +624,16 @@ static const char *const yytname[] =
   "UINT64T", "FLOAT32T", "FLOAT64T", "SIZET", "OFFT", "UINTPTRT",
   "TypeQulfr", "EQUOP", "RELOP", "UNARYOP", "NEWLINE", "MACRO_DEFINE",
   "MACRO_UNDEF", "MACRO_IF", "MACRO_ELIF", "MACRO_ELSE", "MACRO_ENDIF",
-  "MACRO_LINE", "MACRO_WARNING", "MACRO_ERROR", "STRINGIFY", "CONCAT",
-  "SPACE", "VA_ARGS", "DEFINED", "NONTERMINAL_SYMBOL_END", "$accept",
-  "Program", "ExtDeclnList", "ExtDecln", "FuncDef", "ExpList", "DeclnList",
-  "Decln", "DeclnSpec", "InitorDeclrList", "InitorDeclr", "TypeSpec",
-  "CompSpec", "CompType", "CompDeclnList", "CompDecln", "CompDeclrList",
-  "CompDeclr", "EnumSpec", "EnumorList", "Enumor", "Declr", "DirectDeclr",
-  "StarList", "TypeQulfrList", "ParaTypeList", "ParaList", "ParaDecln",
-  "IdList", "TypeName", "AbstDeclr", "DirectAbstDeclr", "Initor",
-  "InitorList", "StmtList", "ExpStmt", "CompSt", "Stmt", "Exp", YY_NULLPTR
+  "MACRO_LINE", "MACRO_WARNING", "MACRO_ERROR", "IDELLIPSIS", "STRINGIFY",
+  "CONCAT", "SPACE", "VA_ARGS", "DEFINED", "NONTERMINAL_SYMBOL_END",
+  "$accept", "Program", "ExtDeclnList", "ExtDecln", "FuncDef", "ExpList",
+  "DeclnList", "Decln", "DeclnSpec", "InitorDeclrList", "InitorDeclr",
+  "TypeSpec", "CompSpec", "CompType", "CompDeclnList", "CompDecln",
+  "CompDeclrList", "CompDeclr", "EnumSpec", "EnumorList", "Enumor",
+  "Declr", "DirectDeclr", "StarList", "TypeQulfrList", "ParaTypeList",
+  "ParaList", "ParaDecln", "IdList", "TypeName", "AbstDeclr",
+  "DirectAbstDeclr", "Initor", "InitorList", "StmtList", "ExpStmt",
+  "CompSt", "Stmt", "Exp", YY_NULLPTR
 };
 #endif
 
@@ -651,7 +654,7 @@ static const yytype_uint16 yytoknum[] =
      345,   346,   347,   348,   349,   350,   351,   352,   353,   354,
      355,   356,   357,   358,   359,   360,   361,   362,   363,   364,
      365,   366,   367,   368,   369,   370,   371,   372,   373,   374,
-     375,   376,   377,   378,   379
+     375,   376,   377,   378,   379,   380
 };
 # endif
 
@@ -1162,59 +1165,59 @@ static const yytype_int16 yycheck[] =
 static const yytype_uint8 yystos[] =
 {
        0,     5,    10,    42,    56,    57,    58,    75,    78,   105,
-     126,   127,   128,   129,   132,   133,   136,   137,   138,   143,
-     146,   147,   148,   105,   148,   149,     5,    71,   146,   133,
-       0,   128,    77,   134,   135,   146,   133,     5,    71,    71,
-     131,   132,   133,   161,    73,    75,   147,   105,   148,    71,
-       5,   144,   145,    76,    11,    77,    16,   131,   161,    71,
-     133,   139,   140,     5,     6,     7,     8,     9,    31,    40,
+     127,   128,   129,   130,   133,   134,   137,   138,   139,   144,
+     147,   148,   149,   105,   149,   150,     5,    71,   147,   134,
+       0,   129,    77,   135,   136,   147,   134,     5,    71,    71,
+     132,   133,   134,   162,    73,    75,   148,   105,   149,    71,
+       5,   145,   146,    76,    11,    77,    16,   132,   162,    71,
+     134,   140,   141,     5,     6,     7,     8,     9,    31,    40,
       41,    42,    45,    46,    47,    48,    60,    61,    62,    63,
       64,    65,    66,    67,    68,    69,    70,    72,    75,    77,
-      79,    80,    81,   132,   159,   161,   162,   163,   132,   161,
-     146,     5,    74,   163,     5,    76,   133,   150,   151,   152,
-     153,   144,    16,    11,    72,   135,    12,    71,    73,   157,
-     163,   161,   139,    15,    77,   141,   142,   146,    72,   139,
-      15,    75,   163,   163,   163,   163,   163,   163,   163,   163,
-     163,   163,    15,    75,    75,    75,   162,    75,     5,    77,
-      77,    77,   163,   133,   154,   163,    72,   162,    11,    12,
+      79,    80,    81,   133,   160,   162,   163,   164,   133,   162,
+     147,     5,    74,   164,     5,    76,   134,   151,   152,   153,
+     154,   145,    16,    11,    72,   136,    12,    71,    73,   158,
+     164,   162,   140,    15,    77,   142,   143,   147,    72,   140,
+      15,    75,   164,   164,   164,   164,   164,   164,   164,   164,
+     164,   164,    15,    75,    75,    75,   163,    75,     5,    77,
+      77,    77,   164,   134,   155,   164,    72,   163,    11,    12,
       13,    14,    16,    27,    28,    29,    30,    31,    32,    33,
       38,    39,    40,    41,    42,    43,    44,    45,    46,    73,
-      75,    77,   106,   107,    74,    73,    75,   146,   148,   155,
-     156,    76,    11,    11,    76,    11,    72,   163,    72,   145,
-       5,   157,   158,   163,    72,   163,    77,    11,    15,   154,
-      15,   162,   163,   163,   163,    64,    77,   132,   160,   163,
-      77,    77,    75,   148,   155,    76,    76,   163,     5,     5,
-     163,   163,   163,   163,   163,   163,   163,   163,   163,   163,
-     163,   163,   163,   163,   163,   163,   163,    76,   130,   163,
-     163,   163,    74,   163,    76,   150,   155,   156,    73,    75,
-      59,   152,     5,    72,    16,    11,    72,    74,   141,   163,
-      76,   162,    76,    76,    76,    75,   160,    77,   163,    15,
-      74,    11,    76,    74,    76,    76,    74,   163,    76,   150,
-     163,    72,   157,    16,   162,   162,   162,   163,    76,   163,
-     163,   163,    74,    76,   163,     4,    76,   162,    76,   162,
-      77,   162
+      75,    77,   106,   107,    74,    73,    75,   147,   149,   156,
+     157,    76,    11,    11,    76,    11,    72,   164,    72,   146,
+       5,   158,   159,   164,    72,   164,    77,    11,    15,   155,
+      15,   163,   164,   164,   164,    64,    77,   133,   161,   164,
+      77,    77,    75,   149,   156,    76,    76,   164,     5,     5,
+     164,   164,   164,   164,   164,   164,   164,   164,   164,   164,
+     164,   164,   164,   164,   164,   164,   164,    76,   131,   164,
+     164,   164,    74,   164,    76,   151,   156,   157,    73,    75,
+      59,   153,     5,    72,    16,    11,    72,    74,   142,   164,
+      76,   163,    76,    76,    76,    75,   161,    77,   164,    15,
+      74,    11,    76,    74,    76,    76,    74,   164,    76,   151,
+     164,    72,   158,    16,   163,   163,   163,   164,    76,   164,
+     164,   164,    74,    76,   164,     4,    76,   163,    76,   163,
+      77,   163
 };
 
   /* YYR1[YYN] -- Symbol number of symbol that rule YYN derives.  */
 static const yytype_uint8 yyr1[] =
 {
-       0,   125,   126,   127,   127,   128,   128,   129,   129,   129,
-     129,   130,   130,   131,   131,   132,   132,   133,   133,   133,
-     133,   134,   134,   135,   135,   136,   136,   136,   136,   137,
-     137,   137,   138,   138,   139,   139,   140,   140,   141,   141,
-     142,   142,   142,   143,   143,   143,   143,   143,   144,   144,
-     145,   145,   146,   146,   147,   147,   147,   147,   147,   147,
-     147,   148,   148,   148,   148,   149,   149,   150,   150,   151,
-     151,   152,   152,   152,   153,   153,   154,   154,   155,   155,
-     155,   156,   156,   156,   156,   156,   156,   156,   156,   156,
-     157,   157,   157,   157,   157,   158,   158,   159,   159,   160,
-     160,   160,   161,   161,   162,   162,   162,   162,   162,   162,
-     162,   162,   162,   162,   162,   162,   162,   162,   162,   162,
-     162,   162,   162,   163,   163,   163,   163,   163,   163,   163,
+       0,   126,   127,   128,   128,   129,   129,   130,   130,   130,
+     130,   131,   131,   132,   132,   133,   133,   134,   134,   134,
+     134,   135,   135,   136,   136,   137,   137,   137,   137,   138,
+     138,   138,   139,   139,   140,   140,   141,   141,   142,   142,
+     143,   143,   143,   144,   144,   144,   144,   144,   145,   145,
+     146,   146,   147,   147,   148,   148,   148,   148,   148,   148,
+     148,   149,   149,   149,   149,   150,   150,   151,   151,   152,
+     152,   153,   153,   153,   154,   154,   155,   155,   156,   156,
+     156,   157,   157,   157,   157,   157,   157,   157,   157,   157,
+     158,   158,   158,   158,   158,   159,   159,   160,   160,   161,
+     161,   161,   162,   162,   163,   163,   163,   163,   163,   163,
      163,   163,   163,   163,   163,   163,   163,   163,   163,   163,
-     163,   163,   163,   163,   163,   163,   163,   163,   163,   163,
-     163,   163,   163,   163,   163,   163,   163,   163,   163,   163,
-     163,   163,   163,   163,   163,   163,   163,   163
+     163,   163,   163,   164,   164,   164,   164,   164,   164,   164,
+     164,   164,   164,   164,   164,   164,   164,   164,   164,   164,
+     164,   164,   164,   164,   164,   164,   164,   164,   164,   164,
+     164,   164,   164,   164,   164,   164,   164,   164,   164,   164,
+     164,   164,   164,   164,   164,   164,   164,   164
 };
 
   /* YYR2[YYN] -- Number of symbols on the right hand side of rule YYN.  */
@@ -2008,1001 +2011,1001 @@ yyreduce:
         case 2:
 #line 103 "front/syntax.y" /* yacc.c:1646  */
     {astroot=build_subast(AST_Program_is_ExtDeclnList, &(yyloc), (yyvsp[0].pnd));}
-#line 2012 "front/syntax.c" /* yacc.c:1646  */
+#line 2015 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 3:
 #line 107 "front/syntax.y" /* yacc.c:1646  */
     {astroot=build_subast(AST_ExtDeclnList_is_ExtDecln, &(yyloc), (yyvsp[0].pnd));}
-#line 2018 "front/syntax.c" /* yacc.c:1646  */
+#line 2021 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 4:
 #line 108 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ExtDeclnList_is_ExtDeclnList_ExtDecln, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2024 "front/syntax.c" /* yacc.c:1646  */
+#line 2027 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 5:
 #line 112 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ExtDecln_is_FuncDef, &(yyloc), (yyvsp[0].pnd));}
-#line 2030 "front/syntax.c" /* yacc.c:1646  */
+#line 2033 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 6:
 #line 113 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ExtDecln_is_Decln, &(yyloc), (yyvsp[0].pnd));}
-#line 2036 "front/syntax.c" /* yacc.c:1646  */
+#line 2039 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 7:
 #line 117 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDef_is_DeclnSpec_Declr_DeclnList_CompSt, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2042 "front/syntax.c" /* yacc.c:1646  */
+#line 2045 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 8:
 #line 118 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDef_is_DeclnSpec_Declr_CompSt, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2048 "front/syntax.c" /* yacc.c:1646  */
+#line 2051 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 9:
 #line 119 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDef_is_Declr_DeclnList_CompSt, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2054 "front/syntax.c" /* yacc.c:1646  */
+#line 2057 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 10:
 #line 120 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_FuncDef_is_Declr_CompSt, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2060 "front/syntax.c" /* yacc.c:1646  */
+#line 2063 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 11:
 #line 124 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ExpList_is_Exp, &(yyloc), (yyvsp[0].pnd));}
-#line 2066 "front/syntax.c" /* yacc.c:1646  */
+#line 2069 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 12:
 #line 125 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ExpList_is_ExpList_COMMA_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2072 "front/syntax.c" /* yacc.c:1646  */
+#line 2075 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 13:
 #line 129 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DeclnList_is_Decln, &(yyloc), (yyvsp[0].pnd));}
-#line 2078 "front/syntax.c" /* yacc.c:1646  */
+#line 2081 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 14:
 #line 130 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DeclnList_is_DeclnList_Decln, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2084 "front/syntax.c" /* yacc.c:1646  */
+#line 2087 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 15:
 #line 134 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Decln_is_DeclnSpec_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2090 "front/syntax.c" /* yacc.c:1646  */
+#line 2093 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 16:
 #line 135 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Decln_is_DeclnSpec_InitorDeclrList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2096 "front/syntax.c" /* yacc.c:1646  */
+#line 2099 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 17:
 #line 139 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DeclnSpec_is_TypeSpec, &(yyloc), (yyvsp[0].pnd));}
-#line 2102 "front/syntax.c" /* yacc.c:1646  */
+#line 2105 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 18:
 #line 140 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DeclnSpec_is_TypeSpec_DeclnSpec, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2108 "front/syntax.c" /* yacc.c:1646  */
+#line 2111 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 19:
 #line 141 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DeclnSpec_is_TypeQulfr, &(yyloc), (yyvsp[0].pnd));}
-#line 2114 "front/syntax.c" /* yacc.c:1646  */
+#line 2117 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 20:
 #line 142 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DeclnSpec_is_TypeQulfr_DeclnSpec, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2120 "front/syntax.c" /* yacc.c:1646  */
+#line 2123 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 21:
 #line 146 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_InitorDeclrList_is_InitorDeclr, &(yyloc), (yyvsp[0].pnd));}
-#line 2126 "front/syntax.c" /* yacc.c:1646  */
+#line 2129 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 22:
 #line 147 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_InitorDeclrList_is_InitorDeclrList_COMMA_InitorDeclr, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2132 "front/syntax.c" /* yacc.c:1646  */
+#line 2135 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 23:
 #line 151 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_InitorDeclr_is_Declr, &(yyloc), (yyvsp[0].pnd));}
-#line 2138 "front/syntax.c" /* yacc.c:1646  */
+#line 2141 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 24:
 #line 152 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_InitorDeclr_is_Declr_ASSIGNOP_Initor, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2144 "front/syntax.c" /* yacc.c:1646  */
+#line 2147 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 25:
 #line 156 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_TypeSpec_is_TYPE, &(yyloc), (yyvsp[0].pnd));}
-#line 2150 "front/syntax.c" /* yacc.c:1646  */
+#line 2153 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 26:
 #line 157 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_TypeSpec_is_CompSpec, &(yyloc), (yyvsp[0].pnd));}
-#line 2156 "front/syntax.c" /* yacc.c:1646  */
+#line 2159 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 27:
 #line 158 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_TypeSpec_is_EnumSpec, &(yyloc), (yyvsp[0].pnd));}
-#line 2162 "front/syntax.c" /* yacc.c:1646  */
+#line 2165 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 28:
 #line 159 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_TypeSpec_is_TYPE_NAME, &(yyloc), (yyvsp[0].pnd));}
-#line 2168 "front/syntax.c" /* yacc.c:1646  */
+#line 2171 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 29:
 #line 163 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompSpec_is_CompType_ID_LC_CompDeclnList_RC, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2174 "front/syntax.c" /* yacc.c:1646  */
+#line 2177 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 30:
 #line 164 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompSpec_is_CompType_LC_CompDeclnList_RC, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2180 "front/syntax.c" /* yacc.c:1646  */
+#line 2183 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 31:
 #line 165 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompSpec_is_CompType_ID, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2186 "front/syntax.c" /* yacc.c:1646  */
+#line 2189 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 32:
 #line 169 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompType_is_STRUCT, &(yyloc), (yyvsp[0].pnd));}
-#line 2192 "front/syntax.c" /* yacc.c:1646  */
+#line 2195 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 33:
 #line 170 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompType_is_UNION, &(yyloc), (yyvsp[0].pnd));}
-#line 2198 "front/syntax.c" /* yacc.c:1646  */
+#line 2201 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 34:
 #line 174 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDeclnList_is_CompDecln, &(yyloc), (yyvsp[0].pnd));}
-#line 2204 "front/syntax.c" /* yacc.c:1646  */
+#line 2207 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 35:
 #line 175 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDeclnList_is_CompDecln_CompDeclnList, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2210 "front/syntax.c" /* yacc.c:1646  */
+#line 2213 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 36:
 #line 179 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDecln_is_DeclnSpec_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2216 "front/syntax.c" /* yacc.c:1646  */
+#line 2219 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 37:
 #line 180 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDecln_is_DeclnSpec_CompDeclrList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2222 "front/syntax.c" /* yacc.c:1646  */
+#line 2225 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 38:
 #line 184 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDeclrList_is_CompDeclr, &(yyloc), (yyvsp[0].pnd));}
-#line 2228 "front/syntax.c" /* yacc.c:1646  */
+#line 2231 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 39:
 #line 185 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDeclrList_is_CompDeclr_COMMA_CompDeclrList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2234 "front/syntax.c" /* yacc.c:1646  */
+#line 2237 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 40:
 #line 189 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDeclr_is_Declr, &(yyloc), (yyvsp[0].pnd));}
-#line 2240 "front/syntax.c" /* yacc.c:1646  */
+#line 2243 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 41:
 #line 190 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDeclr_is_COLON_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2246 "front/syntax.c" /* yacc.c:1646  */
+#line 2249 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 42:
 #line 191 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompDeclr_is_Declr_COLON_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2252 "front/syntax.c" /* yacc.c:1646  */
+#line 2255 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 43:
 #line 195 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_EnumSpec_is_ENUM_LC_EnumorList_RC, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2258 "front/syntax.c" /* yacc.c:1646  */
+#line 2261 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 44:
 #line 196 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_EnumSpec_is_ENUM_LC_EnumorList_COMMA_RC, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2264 "front/syntax.c" /* yacc.c:1646  */
+#line 2267 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 45:
 #line 197 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_EnumSpec_is_ENUM_ID_LC_EnumorList_RC, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2270 "front/syntax.c" /* yacc.c:1646  */
+#line 2273 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 46:
 #line 198 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_EnumSpec_is_ENUM_ID_LC_EnumorList_COMMA_RC, &(yyloc), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2276 "front/syntax.c" /* yacc.c:1646  */
+#line 2279 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 47:
 #line 199 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_EnumSpec_is_ENUM_ID, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2282 "front/syntax.c" /* yacc.c:1646  */
+#line 2285 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 48:
 #line 203 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_EnumorList_is_Enumor, &(yyloc), (yyvsp[0].pnd));}
-#line 2288 "front/syntax.c" /* yacc.c:1646  */
+#line 2291 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 49:
 #line 204 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_EnumorList_is_EnumorList_COMMA_Enumor, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2294 "front/syntax.c" /* yacc.c:1646  */
+#line 2297 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 50:
 #line 208 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Enumor_is_ID, &(yyloc), (yyvsp[0].pnd));}
-#line 2300 "front/syntax.c" /* yacc.c:1646  */
+#line 2303 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 51:
 #line 209 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Enumor_is_ID_ASSIGNOP_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2306 "front/syntax.c" /* yacc.c:1646  */
+#line 2309 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 52:
 #line 213 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Declr_is_StarList_DirectDeclr, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2312 "front/syntax.c" /* yacc.c:1646  */
+#line 2315 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 53:
 #line 214 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Declr_is_DirectDeclr, &(yyloc), (yyvsp[0].pnd));}
-#line 2318 "front/syntax.c" /* yacc.c:1646  */
+#line 2321 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 54:
 #line 218 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectDeclr_is_ID, &(yyloc), (yyvsp[0].pnd));}
-#line 2324 "front/syntax.c" /* yacc.c:1646  */
+#line 2327 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 55:
 #line 219 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectDeclr_is_LP_Declr_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2330 "front/syntax.c" /* yacc.c:1646  */
+#line 2333 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 56:
 #line 220 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2336 "front/syntax.c" /* yacc.c:1646  */
+#line 2339 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 57:
 #line 221 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectDeclr_is_DirectDeclr_LB_RB, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2342 "front/syntax.c" /* yacc.c:1646  */
+#line 2345 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 58:
 #line 222 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectDeclr_is_DirectDeclr_LP_ParaTypeList_RP, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2348 "front/syntax.c" /* yacc.c:1646  */
+#line 2351 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 59:
 #line 223 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectDeclr_is_DirectDeclr_LP_IdList_RP, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2354 "front/syntax.c" /* yacc.c:1646  */
+#line 2357 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 60:
 #line 224 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectDeclr_is_DirectDeclr_LP_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2360 "front/syntax.c" /* yacc.c:1646  */
+#line 2363 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 61:
 #line 228 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StarList_is_MULT, &(yyloc), (yyvsp[0].pnd));}
-#line 2366 "front/syntax.c" /* yacc.c:1646  */
+#line 2369 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 62:
 #line 229 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StarList_is_MULT_TypeQulfrList, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2372 "front/syntax.c" /* yacc.c:1646  */
+#line 2375 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 63:
 #line 230 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StarList_is_MULT_StarList, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2378 "front/syntax.c" /* yacc.c:1646  */
+#line 2381 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 64:
 #line 231 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StarList_is_MULT_TypeQulfrList_StarList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2384 "front/syntax.c" /* yacc.c:1646  */
+#line 2387 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 65:
 #line 235 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_TypeQulfrList_is_TypeQulfr, &(yyloc), (yyvsp[0].pnd));}
-#line 2390 "front/syntax.c" /* yacc.c:1646  */
+#line 2393 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 66:
 #line 236 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_TypeQulfrList_is_TypeQulfrList_TypeQulfr, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2396 "front/syntax.c" /* yacc.c:1646  */
+#line 2399 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 67:
 #line 240 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ParaTypeList_is_ParaList, &(yyloc), (yyvsp[0].pnd));}
-#line 2402 "front/syntax.c" /* yacc.c:1646  */
+#line 2405 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 68:
 #line 241 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ParaTypeList_is_ParaList_COMMA_ELLIPSIS, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2408 "front/syntax.c" /* yacc.c:1646  */
+#line 2411 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 69:
 #line 245 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ParaList_is_ParaDecln, &(yyloc), (yyvsp[0].pnd));}
-#line 2414 "front/syntax.c" /* yacc.c:1646  */
+#line 2417 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 70:
 #line 246 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ParaList_is_ParaList_COMMA_ParaDecln, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2420 "front/syntax.c" /* yacc.c:1646  */
+#line 2423 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 71:
 #line 250 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ParaDecln_is_DeclnSpec_Declr, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2426 "front/syntax.c" /* yacc.c:1646  */
+#line 2429 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 72:
 #line 251 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ParaDecln_is_DeclnSpec_AbstDeclr, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2432 "front/syntax.c" /* yacc.c:1646  */
+#line 2435 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 73:
 #line 252 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ParaDecln_is_DeclnSpec, &(yyloc), (yyvsp[0].pnd));}
-#line 2438 "front/syntax.c" /* yacc.c:1646  */
+#line 2441 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 74:
 #line 256 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_IdList_is_ID, &(yyloc), (yyvsp[0].pnd));}
-#line 2444 "front/syntax.c" /* yacc.c:1646  */
+#line 2447 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 75:
 #line 257 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_IdList_is_IdList_COMMA_ID, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2450 "front/syntax.c" /* yacc.c:1646  */
+#line 2453 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 76:
 #line 261 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_TypeName_is_DeclnSpec, &(yyloc), (yyvsp[0].pnd));}
-#line 2456 "front/syntax.c" /* yacc.c:1646  */
+#line 2459 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 77:
 #line 262 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_TypeName_is_DeclnSpec_AbstDeclr, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2462 "front/syntax.c" /* yacc.c:1646  */
+#line 2465 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 78:
 #line 266 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_AbstDeclr_is_StarList, &(yyloc), (yyvsp[0].pnd));}
-#line 2468 "front/syntax.c" /* yacc.c:1646  */
+#line 2471 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 79:
 #line 267 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_AbstDeclr_is_DirectAbstDeclr, &(yyloc), (yyvsp[0].pnd));}
-#line 2474 "front/syntax.c" /* yacc.c:1646  */
+#line 2477 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 80:
 #line 268 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_AbstDeclr_is_StarList_DirectAbstDeclr, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2480 "front/syntax.c" /* yacc.c:1646  */
+#line 2483 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 81:
 #line 272 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_LP_AbstDeclr_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2486 "front/syntax.c" /* yacc.c:1646  */
+#line 2489 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 82:
 #line 273 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_LB_RB, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2492 "front/syntax.c" /* yacc.c:1646  */
+#line 2495 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 83:
 #line 274 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_LB_Exp_RB, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2498 "front/syntax.c" /* yacc.c:1646  */
+#line 2501 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 84:
 #line 275 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_DirectAbstDeclr_LB_RB, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2504 "front/syntax.c" /* yacc.c:1646  */
+#line 2507 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 85:
 #line 276 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_DirectAbstDeclr_LB_Exp_RB, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2510 "front/syntax.c" /* yacc.c:1646  */
+#line 2513 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 86:
 #line 277 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_LP_RP, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2516 "front/syntax.c" /* yacc.c:1646  */
+#line 2519 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 87:
 #line 278 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_LP_ParaTypeList_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2522 "front/syntax.c" /* yacc.c:1646  */
+#line 2525 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 88:
 #line 279 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_DirectAbstDeclr_LP_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2528 "front/syntax.c" /* yacc.c:1646  */
+#line 2531 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 89:
 #line 280 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_DirectAbstDeclr_is_DirectAbstDeclr_LP_ParaTypeList_RP, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2534 "front/syntax.c" /* yacc.c:1646  */
+#line 2537 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 90:
 #line 284 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Initor_is_Exp, &(yyloc), (yyvsp[0].pnd));}
-#line 2540 "front/syntax.c" /* yacc.c:1646  */
+#line 2543 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 91:
 #line 285 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Initor_is_DOT_ID_ASSIGNOP_Exp, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2546 "front/syntax.c" /* yacc.c:1646  */
+#line 2549 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 92:
 #line 286 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2552 "front/syntax.c" /* yacc.c:1646  */
+#line 2555 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 93:
 #line 287 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Initor_is_LC_InitorList_RC, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2558 "front/syntax.c" /* yacc.c:1646  */
+#line 2561 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 94:
 #line 288 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Initor_is_LC_InitorList_COMMA_RC, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2564 "front/syntax.c" /* yacc.c:1646  */
+#line 2567 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 95:
 #line 292 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_InitorList_is_Initor, &(yyloc), (yyvsp[0].pnd));}
-#line 2570 "front/syntax.c" /* yacc.c:1646  */
+#line 2573 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 96:
 #line 293 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_InitorList_is_InitorList_COMMA_Initor, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2576 "front/syntax.c" /* yacc.c:1646  */
+#line 2579 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 97:
 #line 297 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StmtList_is_Stmt, &(yyloc), (yyvsp[0].pnd));}
-#line 2582 "front/syntax.c" /* yacc.c:1646  */
+#line 2585 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 98:
 #line 298 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_StmtList_is_StmtList_Stmt, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2588 "front/syntax.c" /* yacc.c:1646  */
+#line 2591 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 99:
 #line 302 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ExpStmt_is_Decln, &(yyloc), (yyvsp[0].pnd));}
-#line 2594 "front/syntax.c" /* yacc.c:1646  */
+#line 2597 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 100:
 #line 303 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ExpStmt_is_Exp_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2600 "front/syntax.c" /* yacc.c:1646  */
+#line 2603 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 101:
 #line 304 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_ExpStmt_is_SEMI, &(yyloc), (yyvsp[0].pnd));}
-#line 2606 "front/syntax.c" /* yacc.c:1646  */
+#line 2609 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 102:
 #line 308 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompSt_is_LC_RC, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2612 "front/syntax.c" /* yacc.c:1646  */
+#line 2615 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 103:
 #line 309 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_CompSt_is_LC_StmtList_RC, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2618 "front/syntax.c" /* yacc.c:1646  */
+#line 2621 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 104:
 #line 313 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_SEMI, &(yyloc), (yyvsp[0].pnd));}
-#line 2624 "front/syntax.c" /* yacc.c:1646  */
+#line 2627 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 105:
 #line 314 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_Decln, &(yyloc), (yyvsp[0].pnd));}
-#line 2630 "front/syntax.c" /* yacc.c:1646  */
+#line 2633 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 106:
 #line 315 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_Exp_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2636 "front/syntax.c" /* yacc.c:1646  */
+#line 2639 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 107:
 #line 316 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_CompSt, &(yyloc), (yyvsp[0].pnd));}
-#line 2642 "front/syntax.c" /* yacc.c:1646  */
+#line 2645 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 108:
 #line 317 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_GOTO_ID_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2648 "front/syntax.c" /* yacc.c:1646  */
+#line 2651 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 109:
 #line 318 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_ID_COLON, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2654 "front/syntax.c" /* yacc.c:1646  */
+#line 2657 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 110:
 #line 319 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_CONTINUE_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2660 "front/syntax.c" /* yacc.c:1646  */
+#line 2663 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 111:
 #line 320 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_BREAK_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2666 "front/syntax.c" /* yacc.c:1646  */
+#line 2669 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 112:
 #line 321 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_RETURN_SEMI, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2672 "front/syntax.c" /* yacc.c:1646  */
+#line 2675 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 113:
 #line 322 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_RETURN_Exp_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2678 "front/syntax.c" /* yacc.c:1646  */
+#line 2681 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 114:
 #line 323 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_IF_LP_Exp_RP_Stmt, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2684 "front/syntax.c" /* yacc.c:1646  */
+#line 2687 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 115:
 #line 324 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt, &(yyloc), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2690 "front/syntax.c" /* yacc.c:1646  */
+#line 2693 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 116:
 #line 325 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_SWITCH_LP_Exp_RP_Stmt, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2696 "front/syntax.c" /* yacc.c:1646  */
+#line 2699 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 117:
 #line 326 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_CASE_Exp_COLON_Stmt, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2702 "front/syntax.c" /* yacc.c:1646  */
+#line 2705 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 118:
 #line 327 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_DEFAULT_COLON_Stmt, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2708 "front/syntax.c" /* yacc.c:1646  */
+#line 2711 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 119:
 #line 328 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_WHILE_LP_Exp_RP_Stmt, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2714 "front/syntax.c" /* yacc.c:1646  */
+#line 2717 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 120:
 #line 329 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI, &(yyloc), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2720 "front/syntax.c" /* yacc.c:1646  */
+#line 2723 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 121:
 #line 330 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt, &(yyloc), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2726 "front/syntax.c" /* yacc.c:1646  */
+#line 2729 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 122:
 #line 331 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt, &(yyloc), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2732 "front/syntax.c" /* yacc.c:1646  */
+#line 2735 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 123:
 #line 335 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_ID, &(yyloc), (yyvsp[0].pnd));}
-#line 2738 "front/syntax.c" /* yacc.c:1646  */
+#line 2741 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 124:
 #line 336 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_NUM, &(yyloc), (yyvsp[0].pnd));}
-#line 2744 "front/syntax.c" /* yacc.c:1646  */
+#line 2747 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 125:
 #line 337 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_NIL, &(yyloc), (yyvsp[0].pnd));}
-#line 2750 "front/syntax.c" /* yacc.c:1646  */
+#line 2753 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 126:
 #line 338 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_TRUE, &(yyloc), (yyvsp[0].pnd));}
-#line 2756 "front/syntax.c" /* yacc.c:1646  */
+#line 2759 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 127:
 #line 339 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_FALSE, &(yyloc), (yyvsp[0].pnd));}
-#line 2762 "front/syntax.c" /* yacc.c:1646  */
+#line 2765 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 128:
 #line 340 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_STRING, &(yyloc), (yyvsp[0].pnd));}
-#line 2768 "front/syntax.c" /* yacc.c:1646  */
+#line 2771 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 129:
 #line 341 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_LITERAL, &(yyloc), (yyvsp[0].pnd));}
-#line 2774 "front/syntax.c" /* yacc.c:1646  */
+#line 2777 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 130:
 #line 342 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_LP_Exp_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2780 "front/syntax.c" /* yacc.c:1646  */
+#line 2783 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 131:
 #line 343 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LB_Exp_RB, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2786 "front/syntax.c" /* yacc.c:1646  */
+#line 2789 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 132:
 #line 344 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LP_RP, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2792 "front/syntax.c" /* yacc.c:1646  */
+#line 2795 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 133:
 #line 345 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LP_ExpList_RP, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2798 "front/syntax.c" /* yacc.c:1646  */
+#line 2801 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 134:
 #line 346 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_DOT_ID, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2804 "front/syntax.c" /* yacc.c:1646  */
+#line 2807 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 135:
 #line 347 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_PTR_ID, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2810 "front/syntax.c" /* yacc.c:1646  */
+#line 2813 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 136:
 #line 348 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_INC, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2816 "front/syntax.c" /* yacc.c:1646  */
+#line 2819 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 137:
 #line 349 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_DEC, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2822 "front/syntax.c" /* yacc.c:1646  */
+#line 2825 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 138:
 #line 350 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_INC_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2828 "front/syntax.c" /* yacc.c:1646  */
+#line 2831 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 139:
 #line 351 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_DEC_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2834 "front/syntax.c" /* yacc.c:1646  */
+#line 2837 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 140:
 #line 352 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_AND_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2840 "front/syntax.c" /* yacc.c:1646  */
+#line 2843 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 141:
 #line 353 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_MULT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2846 "front/syntax.c" /* yacc.c:1646  */
+#line 2849 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 142:
 #line 354 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_ADD_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2852 "front/syntax.c" /* yacc.c:1646  */
+#line 2855 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 143:
 #line 355 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_SUB_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2858 "front/syntax.c" /* yacc.c:1646  */
+#line 2861 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 144:
 #line 356 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_NOT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2864 "front/syntax.c" /* yacc.c:1646  */
+#line 2867 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 145:
 #line 357 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_LNOT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2870 "front/syntax.c" /* yacc.c:1646  */
+#line 2873 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 146:
 #line 358 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_SIZEOF_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2876 "front/syntax.c" /* yacc.c:1646  */
+#line 2879 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 147:
 #line 359 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_SIZEOF_LP_TypeName_RP, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2882 "front/syntax.c" /* yacc.c:1646  */
+#line 2885 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 148:
 #line 360 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_LP_TypeName_RP_Exp, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2888 "front/syntax.c" /* yacc.c:1646  */
+#line 2891 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 149:
 #line 361 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_MULT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2894 "front/syntax.c" /* yacc.c:1646  */
+#line 2897 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 150:
 #line 362 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_DIV_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2900 "front/syntax.c" /* yacc.c:1646  */
+#line 2903 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 151:
 #line 363 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_MOD_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2906 "front/syntax.c" /* yacc.c:1646  */
+#line 2909 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 152:
 #line 364 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_ADD_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2912 "front/syntax.c" /* yacc.c:1646  */
+#line 2915 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 153:
 #line 365 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_SUB_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2918 "front/syntax.c" /* yacc.c:1646  */
+#line 2921 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 154:
 #line 366 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LSHIFT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2924 "front/syntax.c" /* yacc.c:1646  */
+#line 2927 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 155:
 #line 367 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_RSHIFT_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2930 "front/syntax.c" /* yacc.c:1646  */
+#line 2933 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 156:
 #line 368 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_RELOP_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2936 "front/syntax.c" /* yacc.c:1646  */
+#line 2939 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 157:
 #line 369 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_EQ_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2942 "front/syntax.c" /* yacc.c:1646  */
+#line 2945 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 158:
 #line 370 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_NE_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2948 "front/syntax.c" /* yacc.c:1646  */
+#line 2951 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 159:
 #line 371 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_AND_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2954 "front/syntax.c" /* yacc.c:1646  */
+#line 2957 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 160:
 #line 372 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_XOR_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2960 "front/syntax.c" /* yacc.c:1646  */
+#line 2963 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 161:
 #line 373 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_OR_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2966 "front/syntax.c" /* yacc.c:1646  */
+#line 2969 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 162:
 #line 374 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LAND_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2972 "front/syntax.c" /* yacc.c:1646  */
+#line 2975 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 163:
 #line 375 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_LOR_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2978 "front/syntax.c" /* yacc.c:1646  */
+#line 2981 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 164:
 #line 376 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_QOP_Exp_COLON_Exp, &(yyloc), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2984 "front/syntax.c" /* yacc.c:1646  */
+#line 2987 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 165:
 #line 377 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_ASSIGNOP_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2990 "front/syntax.c" /* yacc.c:1646  */
+#line 2993 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 166:
 #line 378 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_EQUOP_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 2996 "front/syntax.c" /* yacc.c:1646  */
+#line 2999 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 167:
 #line 379 "front/syntax.y" /* yacc.c:1646  */
     {(yyval.pnd)=build_subast(AST_Exp_is_Exp_COMMA_Exp, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
-#line 3002 "front/syntax.c" /* yacc.c:1646  */
+#line 3005 "front/syntax.c" /* yacc.c:1646  */
     break;
 
 
-#line 3006 "front/syntax.c" /* yacc.c:1646  */
+#line 3009 "front/syntax.c" /* yacc.c:1646  */
       default: break;
     }
   /* User semantic actions sometimes alter yychar, and that requires

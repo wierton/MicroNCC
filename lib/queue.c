@@ -38,6 +38,17 @@ void *queue_pop(queue_t *q) {
 	}
 }
 
+/*   |-----------------|         |---------------|
+ * p.head            p.tail   q.head          q.tail
+ */
+queue_t *queue_cat(queue_t *p, queue_t *q) {
+	assert(p->unit_size == q->unit_size);
+	p->tail->next = q->head;
+	p->tail = q->tail;
+	p->size = p->size + q->size;
+	return p;
+}
+
 size_t queue_size(queue_t *q) {
 	return q->size;
 }

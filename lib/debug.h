@@ -43,11 +43,11 @@ int yylog(FILE *fp, const char *tag, const char *format, ...);
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_NORMAL "m[INFO] \033[0m" fmt, ## __VA_ARGS__)
 
 #define logl() \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "line: %-3d, func:%s\n", __LINE__, __func__)
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "line: %d, func:%s\n", __LINE__, __func__)
 
 #ifdef __DEBUG__
 #define logd(fmt, ...) \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "%s:%-3d: " fmt, __func__, __LINE__, ## __VA_ARGS__)
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "%s:%d: " fmt, __func__, __LINE__, ## __VA_ARGS__)
 #else
 #define logd(...) do{}while(0)
 #endif

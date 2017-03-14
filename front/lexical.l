@@ -409,6 +409,9 @@ char* register_id(const char *text) {
 	return buf;
 }
 
+YY_BUFFER_STATE yy_current_buffer() {
+	return YY_CURRENT_BUFFER;
+}
 
 int init_lexical() {
 #ifdef __DEBUG__
