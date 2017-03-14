@@ -2783,7 +2783,8 @@ static int qulfr(int token) {
 
 static int equop(int token) {
 	node_t *pnd = new_node();
-	pnd->token = token;
+	pnd->token = EQUOP;
+	pnd->production = token;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
@@ -2792,20 +2793,21 @@ static int equop(int token) {
 
 static int relop(int token) {
 	node_t *pnd = new_node();
-	pnd->token = token;
+	pnd->token = RELOP;
+	pnd->production = token;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 	return RELOP;
 }
 
-static int symbol(int syntaxval) {
+static int symbol(int lexval) {
 	node_t *pnd = new_node();
-	pnd->token = syntaxval;
+	pnd->token = lexval;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
-	return syntaxval;
+	return lexval;
 }
 
 static int type(int token, int typeinfo) {
@@ -2856,19 +2858,19 @@ static int num(int numtype) {
 	return NUM;
 }
 
-static int reg(int syntaxval) {
+static int reg(int lexval) {
 	node_t *pnd = new_node();
-	pnd->token = syntaxval;
+	pnd->token = lexval;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 
-	switch(syntaxval)
+	switch(lexval)
 	{
 	case LITERAL:
 		pnd->lrv = SpecRvalue;
 		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
-		pnd->cv.str = sformat("%s", yytext);
+		pnd->cv.str = copy_string_l(yytext, yyleng);
 		pnd->cv._8 = register_literal(yytext);
 		break;
 	case STRING:
@@ -2880,7 +2882,7 @@ static int reg(int syntaxval) {
 		pnd->cv.id = register_id(yytext);
 		break;
 	}
-	return syntaxval;
+	return lexval;
 }
 
 int next_number(char **str, int base) {

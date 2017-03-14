@@ -73,10 +73,6 @@ bool check_duparg_in_macro(macro_arg_t *arg, size_t len) {
 
 int find_arg_in_macro(macro_arg_t *argv, size_t len, char *id) {
 	for(int i = 0; i < len; i++) {
-		logw("%p\n", argv);
-		logw("%p\n", argv[i].id);
-		logw("%s\n", argv[i].id);
-		logw("---\n");
 		if(argv[i].id && strcmp(argv[i].id, id) == 0) {
 			return i;
 		}
@@ -314,10 +310,8 @@ int match_macro_arg(macro_t *ma) {
 	}else if(lexval == RP){
 	}else{
 		// report syntax error
-		logd("%s\n", token_format(yylval.pnd));
 		assert(0);
 	}
-	logd("%s\n", token_format(yylval.pnd));
 	return lexval;
 }
 
@@ -327,7 +321,6 @@ int match_macro_args(macro_t *ma) {
 
 	do {
 		lexval = match_macro_arg(ma);
-
 	} while(lexval && lexval != RP);
 
 	return lexval;
@@ -389,23 +382,18 @@ int match_macro_store_token(macro_t *ma, int token) {
 int match_macro_store_all_token(macro_t  *ma) {
 	int lexval = swallow_space();
 	while(lexval && lexval != NEWLINE) {
-		logd("%s,%d\n", token_format(yylval.pnd), ma->mtlen);
 		int token = match_macro_store_token(ma, lexval);
-		logd("%s,%d\n", token_format(yylval.pnd), ma->mtlen);
 		if(token == CONCAT) {
 			int st_mtlen = ma->mtlen;
-			logd("%d\n", st_mtlen);
 			macro_token_t *pmt = &(ma->mt[ma->mtlen]);
 			memcpy(pmt, &pmt[-1], sizeof(macro_token_t));
 			pmt[-1].mtt = MacroTokenConcat;
 			pmt[-1].raw_s = "##";
 			pmt[-1].pnd = yylval.pnd;
 			ma->mtlen ++;
-			logd("%d\n", ma->mtlen);
 
 			do {
 				lexval = swallow_space();
-				logw("%d,%s\n", ma->mtlen, token_format(yylval.pnd));
 
 				if(!lexval) {
 					// report syntax error
@@ -491,7 +479,6 @@ int macro_format_token(macro_token_t *pmt, char *buf) {
 	}else if(pmt->mtt == MacroTokenConcat){
 		for(int i = 1; i <= pmt->len; i++) {
 			macro_format_token(&pmt[i], buf + strlen(buf));
-			logd("%s\n", buf);
 			if(i < pmt->len)
 				sprintf(buf + strlen(buf), "## ");
 		}
@@ -515,6 +502,7 @@ int macro_format_arg(macro_arg_t *pma, char *buf) {
 	}else{
 		logw("check it! ma.token=%d\n", pma->token);
 	}
+	return 0;
 }
 
 char *macro_format(macro_t *macro) {
@@ -535,7 +523,6 @@ char *macro_format(macro_t *macro) {
 	for(int i = 0; i < macro->mtlen; i += exlen) {
 		// FIXME: MacroTokenConcat
 		exlen = macro_format_token(&(macro->mt[i]), buf + strlen(buf));
-		logd("len:%d, i: %d --> %d\n", macro->mtlen, i, i + exlen);
 	}
 	buf = require_memory(strlen(buf) + 1);
 	return buf;
@@ -726,21 +713,128 @@ int macro_match_paralist(macro_t *ma, vec_t *paralist, vec_t *paraindex) {
 	return lexval;
 }
 
-// FIXME:
-//   TJ TJ t
-//   IT IT t
-//   TT vv TT vv TT dd cc
-//   TT vv IJ
+void macro_expansion_push_token_common(macro_token_t *pmt) {
+	buffered_token_t buft;
+	buft.token = pmt->pnd->token;
+	buft.pnd = pmt->pnd;
+	buft.raw_s = pmt->raw_s;
+	queue_push(token_queue_ptr, &buft);
+}
+
+void macro_expansion_push_token_arg(macro_token_t *pmt, macro_para_t *pmp, size_t len) {
+	if(len == 0) return;
+
+	for(int i = 0; i < len; i++) {
+		queue_push(token_queue_ptr, &pmp[i]);
+	}
+}
+
+char *macro_expansion_stringify(macro_token_t *pmt, macro_para_t *pmp, size_t len) {
+	size_t s_len = 0;
+	char *new_s = get_memory_pointer();
+	for(int i = 0; i < len; i++) {
+		s_len += sprintf(new_s + s_len, pmp[i].raw_s);
+	}
+	new_s = require_memory(s_len + 1);
+	return new_s;
+}
+
+// #define macro(a) #a
+//   # can only followed by parameter
+void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp, size_t len) {
+	if(len == 0) return;
+
+	char *new_s = macro_expansion_stringify(pmt, pmp, len);
+
+	node_t *pnd = new_node();
+	pnd->token = STRING;
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	pnd->lrv = SpecLvalue;
+	pnd->dt = convert_btype_to_pointer(SpecTypeString);
+	pnd->cv.str = new_s;
+
+	buffered_token_t buft;
+	buft.token = STRING;
+	buft.pnd = pnd;
+	buft.raw_s = sformat("\"%s\"", new_s);
+
+	queue_push(token_queue_ptr, &buft);
+}
+
+// join token: []
+void macro_expansion_push_token_concat(macro_token_t *pmt, vec_t *paralist, vec_t *paraindex) {
+
+	size_t s_len = 0;
+	char *new_s = get_memory_pointer();
+
+	for(int i = 1; i < pmt->len; i++) {
+		// join pmt[i] and pmt[i + 1]
+		if(pmt[i].mtt == MacroTokenCommon) {
+			s_len += sprintf(new_s + s_len, pmt[i].raw_s);
+		}else if(pmt[i].mtt == MacroTokenArg) {
+			int p = pmt[i].p; // point to paralist[p]
+			int *pi = vector_ptr(paraindex);
+			macro_para_t *pmp = vector_ptr(paralist);
+			// pmp[pi[p]...pi[p + 1]]
+			for(int j = pi[p]; j < pi[p + 1]; j++) {
+				s_len += sprintf(new_s, pmp[j].raw_s);
+			}
+		}else if(pmt[i].mtt == MacroTokenStringify) {
+			int p = pmt[i].p; // point to paralist[p]
+			int *pi = vector_ptr(paraindex);
+			size_t len = pi[p + 1] - pi[p];
+			macro_para_t *pmp = vector_ptr(paralist);
+			char *stringify_s = macro_expansion_stringify(&pmt[i], &pmp[pi[p]], len);
+			s_len += sprintf(new_s, stringify_s);
+			// s_len += sprintf(new_s, pmp);
+		}else{
+			logw("what ? mtt=%d\n", pmt[i].mtt);
+		}
+	}
+
+	new_s = require_memory(s_len + 1);
+
+	tokenize_string_to_queue(new_s);
+}
 
 void macro_expansion_push_token(macro_t *ma, vec_t *paralist, vec_t *paraindex) {
-	/*
-	int *pi = vector_ptr(paraindex);
-	macro_para_t *mp = vector_ptr(paralist); // parameter list
 	// traverse token in ma->mt and buffer it
 	//   expand macro
+	int *pi = vector_ptr(paraindex);
+	macro_para_t *pmp = vector_ptr(paralist);
 	for(int i = 0; i < ma->mtlen; i++) {
+		// process token: ma->mt[i]
+		uint32_t mtt = ma->mt[i].mtt;
+
+		macro_token_t *pmt = &(ma->mt[i]);
+
+		if(mtt == MacroTokenCommon) {
+			macro_expansion_push_token_common(pmt);
+		}else if(mtt == MacroTokenArg) {
+			// token[i] point to para[p]
+			// para[p] ==> paralist[op...st]
+			int p = ma->mt[i].p; // point to paralist[p]
+			size_t len = pi[p + 1] - pi[p];
+			// para_p ==> pi[p] .. pi[p + 1]
+			macro_expansion_push_token_arg(pmt, &pmp[pi[p]], len);
+		}else if(mtt == MacroTokenStringify) {
+			// token[i] point to para[p]
+			// para[p] ==> paralist[op...st]
+			int p = ma->mt[i].p; // point to paralist[p]
+			size_t len = pi[p + 1] - pi[p];
+			// para_p ==> pi[p] .. pi[p + 1]
+			macro_expansion_push_token_stringify(pmt, &pmp[pi[p]], len);
+		}else if(mtt == MacroTokenConcat) {
+			// TODO:
+			// len = ma->mt[i].len
+			// join token ma->mt[i + 1]...ma->mt[i + len + 1]
+			macro_expansion_push_token_concat(pmt, paralist, paraindex);
+			i = i + pmt->len;
+		}else{
+			logw("check it: mtt=%d\n", mtt);
+		}
 	}
-	*/
 }
 
 // call this function when encounter macro ID
@@ -839,6 +933,14 @@ int init_macro() {
 		 "#define macro(a, b, c) #0:a "},
 		{"#define macro(a,b,c) # a b ## c",
 		 "#define macro(a, b, c) #0:a @1:b ## @2:c "},
+		{"#define macro(a,b) c##d",
+		 "#define macro(a, b) c ## d "},
+		{"#define macro(a,b) c##d##e",
+		 "#define macro(a, b) c ## d ## e "},
+		{"#define macro(a,b) c##d####e",
+		 "#define macro(a, b) c ## d ## e "},
+		{"#define macro(a,b) c##d## #a",
+		 "#define macro(a, b) c ## d ## #0:a "},
 		{"#define macro(a,b) a##b",
 		 "#define macro(a, b) @0:a ## @1:b "},
 		{"#define macro(a,b,c)  d## vv dd ",
@@ -878,13 +980,11 @@ int init_macro() {
 	};
 
 	for(int i = 0; i < sizeof(test_macro_string)/sizeof(test_macro_string[0]); i++) {
-		logw("#%d, %s\n", i, test_macro_string[i].ans);
 		tokenize_from_string(test_macro_string[i].sample);
 		macro_t *pma = hash_get(&macro_buffer, (void*)"macro", 5);
 		UNIT_TEST_STR_EQUAL(macro_format(pma), test_macro_string[i].ans);
 		hash_destroy_element(&macro_buffer);
 	}
-
 
 	UNIT_TEST_END;
 #endif
