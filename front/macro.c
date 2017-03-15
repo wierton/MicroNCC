@@ -398,6 +398,22 @@ void match_macro_store_token(macro_t *ma, int token) {
 		}
 	}else if(token == CONCAT) {
 		// TODO: cover this branch
+	}else if(token == VA_ARGS) {
+		// check the last arg of this macro to see if
+		//    __VA_ARGS__ can be used
+		if(ma->argv[ma->argc - 1].token == ELLIPSIS) {
+			pmt[0].mtt = MacroTokenArg;
+			pmt[0].p = ma->argc - 1;
+			pmt[0].raw_s = copy_string_l(yytext, yyleng);
+			pmt[0].pnd = yylval.pnd;
+			ma->mtlen ++;
+		}else{
+			logw("invalid __VA_ARGS__\n");
+			pmt[0].mtt = MacroTokenCommon;
+			pmt[0].raw_s = copy_string_l(yytext, yyleng);
+			pmt[0].pnd = yylval.pnd;
+			ma->mtlen ++;
+		}
 	}else{
 		// other token
 		pmt[0].mtt = MacroTokenCommon;
@@ -1040,7 +1056,7 @@ int yylex() {
 		lexval = yy_judge(lexval);
 	} while(yy_need_rejudge(lexval));
 
-	logd("return token:'%s'\n", token_format(yylval.pnd));
+	logd("return token:'%s', (%s)\n", token_format(yylval.pnd), lexval_format(lexval));
 	return lexval;
 }
 
@@ -1133,7 +1149,7 @@ int init_macro() {
 		{"#define macro(a,b,c)  vv #### b## vv dd ",
 		 "#define macro(a, b, c) vv ## @1:b ## vv dd "},
 		{"#define macro(a,b,...)  vv #### b## __VA_ARGS__ vv dd ",
-		 "#define macro(a, b, ...) vv ## @1:b ## __VA_ARGS__ vv dd "},
+		 "#define macro(a, b, ...) vv ## @1:b ## @2:__VA_ARGS__ vv dd "},
 		{"#define macro(a,b...)  vv #### b## __VA_ARGS__ vv dd ",
 		 "#define macro(a, b...) vv ## @1:b ## __VA_ARGS__ vv dd "},
 		{"#define macro(a)  vv ## vv ## dd ## cc ",
@@ -1207,6 +1223,9 @@ int init_macro() {
 			"#define macro(a...) macro##a(4(,),3)\n"
 			"macro( _nested(, _nested) , macro_nested);",
 			{ASSIGNOP, ID, NUM, LP, COMMA, RP, ASSIGNOP, NUM, SEMI}},
+		{"#define macro(a, ...) int a = __VA_ARGS__\n"
+			"macro(1, 2, 3, 4);",
+			{TYPE, NUM, ASSIGNOP, NUM, NUM, NUM, SEMI}},
 	};
 
 	for(int i = 0; i < sizeof(test_macro_expansion_string)/sizeof(test_macro_expansion_string[0]); i++) {

@@ -54,6 +54,7 @@ enum {
 	MacroTokenArg,
 	MacroTokenStringify,
 	MacroTokenConcat,//## token token
+	MacroTokenVaArgs,// __VA_ARGS__
 };
 
 // conventions:
