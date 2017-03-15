@@ -1,4 +1,4 @@
-#include "queue.h"
+#include <time.h>
 
 static mem_pool_t queue_element_pool;
 
@@ -55,5 +55,39 @@ size_t queue_size(queue_t *q) {
 
 int init_queue() {
 	mempool_init(&queue_element_pool, sizeof(queue_element_t));
+#ifdef __DEBUG__
+	srand(time(NULL));
+	UNIT_TEST_START;
+	queue_t q;
+	const int test_size = 65536;
+	int ans[test_size], num;
+	int op = 0, ed = 0;
+	queue_init(&q, sizeof(int));
+	queue_pop(&q);
+	for(int i = 0; i < test_size; i++) {
+		num = rand();
+		if(rand()%16==0 && ed > op) {
+			op ++;
+			int *p = queue_pop(&q);
+			free(p);
+		}else{
+			ans[ed++] = num;
+			queue_push(&q, &num);
+		}
+	}
+
+	/*test push operation*/
+	for(int i = op; i < ed; i++) {
+		int *p = queue_pop(&q);
+		UNIT_TEST_ASSERT(p[0] == ans[i], \
+			"\nfail at case #%d, should be '%d' but got '%d'", i, ans[i], p[i]);
+		free(p);
+	}
+
+	UNIT_TEST_ASSERT(0 == queue_size(&q), \
+			"\ntest failed: inconsistent queue size: %d <> %lu ...",
+			0, queue_size(&q));
+	UNIT_TEST_END;
+#endif
 	return 0;
 }

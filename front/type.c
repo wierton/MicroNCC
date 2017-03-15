@@ -274,11 +274,11 @@ char *uos_format(type_t *type) {
 			pop_bpool_state();
 			if(type->uos.argv[i].dt != old_type) {
 				char *pre_s = ((i == 0) ? "" : ";\n");
-				sprintf(buf + strlen(buf), "%s%s %s:%d:%d",
+				sprintf(buf + strlen(buf), "%s%s %s:%d:%lu",
 					pre_s, uos_type, type->uos.argv[i].id,
 					type->uos.argv[i].off, type->uos.argv[i].w);
 			}else{
-				sprintf(buf + strlen(buf), ", %s:%d:%d",
+				sprintf(buf + strlen(buf), ", %s:%d:%lu",
 					type->uos.argv[i].id,
 					type->uos.argv[i].off, type->uos.argv[i].w);
 			}

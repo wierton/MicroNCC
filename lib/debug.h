@@ -29,6 +29,11 @@ int __attribute__((noinline)) set_break();
 
 int yylog(FILE *fp, const char *tag, const char *format, ...);
 
+void write_log(char *s);
+
+#define REPORT_BRANCH \
+	write_log(sformat("branch: %d\n", __LINE__));
+
 #define loge(fmt, ...) do {\
 	eprintf("\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_RED "m" fmt "\033[0m", ## __VA_ARGS__); \
 	exit(-1); \
@@ -79,37 +84,37 @@ int yylog(FILE *fp, const char *tag, const char *format, ...);
 	if(cond) {\
 		logR("FAIL\n"); \
 		logw(#cond " should not be true, test failed!"); \
-		goto __##info##_test_fail__;\
+		exit(0); \
 	}
 
 #define __TEST_EQUAL__(info, a, b) \
 	if((a) != (b)) {\
 		logR("FAIL\n"); \
-		logw(#a " <> " #b ", test failed!"); \
-		goto __##info##_test_fail__;\
+		logw(#a " <> " #b ", test failed!\n"); \
+		exit(0); \
 	}
 
 #define __TEST_STR_EQUAL__(info, a, b) \
 	if(strcmp((a), (b)) != 0) {\
 		logR("FAIL\n"); \
-		logw( "%s <> %s, test failed!", a, b); \
-		goto __##info##_test_fail__;\
+		logw( "%s <> %s, test failed!\n", a, b); \
+		exit(0); \
 	}
 
-#define __TEST_FAIL__(info) \
-	goto __##info##_test_fail__;\
+#define __TEST_FAIL__(info) do {\
+	logR("FAIL\n"); \
+	exit(0); \
+}while(0);
 
 #define __TEST_ASSERT__(info, cond, ...) \
 	if(!(cond)) { \
 		logR("FAIL\n"); \
 		logw(__VA_ARGS__); \
-		goto __##info##_test_fail__;\
+		exit(0); \
 	}
 
 #define __TEST_END__(info) \
-	logG("PASS"); \
-__##info##_test_fail__: \
-	logG("\n");
+	logG("PASS\n");
 
 
 #define STATE_TEST_START \

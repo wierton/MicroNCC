@@ -1,13 +1,15 @@
 CC := gcc
 LD := ld
-CFLAGS := -c -std=c11 -O0 -Wall -ggdb -MMD -fno-builtin -fno-stack-protector -include common.h # -m32
+UNIT_TEST_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
+CFLAGS := -c -std=c11 -O0 -Wall -ggdb -MMD -include common.h # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := output
-COMPILER := $(OBJ_DIR)/MicroNCC
+# COMPILER := $(OBJ_DIR)/MicroNCC
+COMPILER := parser
 # add your module name here
 ALL_PARTS := front lib entry
 
-.PHONY: count run clean gdb $(ALL_PARTS)
+.PHONY: unit-test count run clean gdb $(ALL_PARTS)
 
 all: $(COMPILER)
 
@@ -31,7 +33,12 @@ run: $(COMPILER)
 	@./$(COMPILER) $(TESTCASE)
 
 clean:
-	rm -rf $(OBJ_DIR)
+	rm -rf $(OBJ_DIR) *.gcno *.gcda *.gcov
+
+unit-test:clean
+	@mkdir -p $(OBJ_DIR)
+	@gcc $(foreach part,$(ALL_PARTS), $(shell find "$(part)" -name "*.c")) -include common.h -std=c11 -fno-builtin -fno-stack-protector -ggdb $(UNIT_TEST_FLAGS) -o $(COMPILER)
+	@./$(COMPILER);
 
 count:
 	@printf "total lines: "

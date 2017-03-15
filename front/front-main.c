@@ -33,7 +33,9 @@ void init_front_global_variables() {
 
 int init_front() {
 	/* init some global variables */
+#ifndef UNIT_TEST
 	init_front_global_variables();
+#endif
 
 	/*init syntax tree module*/
 	init_ast();
@@ -49,7 +51,7 @@ int init_front() {
 
 	/*init semantic module*/
 	init_seman();
-
+#ifndef UNIT_TEST
 	/*restart parser*/
 	yyrestart(fp);
 
@@ -62,6 +64,6 @@ int init_front() {
 
 	/*close file descriptor*/
 	fclose(fp);
-
+#endif
 	return 0;
 }

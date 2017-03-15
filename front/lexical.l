@@ -311,7 +311,7 @@ static int reg(int lexval) {
 		pnd->cv.str = register_string(yytext);
 		break;
 	case ID:
-		pnd->cv.id = register_id(yytext);
+		pnd->cv.id = copy_string_l(yytext, yyleng);
 		break;
 	}
 	return lexval;
@@ -404,12 +404,6 @@ char* register_string(const char *str) {
 	return buf;
 }
 
-char* register_id(const char *text) {
-	int len = strlen(text) + 1;
-	char *buf = malloc(len);
-	strcpy(buf, text);
-	return buf;
-}
 
 YY_BUFFER_STATE yy_current_buffer() {
 	return YY_CURRENT_BUFFER;

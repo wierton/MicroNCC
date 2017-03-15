@@ -245,4 +245,7 @@ void syntax_analysis(node_t *root);
 /*scan string and parse it*/
 void scan_from_string(const char *string);
 
+/* format lexval */
+char *lexval_format(int lexval);
+
 #endif

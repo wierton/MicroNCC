@@ -1,10 +1,12 @@
-LEX=flex
-YACC=bison
+LEX=flex # flex 2.6.0
+YACC=bison # bison (GNU Bison) 3.0.4
 LFILE=front/lexical.l
 YFILE=front/syntax.y
 LCFILE=$(LFILE:.l=.c)
 YCFILE=$(YFILE:.y=.c)
 YHFILE=$(YFILE:.y=.h)
+EX_CFILES=$(LCFILE) $(YCFILE)
+EX_DEPENDENCIES=$(LCFILE) $(YHFILE) $(YCFILE) front/ast.h
 
 $(LCFILE):$(LFILE)
 	@$(LEX) -o $(LCFILE) $(LFILE)
@@ -15,7 +17,7 @@ $(YHFILE) $(YCFILE):$(YFILE)
 front/ast.h:front/syntax.y front/ast.c
 	@cd front; python genast.py > ast.h; cd ..
 
-$(eval $(call make_common_rules,front,))
+$(eval $(call make_common_rules,front,,$(EX_DEPENDENCIES),$(EX_CFILES)))
 
 .PHONY: run-ast run-src run-rdu
 

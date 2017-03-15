@@ -166,6 +166,12 @@ node_t* find_child_node_w(node_t *root, int token) {
 	return ret;
 }
 
+char *lexval_format(int lexval) {
+	if(lexval <= 0)
+		return "<EOF>";
+	return str_lexval[lexval];
+}
+
 char *token_format(node_t *node) {
 	if(!node){
 		logw("fail\n");

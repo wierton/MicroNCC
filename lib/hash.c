@@ -55,6 +55,7 @@ void hash_delete(hash_table_t *ht, const uint8_t *keybuf, size_t size) {
 	hash_element_t *phe = NULL;
 	while(he) {
 		if(he->size == size && memcmp(he->keybuf, keybuf, size) == 0) {
+			// logd("hash delete: %s\n", (char *)keybuf);
 			if(phe) phe->next = he->next;
 			else ht->pool[key] = he->next;
 			break;
@@ -108,7 +109,7 @@ int init_hash() {
 		hash_push(&ht, (void *)testcase[i], strlen(testcase[i]), testcase[i + 1]);
 	}
 
-	UNIT_TEST_ASSERT(vector_size(&(ht.full)) == TEST_HASH_SIZE, "inconsistent size %d <> %d.", vector_size(&(ht.full)), TEST_HASH_SIZE);
+	UNIT_TEST_ASSERT(vector_size(&(ht.full)) == TEST_HASH_SIZE, "inconsistent size %lu <> %d.", vector_size(&(ht.full)), TEST_HASH_SIZE);
 
 	for(int i = 0; i < testcase_size; i++) {
 		void * val = hash_get(&ht, (void*)testcase[i], strlen(testcase[i]));
@@ -138,7 +139,7 @@ int init_hash() {
 		UNIT_TEST_ASSERT(ht.pool[i] == NULL, "fail at hash_destroy element.");
 	}
 
-	UNIT_TEST_ASSERT(vector_size(&(ht.full)) == 0, "inconsistent size %d <> 0.", vector_size(&(ht.full)));
+	UNIT_TEST_ASSERT(vector_size(&(ht.full)) == 0, "inconsistent size %lu <> 0.", vector_size(&(ht.full)));
 
 	hash_free(&ht);
 

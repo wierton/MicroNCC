@@ -501,6 +501,7 @@ static char* str_lexval[] = {
 	[NEWLINE] = "NEWLINE",
 	[MACRO_DEFINE] = "MACRO_DEFINE",
 	[MACRO_UNDEF] = "MACRO_UNDEF",
+	[MACRO] = "MACRO",
 	[MACRO_IF] = "MACRO_IF",
 	[MACRO_ELIF] = "MACRO_ELIF",
 	[MACRO_ELSE] = "MACRO_ELSE",

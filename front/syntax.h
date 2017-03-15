@@ -154,20 +154,21 @@ extern int yydebug;
     NEWLINE = 364,
     MACRO_DEFINE = 365,
     MACRO_UNDEF = 366,
-    MACRO_IF = 367,
-    MACRO_ELIF = 368,
-    MACRO_ELSE = 369,
-    MACRO_ENDIF = 370,
-    MACRO_LINE = 371,
-    MACRO_WARNING = 372,
-    MACRO_ERROR = 373,
-    IDELLIPSIS = 374,
-    STRINGIFY = 375,
-    CONCAT = 376,
-    SPACE = 377,
-    VA_ARGS = 378,
-    DEFINED = 379,
-    NONTERMINAL_SYMBOL_END = 380
+    MACRO = 367,
+    MACRO_IF = 368,
+    MACRO_ELIF = 369,
+    MACRO_ELSE = 370,
+    MACRO_ENDIF = 371,
+    MACRO_LINE = 372,
+    MACRO_WARNING = 373,
+    MACRO_ERROR = 374,
+    IDELLIPSIS = 375,
+    STRINGIFY = 376,
+    CONCAT = 377,
+    SPACE = 378,
+    VA_ARGS = 379,
+    DEFINED = 380,
+    NONTERMINAL_SYMBOL_END = 381
   };
 #endif
 
@@ -180,7 +181,7 @@ union YYSTYPE
 
 	node_t *pnd;
 
-#line 184 "front/syntax.h" /* yacc.c:1909  */
+#line 185 "front/syntax.h" /* yacc.c:1909  */
 };
 
 typedef union YYSTYPE YYSTYPE;

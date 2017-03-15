@@ -19,4 +19,8 @@ test/case*
 tags
 *.tab.c
 submit.sh
+parser
+*.gcda
+*.gcno
+*.gcov
 !.gitignore
