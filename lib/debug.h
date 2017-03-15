@@ -64,6 +64,11 @@ void write_log(char *s);
 #define logd2(...) do{}while(0)
 #endif
 
+#define logdw(fmt, ...) do { \
+	set_break(); \
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[DEBUG] \033[0m" "%s:%d:\n\t" "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__); \
+} while(0)
+
 #define logG(...) do { \
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_GREEN "m"); \
 	eprintf(__VA_ARGS__); \
