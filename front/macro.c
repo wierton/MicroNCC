@@ -703,8 +703,19 @@ int macro_expansion_match_paralist(macro_t *ma, vec_t *paralist, vec_t *parainde
 		if(lexval == RP) {
 			// TODO:
 			if(para_n != ma->argc) {
-				report_error("too few parameters given for macro '%s'", ma->id);
-				exit(0);
+				if(para_n + 1 == ma->argc 
+				&& (ma->argv[para_n].token == ELLIPSIS
+				   || ma->argv[para_n].token == IDELLIPSIS
+				   )
+				) {
+					// do nothing
+					size = vector_size(paralist);
+					vector_push(paraindex, &size);
+				}else{
+					logd2("para_n:%d, argc:%lu", para_n, ma->argc);
+					report_error("too few parameters given for macro '%s'", ma->id);
+					exit(0);
+				}
 			}
 			break;
 		}
@@ -771,12 +782,35 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 	queue_push(token_queue_ptr, &buft);
 }
 
+int macro_expansion_push_token_concat_try_exception(macro_token_t *pmt, vec_t *paralist, vec_t *paraindex) {
+	if(pmt->len == 2) {
+		// exception: , ## __VA_ARGS__
+		if(pmt[1].pnd->token == COMMA
+		&& pmt[2].pnd->token == VA_ARGS) {
+			int p = pmt[2].p; // point to paralist[p]
+			int *pi = vector_ptr(paraindex);
+			macro_para_t *pmp = vector_ptr(paralist);
+			for(int j = pi[p]; j < pi[p + 1]; j++) {
+				logd2("push into queue: '%s'\n", pmp[j].raw_s);
+				queue_push(token_queue_ptr, &pmp[j]);
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
 // join token: []
 void macro_expansion_push_token_concat(macro_token_t *pmt, vec_t *paralist, vec_t *paraindex) { // TODO: cover it
 
 	size_t s_len = 0;
-	char *new_s = get_memory_pointer();
 	logd2("pmt->len:%lu\n", pmt->len);
+
+	if(macro_expansion_push_token_concat_try_exception(pmt, paralist, paraindex)) {
+		return;
+	}
+
+	char *new_s = get_memory_pointer();
 
 	for(int i = 1; i <= pmt->len; i++) {
 		// join pmt[i] and pmt[i + 1]
@@ -1290,7 +1324,6 @@ int init_macro() {
 	};
 
 	for(int i = 0; i < sizeof(test_macro_expansion_string)/sizeof(test_macro_expansion_string[0]); i++) {
-		// logdw("#%d: %s\n", i, test_macro_scan_string[i].ans);
 		yycolumn = 1;
 		char *string = test_macro_expansion_string[i].sample;
 		yylineptr = string;
