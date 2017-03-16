@@ -9,7 +9,7 @@ COMPILER := parser
 # add your module name here
 ALL_PARTS := front lib entry
 
-.PHONY: unit-test count run clean gdb $(ALL_PARTS)
+.PHONY: unit-test count run run-preprocessor clean gdb $(ALL_PARTS)
 
 all: $(COMPILER)
 
@@ -31,6 +31,9 @@ gdb: $(COMPILER)
 
 run: $(COMPILER)
 	@./$(COMPILER) $(TESTCASE)
+
+run-preprocessor: $(COMPILER)
+	@./$(COMPILER) -E $(TESTCASE)
 
 clean:
 	rm -rf $(OBJ_DIR) *.gcno *.gcda *.gcov

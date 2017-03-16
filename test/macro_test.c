@@ -25,9 +25,6 @@
 
 void write_log(char *s);
 
-#define REPORT_BRANCH \
-	write_log(sformat("branch: %d\n", __LINE__));
-
 #define loge(fmt, ...) do {\
 	eprintf("\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_RED "m" fmt "\033[0m", ## __VA_ARGS__); \
 	exit(-1); \
@@ -146,7 +143,7 @@ void write_log(char *s);
 
 int main() {
 	UNIT_TEST_START;
-	UNIT_TEST_EQUAL(1 == 1);
+	UNIT_TEST_EQUAL(1, 1);
 	eprintf("hello");
 	logw("world");
 	logdw("hello world");

@@ -4,6 +4,7 @@
 enum {
 	CmdPrintSyntaxTree,
 	CmdPrintReduceStep,
+	CmdPreprocessOnly,
 /* declare your own opt here
  */
 	CmdHelp,

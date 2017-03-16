@@ -22,6 +22,12 @@ void queue_push(queue_t *q, void *p);
 /* pop element from the front */
 void *queue_pop(queue_t *q);
 
+/* return first element */
+void *queue_front(queue_t *q);
+
+/* return last element */
+void *queue_back(queue_t *q);
+
 /* return the size of queue */
 size_t queue_size(queue_t *q);
 

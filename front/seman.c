@@ -749,7 +749,7 @@ size_t register_member_to_uos_declnspec(type_t *dt, node_t *compdecln) {
 		}else{
 			off = argv[-1].off + argv[-1].w;
 		}
-		logd2("top.off:%d, top.w:%d, off:%d\n", argv[-1].off, argv[-1].w, off);
+		logd2("top.off:%d, top.w:%lu, off:%d\n", argv[-1].off, argv[-1].w, off);
 	}
 
 	//anonymous struct
@@ -780,7 +780,7 @@ size_t register_member_to_uos_compdeclr(type_t *dt, node_t *compdecln) {
 		}else{
 			base = off = argv[-1].off + argv[-1].w;
 		}
-		logd2("top.off=%d, top.w=%d, off=%d\n", argv[-1].off, argv[-1].w, off);
+		logd2("top.off=%d, top.w=%lu, off=%d\n", argv[-1].off, argv[-1].w, off);
 	}else{
 		logd2("top=0, off=%d\n", off);
 	}
@@ -904,7 +904,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 	stdt->w = ((off + 7) >> 3);
 	node_t *idnode = get_child_node(root, ID);
 	if(idnode) stdt->uos.id = idnode->cv.id;
-	logd2("uos.size=%d, cv.cnt=%d\n", stdt->uos.size, memid_n);
+	logd2("uos.size=%lu, cv.cnt=%d\n", stdt->uos.size, memid_n);
 	assert(stdt->uos.size == memid_n);
 }
 
@@ -1016,7 +1016,8 @@ void analyse_exp_is_id(node_t *root) {
 	char *vn = get_child_node_w(root, ID)->cv.id;
 	ident_info_t *ve = find_variable(vn);
 	if(!ve) {
-		assert(0);
+		report_error("undeclared identifier '%s'", vn);
+		exit(0);
 		root->dt = convert_btype_to_pointer(SpecTypeInt32);
 	}else{
 		root->dt = ve->type;

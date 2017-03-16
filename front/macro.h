@@ -42,6 +42,7 @@ enum {
 };
 
 enum {
+	MacroNil, //#define DEBUG
 	MacroNormal,//#define M 12
 	MacroArgs,//#define M(args...)
 	MacroBad,

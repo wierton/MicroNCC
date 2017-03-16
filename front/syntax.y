@@ -35,7 +35,8 @@ extern node_t *astroot;
 	FLOAT32T FLOAT64T SIZET OFFT UINTPTRT
 	TypeQulfr EQUOP RELOP UNARYOP
 	NEWLINE MACRO_DEFINE MACRO_UNDEF 
-	MACRO MACRO_IF MACRO_ELIF MACRO_ELSE MACRO_ENDIF
+	MACRO MACRO_IFDEF MACRO_IFNDEF
+	MACRO_IF MACRO_ELIF MACRO_ELSE MACRO_ENDIF
 	MACRO_LINE MACRO_WARNING MACRO_ERROR
 	IDELLIPSIS STRINGIFY CONCAT SPACE VA_ARGS DEFINED
 	NONTERMINAL_SYMBOL_END
@@ -94,6 +95,7 @@ extern node_t *astroot;
 	ExpStmt
 	CompSt
 	DeclnList
+	STRING_LIST
 	Stmt
 	Exp
 
@@ -332,14 +334,18 @@ Stmt
 	|FOR LP ExpStmt ExpStmt Exp RP Stmt {$$=build_subast(AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt, &@$, $1, $2, $3, $4, $5, $6, $7);}
 ;
 
+STRING_LIST
+	:STRING {$$=$1;}
+	|STRING STRING_LIST {$$=astnode_join_string($1, $2);}
+;
+
 Exp
 	:ID {$$=build_subast(AST_Exp_is_ID, &@$, $1);}
 	|NUM {$$=build_subast(AST_Exp_is_NUM, &@$, $1);}
 	|NIL {$$=build_subast(AST_Exp_is_NIL, &@$, $1);}
 	|TRUE {$$=build_subast(AST_Exp_is_TRUE, &@$, $1);}
 	|FALSE {$$=build_subast(AST_Exp_is_FALSE, &@$, $1);}
-	|STRING {$$=build_subast(AST_Exp_is_STRING, &@$, $1);}
-	|STRING STRING {$$=astnode_join_string(AST_Exp_is_STRING, &@$, $1, $2);}
+	|STRING_LIST {$$=build_subast(AST_Exp_is_STRING_LIST, &@$, $1);}
 	|LITERAL {$$=build_subast(AST_Exp_is_LITERAL, &@$, $1);}
 	|LP Exp RP {$$=build_subast(AST_Exp_is_LP_Exp_RP, &@$, $1, $2, $3);}
 	|Exp LB Exp RB {$$=build_subast(AST_Exp_is_Exp_LB_Exp_RB, &@$, $1, $2, $3, $4);}

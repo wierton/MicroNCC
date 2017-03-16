@@ -39,6 +39,7 @@ enum {
 	ExpStmt,
 	CompSt,
 	DeclnList,
+	STRING_LIST,
 	Stmt,
 	Exp
 };
@@ -166,13 +167,14 @@ enum {
 	AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI,
 	AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt,
 	AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt,
+	AST_STRING_LIST_is_STRING,
+	AST_STRING_LIST_is_STRING_STRING_LIST,
 	AST_Exp_is_ID,
 	AST_Exp_is_NUM,
 	AST_Exp_is_NIL,
 	AST_Exp_is_TRUE,
 	AST_Exp_is_FALSE,
-	AST_Exp_is_STRING,
-	AST_Exp_is_STRING_STRING,
+	AST_Exp_is_STRING_LIST,
 	AST_Exp_is_LITERAL,
 	AST_Exp_is_LP_Exp_RP,
 	AST_Exp_is_Exp_LB_Exp_RB,
@@ -346,13 +348,14 @@ static ReduceRules syntax_rules[] = {
 	[AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI] = {7, Stmt, "AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI", "Stmt"},
 	[AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt] = {6, Stmt, "AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt", "Stmt"},
 	[AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt] = {7, Stmt, "AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt", "Stmt"},
+	[AST_STRING_LIST_is_STRING] = {1, STRING_LIST, "AST_STRING_LIST_is_STRING", "STRING_LIST"},
+	[AST_STRING_LIST_is_STRING_STRING_LIST] = {2, STRING_LIST, "AST_STRING_LIST_is_STRING_STRING_LIST", "STRING_LIST"},
 	[AST_Exp_is_ID] = {1, Exp, "AST_Exp_is_ID", "Exp"},
 	[AST_Exp_is_NUM] = {1, Exp, "AST_Exp_is_NUM", "Exp"},
 	[AST_Exp_is_NIL] = {1, Exp, "AST_Exp_is_NIL", "Exp"},
 	[AST_Exp_is_TRUE] = {1, Exp, "AST_Exp_is_TRUE", "Exp"},
 	[AST_Exp_is_FALSE] = {1, Exp, "AST_Exp_is_FALSE", "Exp"},
-	[AST_Exp_is_STRING] = {1, Exp, "AST_Exp_is_STRING", "Exp"},
-	[AST_Exp_is_STRING_STRING] = {2, Exp, "AST_Exp_is_STRING_STRING", "Exp"},
+	[AST_Exp_is_STRING_LIST] = {1, Exp, "AST_Exp_is_STRING_LIST", "Exp"},
 	[AST_Exp_is_LITERAL] = {1, Exp, "AST_Exp_is_LITERAL", "Exp"},
 	[AST_Exp_is_LP_Exp_RP] = {3, Exp, "AST_Exp_is_LP_Exp_RP", "Exp"},
 	[AST_Exp_is_Exp_LB_Exp_RB] = {4, Exp, "AST_Exp_is_Exp_LB_Exp_RB", "Exp"},
@@ -504,6 +507,8 @@ static char* str_lexval[] = {
 	[MACRO_DEFINE] = "MACRO_DEFINE",
 	[MACRO_UNDEF] = "MACRO_UNDEF",
 	[MACRO] = "MACRO",
+	[MACRO_IFDEF] = "MACRO_IFDEF",
+	[MACRO_IFNDEF] = "MACRO_IFNDEF",
 	[MACRO_IF] = "MACRO_IF",
 	[MACRO_ELIF] = "MACRO_ELIF",
 	[MACRO_ELSE] = "MACRO_ELSE",
@@ -554,6 +559,7 @@ static char* str_lexval[] = {
 	[ExpStmt] = "ExpStmt",
 	[CompSt] = "CompSt",
 	[DeclnList] = "DeclnList",
+	[STRING_LIST] = "STRING_LIST",
 	[Stmt] = "Stmt",
 	[Exp] = "Exp"
 };
@@ -563,7 +569,7 @@ static char* str_lexval[] = {
 void __attribute__((noinline)) make_node(node_t *root, int production, int token, ...);
 node_t* new_node();
 node_t* new_sym_node(int lexval, YYLTYPE *yyinfo);
-node_t* astnode_join_string(int nodetype, YYLTYPE *yyinfo, node_t *s1, node_t *s2);
+node_t* astnode_join_string(node_t *s1, node_t *s2);
 node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...);
 node_t* get_child_node_with_skip(node_t *root, int token, int skip);
 node_t* get_child_node(node_t *root, int token);

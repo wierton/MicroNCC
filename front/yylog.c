@@ -6,11 +6,17 @@ char error_text[1024];
 
 int is_report_to_stdout = true;
 
+// current location
 extern int yylineno, yycolumn, yyleng;
+// current token
 extern char *yytext;
+// current line
 extern char *yylineptr;
+// global onoff for syntax error
 extern bool is_syntax_error;
+// last syntax error detected
 extern int last_error;
+// last error reason
 char *last_error_reason;
 
 int report_error(const char *format, ...) {
@@ -23,6 +29,8 @@ int report_error(const char *format, ...) {
 	int line_start = 0;
 	int line_end = yycolumn - 1;
 	int token_end = yycolumn - yyleng;
+
+	is_syntax_error = true;
 
 	if(done > sizeof(error_text) - 1) {
 		loge("buffer overflow.\n");

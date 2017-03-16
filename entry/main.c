@@ -25,6 +25,7 @@ static struct {
 	 */
 	[CmdPrintSyntaxTree] = {NULL, "print-syntax-tree"},
 	[CmdPrintReduceStep] = {NULL, "print-reduce-step"},
+	[CmdPreprocessOnly]  = {"E", NULL},
 
 	/*----------*/
 	[CmdHelp] = {"h", "help"},
@@ -62,6 +63,8 @@ void print_help_information() {
 	const char help[] = \
 	"Usage: MicroNCC [options] [files]\n"
 	"Options:\n"
+	"                   -E  Preprocess only\n"
+	"\n"
 	"  --print-syntax-tree  Print the syntax tree of source code\n"
 	"  --print-reduce-step  Print reduce step while reducing\n"
 	"\n"	
@@ -153,7 +156,7 @@ int main(int argc, char *argv[])
 	init_vector();
 
 	/*int front module*/
-	//init_front();
+	init_front();
 
 	/*init your own module*/
 

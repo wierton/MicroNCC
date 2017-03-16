@@ -38,6 +38,24 @@ void *queue_pop(queue_t *q) {
 	}
 }
 
+void *queue_front(queue_t *q) {
+	if(q->size == 0) {
+		return NULL;
+	}else{
+		void *ret = q->head->p;
+		return ret;
+	}
+}
+
+void *queue_back(queue_t *q) {
+	if(q->size == 0) {
+		return NULL;
+	}else{
+		void *ret = q->tail->p;
+		return ret;
+	}
+}
+
 /*   |-----------------|         |---------------|
  * p.head            p.tail   q.head          q.tail
  */

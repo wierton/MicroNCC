@@ -8,6 +8,7 @@ static mem_pool_t ndpool;
 node_t *astroot = NULL;
 
 extern bool is_print_reduce_step;
+extern bool is_only_preprocessor;
 
 void decrease_actionlevel();
 
@@ -58,7 +59,7 @@ node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
 	return pnd;
 }
 
-node_t* astnode_join_string(int nodetype, YYLTYPE *yyinfo, node_t *s1, node_t *s2) {
+node_t* astnode_join_string(node_t *s1, node_t *s2) {
 	s1->cv.str = sformat("%s%s", s1->cv.str, s2->cv.str);
 	return s1;
 }
@@ -95,9 +96,12 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	parent_node->child = first_child;
 	va_end(vlist);
 
-	syntax_analysis(parent_node);
-	if(get_child_node(parent_node, RC))
-		decrease_actionlevel();
+	if(!is_only_preprocessor) {
+		syntax_analysis(parent_node);
+		if(get_child_node(parent_node, RC))
+			decrease_actionlevel();
+	}
+
 	return parent_node;
 }
 

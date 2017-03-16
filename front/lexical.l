@@ -74,7 +74,8 @@ int              ([1-9][0-9]*|0)
 hex              0[xX][0-9a-fA-F]+
 oct              0[1-7][0-7]*
 invalidnum       \.*[0-9][_a-zA-Z0-9\.]*
-string           (\"([^\"]*(\\\")?)*\"[ \t\r\n]*)+
+singlestring     \"([^\"]*(\\\")?)\"
+string           {singlestring}([ \t\r\n]*{singlestring})*
 literal          (\'([^\']*(\\\')?)*\'[ \t\r\n]*)+
 id               [_a-zA-Z][_a-zA-Z0-9]*
 nb               [ \t\f\r]*
@@ -85,6 +86,8 @@ invalidcomment   \/\*([^\*]|\*[^\/])*$
 %%
 ^{nb}#{nb}define    {return symbol(MACRO_DEFINE);}
 ^{nb}#{nb}undef     {return symbol(MACRO_UNDEF);}
+^{nb}#{nb}ifdef     {return symbol(MACRO_IFDEF);}
+^{nb}#{nb}ifndef    {return symbol(MACRO_IFNDEF);}
 ^{nb}#{nb}if        {return symbol(MACRO_IF);}
 ^{nb}#{nb}elif      {return symbol(MACRO_ELIF);}
 ^{nb}#{nb}else      {return symbol(MACRO_ELSE);}

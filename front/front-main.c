@@ -1,13 +1,15 @@
 #include "front-com.h"
 
 int semantic_analysis(void *root);
-void print_ast(node_t *), yyrestart(FILE *);
+void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
 int init_lexical(), init_macro();
 
 /*global declaration*/
 FILE *fp = NULL;
 extern node_t *astroot;
+
+extern bool is_only_preprocessor;
 
 /*global onoff*/
 bool is_print_ast = false;
@@ -20,6 +22,9 @@ void init_front_global_variables() {
 		is_print_ast = true;
 	if(get_cmd_onoff(CmdPrintReduceStep))
 		is_print_reduce_step = true;
+	if(get_cmd_onoff(CmdPreprocessOnly))
+		is_only_preprocessor = true;
+
 	char **files = vector_ptr(&cmd_files);
 	if(vector_size(&cmd_files) == 0)
 		loge("no input files.\n");
@@ -33,9 +38,7 @@ void init_front_global_variables() {
 
 int init_front() {
 	/* init some global variables */
-#ifndef UNIT_TEST
 	init_front_global_variables();
-#endif
 
 	/*init syntax tree module*/
 	init_ast();
@@ -51,19 +54,22 @@ int init_front() {
 
 	/*init semantic module*/
 	init_seman();
-#ifndef UNIT_TEST
+
 	/*restart parser*/
 	yyrestart(fp);
 
-	/*lalr*/
-	yyparse();
+	if(is_only_preprocessor) {
+		preprocessor();
+	}else{
+		/*lalr*/
+		yyparse();
 
-	/*print ast structure*/
-	if(is_print_ast)
-		print_ast(astroot);
+		/*print ast structure*/
+		if(is_print_ast)
+			print_ast(astroot);
+	}
 
 	/*close file descriptor*/
 	fclose(fp);
-#endif
 	return 0;
 }
