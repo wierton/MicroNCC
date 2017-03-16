@@ -11,6 +11,8 @@ extern node_t *astroot;
 
 extern bool is_only_preprocessor;
 
+bool is_no_syntax_analysis = false;
+
 /*global onoff*/
 bool is_print_ast = false;
 bool is_print_reduce_step = false;
@@ -24,6 +26,8 @@ void init_front_global_variables() {
 		is_print_reduce_step = true;
 	if(get_cmd_onoff(CmdPreprocessOnly))
 		is_only_preprocessor = true;
+	if(get_cmd_onoff(CmdNoSyntaxAnalysis))
+		is_no_syntax_analysis = true;
 
 	char **files = vector_ptr(&cmd_files);
 	if(vector_size(&cmd_files) == 0)

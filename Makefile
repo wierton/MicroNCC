@@ -40,8 +40,8 @@ clean:
 
 unit-test:clean
 	@mkdir -p $(OBJ_DIR)
-	@gcc $(foreach part,$(ALL_PARTS), $(shell find "$(part)" -name "*.c")) -include common.h -std=c11 -fno-builtin -fno-stack-protector -ggdb $(UNIT_TEST_FLAGS) -o $(COMPILER)
-	@./$(COMPILER);
+	@gcc $(foreach part,$(ALL_PARTS), $(shell find "$(part)" -name "*.c")) -include common.h -std=c11 $(UNIT_TEST_FLAGS) -o $(COMPILER)
+	@./$(COMPILER)
 
 count:
 	@printf "total lines: "

@@ -9,6 +9,7 @@ node_t *astroot = NULL;
 
 extern bool is_print_reduce_step;
 extern bool is_only_preprocessor;
+extern bool is_no_syntax_analysis;
 
 void decrease_actionlevel();
 
@@ -96,7 +97,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	parent_node->child = first_child;
 	va_end(vlist);
 
-	if(!is_only_preprocessor) {
+	if(!is_only_preprocessor && !is_no_syntax_analysis) {
 		syntax_analysis(parent_node);
 		if(get_child_node(parent_node, RC))
 			decrease_actionlevel();
