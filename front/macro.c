@@ -8,6 +8,9 @@ typedef union YYSTYPE {
 } YYSTYPE;
 #endif
 
+// line header
+extern char *yylineptr;
+
 // function to extract a new token from current stream
 int yylex(), next_token();
 
@@ -140,8 +143,6 @@ static int priority[] = {
 };
 
 // for debugging
-#ifdef __DEBUG_LEVEL_2__
-
 static char *op_s[] = {
 	[MacroOpEOF] = "EOF",
 	[MacroOpLP] = "(", [MacroOpRP] = ")",
@@ -156,9 +157,7 @@ static char *op_s[] = {
 	[MacroOpQOP] = "?", [MacroOpCOLON] = ":", [MacroOpCOMMA] = ",",
 };
 
-#endif
-int match_const_macro_exp(){return 0;}
-/*
+
 int match_const_macro_exp() {
 	// +, -, *, /, %, <<, >>,
 	// <, >, ==
@@ -225,7 +224,7 @@ int match_const_macro_exp() {
 	logd("%d %s %d\n", op1[0], #_op, op2[0]); \
 	op1[0] = op1[0] _op op2[0]; \
 	logd("===>%d\n", op1[0]); \
-	logd("cur_size:%d\n", vector_size(&outstack)); \
+	logd("cur_size:%lu\n", vector_size(&outstack)); \
 }while(0)
 
 		//calculation
@@ -305,7 +304,7 @@ int match_const_macro_exp() {
 	vector_free(&outstack);
 	return ret;
 }
-*/
+
 /*--------------------*/
 
 int match_macro_arg(macro_t *ma) {
@@ -324,7 +323,9 @@ int match_macro_arg(macro_t *ma) {
 			argv->token = ID;
 			if(lexval != RP && lexval != COMMA) {
 				// report syntax error
-				assert(0);
+				ma->bt = MacroBad;
+				report_error("expected ',' or ')' here");
+				exit(0);
 			}
 		}
 	}else if(lexval == ELLIPSIS) {
@@ -333,13 +334,15 @@ int match_macro_arg(macro_t *ma) {
 		ma->argc ++;
 		if(lexval != RP) {
 			// report syntax error
-			assert(0);
+			report_error("expected ')' here");
+			exit(0);
 		}
 	}else if(lexval == COMMA){
 	}else if(lexval == RP){
 	}else{
 		// report syntax error
-		assert(0);
+		report_error("expected identifier, '...', ',', ')' here");
+		exit(0);
 	}
 	return lexval;
 }
@@ -347,9 +350,16 @@ int match_macro_arg(macro_t *ma) {
 // (a, b, c)
 int match_macro_args(macro_t *ma) {
 	int lexval = -1;
-
 	do {
+		macro_arg_t *argv = &(ma->argv[ma->argc]);
 		lexval = match_macro_arg(ma);
+		if(argv->token == ELLIPSIS
+		|| argv->token == IDELLIPSIS) {
+			if(lexval != RP) {
+				report_error("expected ')' here");
+			}
+			break;
+		}
 	} while(lexval && lexval != RP);
 
 	return lexval;
@@ -390,11 +400,13 @@ void match_macro_store_token(macro_t *ma, int token) {
 				ma->mtlen ++;
 			}else{
 				// report syntax error
-				assert(0);
+				report_error("'#' can only be followed by parameter");
+				exit(0);
 			}
 		}else{
 			// report error
-			assert(0);
+			report_error("'#' can only be followed by parameter");
+			exit(0);
 		}
 	}else if(token == CONCAT) {
 		// TODO: cover this branch
@@ -408,7 +420,7 @@ void match_macro_store_token(macro_t *ma, int token) {
 			pmt[0].pnd = yylval.pnd;
 			ma->mtlen ++;
 		}else{
-			logw("invalid __VA_ARGS__\n");
+			report_error("invalid '__VA_ARGS__'");
 			pmt[0].mtt = MacroTokenCommon;
 			pmt[0].raw_s = copy_string_l(yytext, yyleng);
 			pmt[0].pnd = yylval.pnd;
@@ -445,7 +457,8 @@ int match_macro_store_all_token(macro_t  *ma) {
 
 				if(!lexval) {
 					// report syntax error
-					assert(0);
+					report_error("unexpected end of file");
+					exit(0);
 					break;
 				}else if(lexval == CONCAT) {
 					continue;
@@ -483,7 +496,10 @@ int match_macro() {
 	macro_t *ma = malloc(sizeof(macro_t));
 	memset(ma, 0, sizeof(macro_t));
 	int lexval = swallow_space();
-	assert(lexval = ID);
+	if(lexval != ID) {
+		report_error("expected identifier here");
+		exit(0);
+	}
 	char *name = yylval.pnd->cv.id;
 	ma->id = name;
 
@@ -498,7 +514,8 @@ int match_macro() {
 		ma->bt = MacroNormal;
 		if(lexval == CONCAT) {
 			// report syntax error
-			assert(0);
+			report_error("'##' can't appear at the line header");
+			exit(0);
 		}
 	}
 
@@ -636,8 +653,8 @@ int macro_expansion_match_paralist(macro_t *ma, vec_t *paralist, vec_t *parainde
 
 	lexval = swallow_blank_and_newline_from_all();
 	if(lexval != LP) {
-		assert(0);
-		return lexval;
+		report_error("expected ')' here");
+		exit(0);
 	}
 
 	while(lexval) {
@@ -661,12 +678,16 @@ int macro_expansion_match_paralist(macro_t *ma, vec_t *paralist, vec_t *parainde
 
 		if(para_n > ma->argc) {
 			// report syntax error: too much parameter
-			assert(0);
+			report_error("too more parameters given for macro '%s'", ma->id);
+			exit(0);
 		}
 
 		if(lexval == RP) {
 			// TODO:
-			assert(para_n == ma->argc);
+			if(para_n != ma->argc) {
+				report_error("too few parameters given for macro '%s'", ma->id);
+				exit(0);
+			}
 			break;
 		}
 	}
@@ -694,6 +715,7 @@ void macro_expansion_push_token_arg(macro_token_t *pmt, macro_para_t *pmp, size_
 }
 
 char *macro_expansion_stringify(macro_token_t *pmt, macro_para_t *pmp, size_t len) {
+
 	size_t s_len = 0;
 	char *new_s = get_memory_pointer();
 	for(int i = 0; i < len; i++) {
@@ -845,7 +867,7 @@ void macro_expansion(macro_t *ma) {
 #endif
 	}
 	
-	if(queue_size(token_queue_ptr) != 0) {//TODO: cover it
+	if(queue_size(token_queue_ptr) != 0) {
 		// nested macro expansion
 		logdw("nested macro, switch token_queue_ptr\n");
 		token_queue_ptr = malloc(sizeof(queue_t));
@@ -857,7 +879,7 @@ void macro_expansion(macro_t *ma) {
 	macro_expansion_push_token(ma, &paralist, &paraindex);
 
 	if(need_to_be_joined) {
-		// cat two queue
+		// join two queue
 		logdw("join two queue\n");
 		queue_cat(token_queue_ptr, old_token_queue);
 		free(old_token_queue);
@@ -990,6 +1012,8 @@ int next_token_from_all() {
 		return next_token();
 	}else{
 		logd("token from queue '%s'\n", pbuft->raw_s);
+		yytext = pbuft->raw_s;
+		yyleng = strlen(pbuft->raw_s);
 		yylval.pnd = pbuft->pnd;
 		return pbuft->token;
 	}
@@ -1061,9 +1085,19 @@ int yylex() {
 }
 
 void tokenize_from_string(const char *string) {
+	// reset column
+	yycolumn = 1;
+
+	// create buffer
 	void *buffer_state = yy_scan_string(string);
+
+	// switch to new buffer
 	yy_switch_to_buffer(buffer_state);
+
+	// tokenize string
 	while(yylex() > 0);
+
+	// destroy this scanner
 	yylex_destroy();
 }
 
@@ -1072,6 +1106,7 @@ int init_macro() {
 	vector_init(&cond_buffer, sizeof(bool));
 	token_queue_ptr = malloc(sizeof(queue_t));
 	queue_init(token_queue_ptr, sizeof(buffered_token_t));
+#define __DEBUG__
 #ifdef __DEBUG__
 	UNIT_TEST_START;
 	
@@ -1231,7 +1266,9 @@ int init_macro() {
 	for(int i = 0; i < sizeof(test_macro_expansion_string)/sizeof(test_macro_expansion_string[0]); i++) {
 		// logdw("#%d: %s\n", i, test_macro_scan_string[i].ans);
 		logG("+1s\n");
+		yycolumn = 1;
 		char *string = test_macro_expansion_string[i].sample;
+		yylineptr = string;
 		void *buffer_state = yy_scan_string(string);
 		yy_switch_to_buffer(buffer_state);
 		for(int j = 0; j < 64; j++) {
@@ -1246,6 +1283,5 @@ int init_macro() {
 
 	UNIT_TEST_END;
 #endif
-	exit(0);
 	return 0;
 }

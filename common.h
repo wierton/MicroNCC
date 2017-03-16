@@ -3,7 +3,6 @@
 
 /* some common macro will be defined in this file  */
 
-#define UNIT_TEST
 #define __DEBUG__
 //#define __DEBUG_LEVEL_2__
 

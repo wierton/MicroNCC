@@ -5,6 +5,7 @@ int yylex();
 int yyerror(const char *str, ...);
 
 extern node_t *astroot;
+
 %}
 
 %locations
@@ -338,6 +339,7 @@ Exp
 	|TRUE {$$=build_subast(AST_Exp_is_TRUE, &@$, $1);}
 	|FALSE {$$=build_subast(AST_Exp_is_FALSE, &@$, $1);}
 	|STRING {$$=build_subast(AST_Exp_is_STRING, &@$, $1);}
+	|STRING STRING {$$=astnode_join_string(AST_Exp_is_STRING, &@$, $1, $2);}
 	|LITERAL {$$=build_subast(AST_Exp_is_LITERAL, &@$, $1);}
 	|LP Exp RP {$$=build_subast(AST_Exp_is_LP_Exp_RP, &@$, $1, $2, $3);}
 	|Exp LB Exp RB {$$=build_subast(AST_Exp_is_Exp_LB_Exp_RB, &@$, $1, $2, $3, $4);}

@@ -2,7 +2,7 @@
 
 bool is_syntax_error = false;
 bool is_print_inter_code = false;
-int last_syntax_error;
+int last_error;
 
 typedef struct ident_info_t {
 	char *id;
@@ -794,7 +794,7 @@ size_t register_member_to_uos_compdeclr(type_t *dt, node_t *compdecln) {
 		argv[cnt].dt = compdeclr->dt;
 		argv[cnt].id = declr ? declr->cv.id : NULL;
 		if(check_dup(argv[cnt].id)) {
-			yyerrtype(ErrorRedefinition, compdeclr->lineno, argv[cnt].id);
+			assert(0);
 		}else if(argv[cnt].id){
 			push_variable(argv[cnt].id, argv[cnt].dt, compdeclr);
 		}
@@ -1016,7 +1016,7 @@ void analyse_exp_is_id(node_t *root) {
 	char *vn = get_child_node_w(root, ID)->cv.id;
 	ident_info_t *ve = find_variable(vn);
 	if(!ve) {
-		yyerrtype(ErrorUndeclaredIdentifier, root->lineno, vn);
+		assert(0);
 		root->dt = convert_btype_to_pointer(SpecTypeInt32);
 	}else{
 		root->dt = ve->type;
@@ -1117,7 +1117,7 @@ void analyse_exp_is_relop(node_t *root) {
 	root->lrv = SpecRvalue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
 	if(!(rel & CRelop)) {
-		yyerrtype(ErrorInvalidOperand, root->lineno, type_format(exp1->dt), type_format(exp2->dt));
+		assert(0);
 	}
 }
 

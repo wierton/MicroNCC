@@ -172,6 +172,7 @@ enum {
 	AST_Exp_is_TRUE,
 	AST_Exp_is_FALSE,
 	AST_Exp_is_STRING,
+	AST_Exp_is_STRING_STRING,
 	AST_Exp_is_LITERAL,
 	AST_Exp_is_LP_Exp_RP,
 	AST_Exp_is_Exp_LB_Exp_RB,
@@ -351,6 +352,7 @@ static ReduceRules syntax_rules[] = {
 	[AST_Exp_is_TRUE] = {1, Exp, "AST_Exp_is_TRUE", "Exp"},
 	[AST_Exp_is_FALSE] = {1, Exp, "AST_Exp_is_FALSE", "Exp"},
 	[AST_Exp_is_STRING] = {1, Exp, "AST_Exp_is_STRING", "Exp"},
+	[AST_Exp_is_STRING_STRING] = {2, Exp, "AST_Exp_is_STRING_STRING", "Exp"},
 	[AST_Exp_is_LITERAL] = {1, Exp, "AST_Exp_is_LITERAL", "Exp"},
 	[AST_Exp_is_LP_Exp_RP] = {3, Exp, "AST_Exp_is_LP_Exp_RP", "Exp"},
 	[AST_Exp_is_Exp_LB_Exp_RB] = {4, Exp, "AST_Exp_is_Exp_LB_Exp_RB", "Exp"},
@@ -561,6 +563,7 @@ static char* str_lexval[] = {
 void __attribute__((noinline)) make_node(node_t *root, int production, int token, ...);
 node_t* new_node();
 node_t* new_sym_node(int lexval, YYLTYPE *yyinfo);
+node_t* astnode_join_string(int nodetype, YYLTYPE *yyinfo, node_t *s1, node_t *s2);
 node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...);
 node_t* get_child_node_with_skip(node_t *root, int token, int skip);
 node_t* get_child_node(node_t *root, int token);

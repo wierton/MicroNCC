@@ -2,13 +2,29 @@
 #include "front-com.h"
 
 /*function declaration*/
+
+// parse number from given string in base `base`
 int next_number(char **str, int base);
+
+// register char into string pool
 char register_literal(const char *str);
+
+// register string into string pool
 char* register_string(const char *str);
+
+// register id into id pool
 char* register_id(const char *text);
+
+// get fileno of FILE pointer
 int fileno(FILE *stream);
+
+// increase current action scope depth
 void increase_actionlevel();
+// decrease current action scope depth
 void decrease_actionlevel();
+
+// point to current line header
+char *yylineptr;
 
 #define YY_NO_UNPUT
 #define YY_NO_INPUT
@@ -27,12 +43,25 @@ extern YYLTYPE yylloc;
 
 #define YY_DECL int next_token(void)
 
+// __LINE__
+static int reg_macro_line();
+// __func__
+static int reg_macro_func();
+// __FILE__
+static int reg_macro_file();
+// symbol
 static int symbol(int syntaxval);
+// qualifier
 static int qulfr(int token);
+// type: int, float, double
 static int type(int rawtoken, int typeinfo);
+// number
 static int num(int specval);
+// id, string, literal
 static int reg(int syntaxval);
+// relation operator: <, >, <=, >=, ==, !=
 static int relop(int token);
+// assign operator: <<=, >>=, +=, -=, *=, /=
 static int equop(int token);
 
 %}
@@ -65,9 +94,9 @@ invalidcomment   \/\*([^\*]|\*[^\/])*$
 ^{nb}#{nb}error     {return symbol(MACRO_ERROR);}
 "#"                 {return symbol(STRINGIFY);}
 "##"                {return symbol(CONCAT);}
-"__LINE__"          {}
-"__func__"          {}
-"__FILE__"          {}
+"__LINE__"          {return reg_macro_line();}
+"__func__"          {return reg_macro_func();}
+"__FILE__"          {return reg_macro_file();}
 "__VA_ARGS__"       {return symbol(VA_ARGS);}
 "defined"           {return symbol(DEFINED);}
 
@@ -122,8 +151,12 @@ invalidcomment   \/\*([^\*]|\*[^\/])*$
 ":"                 {return symbol(COLON);}
 ";"                 {return symbol(SEMI);}
 "..."               {return symbol(ELLIPSIS);}
-\\\n                {/*do nothing*/}
-\n                  {return symbol(NEWLINE);}
+\\\n                {yylineptr = yytext + 2; yycolumn = 1;}
+\n                  {
+						yylineptr = yytext + 1;
+						yycolumn = 1;
+						return symbol(NEWLINE);
+					}
 [ \t\r\f]+          {return symbol(SPACE);}
 
 void                {return type(VOID, MAKE_WORD(SpecTypeVoid, false));}
@@ -182,8 +215,7 @@ volatile            {return qulfr(QulfrVolatile);}
 {float}             {return num('f');}
 
 {invalidnum}        {
-						
-						//yydbg(yylineno, yycolumn-yyleng, yyleng, ErrorInvalidNUM);
+						report_error("invalid number");
 						return symbol(NUM);
 					}
 {literal}           {return reg(LITERAL);}
@@ -193,8 +225,7 @@ volatile            {return qulfr(QulfrVolatile);}
 {linecomment}       {/*do nothing*/}
 {invalidcomment}    {
 						
-						extern int curlineno;
-						logd("%d: error type A: invalid comment\n", curlineno);
+						report_error("error type A: invalid comment");
 					}
 .					{
 						//FIXME
@@ -256,6 +287,45 @@ static int type(int token, int typeinfo) {
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 	return TYPE;
+}
+
+static int reg_macro_line() {
+	node_t *pnd = new_node();
+	pnd->token = NUM;
+	pnd->dt = new_spec();//FIXME:overflow of int
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	yylval.pnd = pnd;
+
+	pnd->cv.t = SpecTypeInt32;
+	pnd->cv.i = yylineno;
+	return NUM;
+}
+
+static int reg_macro_func() {
+	node_t *pnd = new_node();
+	pnd->token = STRING;
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	yylval.pnd = pnd;
+
+	pnd->lrv = SpecLvalue;
+	pnd->dt = convert_btype_to_pointer(SpecTypeString);
+	pnd->cv.str = "test_func";
+	return STRING;
+}
+
+static int reg_macro_file() {
+	node_t *pnd = new_node();
+	pnd->token = STRING;
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	yylval.pnd = pnd;
+
+	pnd->lrv = SpecLvalue;
+	pnd->dt = convert_btype_to_pointer(SpecTypeString);
+	pnd->cv.str = "test_file";
+	return STRING;
 }
 
 static int num(int numtype) {

@@ -11,6 +11,9 @@ void init_queue();
 /*you can get file list by declaring this variable*/
 vec_t cmd_files;
 
+/* some global variables */
+char *current_file, *current_func;
+
 static struct {
 	char *short_opt;
 	char *long_opt;

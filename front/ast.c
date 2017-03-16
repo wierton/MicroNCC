@@ -58,6 +58,11 @@ node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
 	return pnd;
 }
 
+node_t* astnode_join_string(int nodetype, YYLTYPE *yyinfo, node_t *s1, node_t *s2) {
+	s1->cv.str = sformat("%s%s", s1->cv.str, s2->cv.str);
+	return s1;
+}
+
 node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...) {
 	if(is_print_reduce_step)
 		printf("%s\n", syntax_rules[nodetype].str_rule);
@@ -89,6 +94,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	}
 	parent_node->child = first_child;
 	va_end(vlist);
+
 	syntax_analysis(parent_node);
 	if(get_child_node(parent_node, RC))
 		decrease_actionlevel();
