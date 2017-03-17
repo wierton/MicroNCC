@@ -50,21 +50,31 @@ int __attribute__((noinline)) set_break();
 #endif
 
 #ifdef __DEBUG_LEVEL_2__
+#ifdef DEBUG_MODULE
 #define logd2(fmt, ...) do {\
 	if(strcmp(__FILE__, DEBUG_MODULE) == 0) { \
 		eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG]\033[0m %s: %d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__); \
 	} \
 }while(0)
 #else
+#define logd2(fmt, ...) \
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG]\033[0m %s: %d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__);
+#endif
+#else
 #define logd2(...) do{}while(0)
 #endif
 
 #ifdef __DEBUG_LEVEL_2__
+#ifdef DEBUG_MODULE
 #define logdw(fmt, ...) do { \
 	if(strcmp(__FILE__, DEBUG_MODULE) == 0) { \
 		eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[DEBUG] \033[0m" "%s:%d:\n\t" "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__); \
 	} \
 } while(0)
+#else
+#define logdw(fmt, ...) \
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[DEBUG] \033[0m" "%s:%d:\n\t" "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__)
+#endif
 #else
 #define logdw(...) do {} while(0)
 #endif

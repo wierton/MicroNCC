@@ -95,6 +95,7 @@ invalidcomment   \/\*([^\*]|\*[^\/])*$
 ^{nb}#{nb}line      {return symbol(MACRO_LINE);}
 ^{nb}#{nb}warning   {return symbol(MACRO_WARNING);}
 ^{nb}#{nb}error     {return symbol(MACRO_ERROR);}
+^{nb}#{nb}include   {return symbol(MACRO_INCLUDE);}
 "#"                 {return symbol(STRINGIFY);}
 "##"                {return symbol(CONCAT);}
 "__LINE__"          {return reg_macro_line();}

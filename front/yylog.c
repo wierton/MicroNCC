@@ -28,7 +28,7 @@ int report_error(const char *format, ...) {
 
 	int line_start = 0;
 	int line_end = yycolumn - 1;
-	int token_end = yycolumn - yyleng;
+	int token_end = yycolumn - yyleng - 1;
 
 	is_syntax_error = true;
 
@@ -49,12 +49,14 @@ int report_error(const char *format, ...) {
 	for(int i = line_start; i < line_end; i++) {
 		if(yylineptr[i] == '\t')
 			fputc(' ', stdout);
+		else if(yylineptr[i] == '\n')
+			break;
 		else
 			fputc(yylineptr[i], stdout);
 	}
 	fputc('\n', stdout);
 
-	for(int i = line_start + 1; i < token_end; i++) {
+	for(int i = line_start; i < token_end; i++) {
 		fputc(' ', stdout);
 	}
 	printf("\033[1;32m^\033[0m\n");

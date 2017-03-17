@@ -59,6 +59,9 @@ static vec_t cond_buffer;
 // function to format macro
 char *macro_format(macro_t *macro);
 
+// function to parse const expression of #if condition
+int match_const_macro_exp();
+
 // extract next token from both queue and text stream
 int next_token_from_all();
 
@@ -75,6 +78,14 @@ int swallow_blank_and_newline() {
 	do{
 		lexval = next_token();
 	} while(lexval == NEWLINE || lexval == SPACE);
+	return lexval;
+}
+
+int swallow_until_newline() {
+	int lexval = -1;
+	do{
+		lexval = next_token();
+	} while(lexval && lexval != NEWLINE);
 	return lexval;
 }
 
@@ -121,195 +132,6 @@ macro_t *find_macro_by_id(const char *id) {
 	return hash_get(&macro_buffer, (void*)id, strlen(id));
 }
 
-static int token2macro_token[] = {
-	[LP] = MacroOpLP, [RP] = MacroOpRP, [LNOT] = MacroOpLNOT,
-	[NOT] = MacroOpNOT, [DEFINED] = MacroOpDEFINED,
-	[MULT] = MacroOpMULT, [DIV] = MacroOpDIV, [MOD] = MacroOpMOD,
-	[ADD] = MacroOpADD, [SUB] = MacroOpSUB, [LSHIFT] = MacroOpLSHIFT,
-	[RSHIFT] = MacroOpRSHIFT, [LT] = MacroOpLT, [LE] = MacroOpLE,
-	[GE] = MacroOpGE, [GT] = MacroOpGT, [EQ] = MacroOpEQ,
-	[NE] = MacroOpNE, [AND] = MacroOpAND, [XOR] = MacroOpXOR,
-	[OR] = MacroOpOR, [LAND] = MacroOpLAND, [LOR] = MacroOpLOR,
-	[QOP] = MacroOpQOP, [COLON] = MacroOpCOLON, [COMMA] = MacroOpCOMMA,
-	[NEWLINE] = MacroOpEOF,
-};
-
-static int priority[] = {
-	[MacroOpEOF] = 0,
-	[MacroOpLP] = 15, [MacroOpRP] = 0,
-	[MacroOpLNOT] = 14, [MacroOpNOT] = 14, [MacroOpDEFINED] = 14,
-	[MacroOpPLUS] = 13, [MacroOpMINUS] = 13,
-	[MacroOpMULT] = 12, [MacroOpDIV] = 12, [MacroOpMOD] = 12,
-	[MacroOpADD] = 11, [MacroOpSUB] = 11,
-	[MacroOpLSHIFT] = 10, [MacroOpRSHIFT] = 10,
-	[MacroOpLT] = 9, [MacroOpLE] = 9, [MacroOpGE] = 9, [MacroOpGT] = 9,
-	[MacroOpEQ] = 8, [MacroOpNE] = 8,
-	[MacroOpAND] = 7, [MacroOpXOR] = 6, [MacroOpOR] = 5, [MacroOpLAND] = 4, [MacroOpLOR] = 3,
-	[MacroOpQOP] = 2, [MacroOpCOLON] = 2, [MacroOpCOMMA] = 1,
-};
-
-// for debugging
-#ifdef __DEBUG_LEVEL_2__
-static char *op_s[] = {
-	[MacroOpEOF] = "EOF",
-	[MacroOpLP] = "(", [MacroOpRP] = ")",
-	[MacroOpLNOT] = "!", [MacroOpNOT] = "~", [MacroOpDEFINED] = "defined",
-	[MacroOpPLUS] = "plus", [MacroOpMINUS] = "minus",
-	[MacroOpMULT] = "*", [MacroOpDIV] = "/", [MacroOpMOD] = "%",
-	[MacroOpADD] = "+", [MacroOpSUB] = "-",
-	[MacroOpLSHIFT] = "<<", [MacroOpRSHIFT] = ">>",
-	[MacroOpLT] = "<", [MacroOpLE] = "<=", [MacroOpGE] = ">=", [MacroOpGT] = ">",
-	[MacroOpEQ] = "==", [MacroOpNE] = "!=",
-	[MacroOpAND] = "&", [MacroOpXOR] = "^", [MacroOpOR] = "|", [MacroOpLAND] = "&&", [MacroOpLOR] = "||",
-	[MacroOpQOP] = "?", [MacroOpCOLON] = ":", [MacroOpCOMMA] = ",",
-};
-#endif
-
-int match_const_macro_exp() {
-	// +, -, *, /, %, <<, >>,
-	// <, >, ==
-	// &, |, ~, ^, &&, ||, !
-	// defined(), ','
-	// warning: no floating, no zero division
-	// invoke macro: #if MACRO(1, 2)
-
-	int ret = 0, cur_num;
-	int last_token = -1;
-	vec_t opstack, outstack;
-	vector_init(&opstack, sizeof(int));
-	vector_init(&outstack, sizeof(int));
-
-	while(1) {
-		int cur_op = -1;
-		swallow_space();
-		node_t *pnd = yylval.pnd;
-		if(pnd->token == INC) pnd->token = ADD;
-		if(pnd->token == DEC) pnd->token = ADD;
-
-		// FIXME: error report
-		assert(pnd->token < sizeof(token2macro_token));
-		if(pnd->token == NUM) {
-			if(pnd->cv.t == SpecTypeInt32){
-				cur_num = pnd->cv.i;
-				logd2("push num:%d\n", cur_num);
-				vector_push(&outstack, &cur_num);
-			}else{
-				report_error("only 32bit interger can appear in macro expression");
-				// FIXME: report error
-				assert(0);
-			}
-		}else{
-			cur_op = token2macro_token[pnd->token];
-			if(!cur_op)
-				logw("invalid token '%s'\n", token_format(pnd));
-			if(cur_op == MacroOpADD || cur_op == MacroOpSUB) {
-				if(last_token == NUM || last_token == RP) {
-					// do nothing
-				} else {
-					cur_op = (cur_op == MacroOpADD) ? MacroOpPLUS : MacroOpMINUS;
-				}
-			}
-		}
-
-		last_token = pnd->token;
-
-		if(cur_op == -1) continue;
-
-#define macro_unary_op(_op) do{ \
-	op1 = vector_top(&outstack); \
-	assert(op1); \
-	logd2("%s %d\n", #_op, op1[0]); \
-	op1[0] = _op op1[0]; \
-	logd2("===>%d\n", op1[0]); \
-}while(0)
-
-#define macro_binocular_op(_op) do{ \
-	op2 = vector_pop(&outstack); \
-	op1 = vector_top(&outstack); \
-	assert(op1 && op2); \
-	logd2("%d %s %d\n", op1[0], #_op, op2[0]); \
-	op1[0] = op1[0] _op op2[0]; \
-	logd2("===>%d\n", op1[0]); \
-	logd2("cur_size:%lu\n", vector_size(&outstack)); \
-}while(0)
-
-		//calculation
-		int *top = NULL;
-		logd2("cur_op:%s\n", op_s[cur_op]);
-		// cur_op encounter top[0]
-		// top[0] == '(', then push cur_op, quit while loop
-		// cur_op == ')', then pop op_stack, enter while loop
-		while((top = vector_top(&opstack)) != NULL
-			&& (top[0] != MacroOpLP || cur_op == MacroOpRP)
-			&& priority[cur_op] <= priority[top[0]]) {
-			int *op1, *op2;
-			logd2("extract op:%s\n", op_s[top[0]]);
-			vector_pop(&opstack);
-			switch(top[0]){
-				// calculate result
-				case MacroOpLP:
-					logd2("encounter '(' for %s\n", op_s[cur_op]);
-					if(cur_op == MacroOpRP) {
-						logd2("delete pair parentheses.\n");
-						goto exit_while_loop;
-					}
-				case MacroOpRP:
-					// FIXME:report error
-					assert(0);
-					break;
-				case MacroOpLNOT:	macro_unary_op(!);break;
-				case MacroOpNOT:	macro_unary_op(~);break;
-				case MacroOpDEFINED:assert(0);
-				case MacroOpPLUS:	macro_unary_op(+);break;
-				case MacroOpMINUS:	macro_unary_op(-);break;
-				case MacroOpMULT:	macro_binocular_op(*);break;
-				case MacroOpDIV:
-					op2 = vector_pop(&outstack);
-					op1 = vector_top(&outstack);
-					assert(op1 && op2 && op2[0]);
-					op1[0] = op1[0] / op2[0];
-					break;
-				case MacroOpMOD:
-					op2 = vector_pop(&outstack);
-					op1 = vector_top(&outstack);
-					assert(op1 && op2 && op2[0]);
-					op1[0] = op1[0] % op2[0];
-					break;
-				case MacroOpADD:	macro_binocular_op(+);break;
-				case MacroOpSUB:	macro_binocular_op(-);break;
-				case MacroOpLSHIFT:	macro_binocular_op(<<);break;
-				case MacroOpRSHIFT:	macro_binocular_op(>>);break;
-				case MacroOpLT:		macro_binocular_op(<);break;
-				case MacroOpLE:		macro_binocular_op(<=);break;
-				case MacroOpGE:		macro_binocular_op(>=);break;
-				case MacroOpGT:		macro_binocular_op(>);break;
-				case MacroOpEQ:		macro_binocular_op(==);break;
-				case MacroOpNE:		macro_binocular_op(!=);break;
-				case MacroOpAND:	macro_binocular_op(&);break;
-				case MacroOpXOR:	macro_binocular_op(^);break;
-				case MacroOpOR:		macro_binocular_op(|);break;
-				case MacroOpLAND:	macro_binocular_op(&&);break;
-				case MacroOpLOR:	macro_binocular_op(||);break;
-				case MacroOpCOMMA:
-					op2 = vector_pop(&outstack);
-					op1 = vector_top(&outstack);
-					assert(op1 && op2);
-					op1[0] = op2[0];
-					break;
-				default:assert(0);
-			}
-		}
-		if(cur_op == MacroOpEOF) break;
-		vector_push(&opstack, &cur_op);
-		logd2("push op:%s\n", op_s[cur_op]);
-		exit_while_loop:;
-	}
-	assert(vector_size(&outstack) == 1);
-	ret = ((int*)vector_top(&outstack))[0];
-	vector_free(&opstack);
-	vector_free(&outstack);
-	return ret;
-}
 
 /*--------------------*/
 
@@ -521,6 +343,8 @@ int match_macro() {
 		lexval = swallow_blank_and_newline();
 		logdw("match macro with quited token %s\n", lexval_format(lexval));
 		logdw("%s\n", macro_format(ma));
+		hash_delete(&macro_buffer, (void *)name, strlen(name));
+		hash_push(&macro_buffer, (void *)name, strlen(name), ma);
 		return lexval;
 	}else{
 		ma->bt = MacroNormal;
@@ -1119,6 +943,33 @@ int next_token_from_all() {
 	}
 }
 
+int preprocessor_include() {
+	report_error("include hasn't been completed");
+	return swallow_until_newline();
+}
+
+int preprocessor_undef() {
+	int lexval = swallow_space();
+	if(lexval != ID) {
+		logd2("undef '%s' is not ID", lexval_format(lexval));
+		if(lexval != NEWLINE)
+			lexval = swallow_until_newline();
+		report_error("#undef should be followed by identifier");
+		return lexval;
+	}else{
+		char *id = yylval.pnd->cv.id;
+		logd2("undef id '%s'\n", id);
+		hash_delete(&macro_buffer, (void *)id, strlen(id));
+		lexval = swallow_space();
+		if(lexval != NEWLINE) {
+			logd2("undef id then meet '%s' before newline\n", lexval_format(lexval));
+			report_error("unexpected token here");
+			lexval = swallow_until_newline();
+		}
+		return lexval;
+	}
+}
+
 int preprocessor_macro_expansion() {
 	macro_t *ma = find_macro_by_id(yylval.pnd->cv.id);
 	if(ma){
@@ -1134,17 +985,19 @@ int preprocessor_macro_expansion() {
 int yy_judge(int lexval) {
 	logd2("token to judge: %s\n", lexval_format(lexval));
 	switch(lexval) {
-	case ID:lexval = preprocessor_macro_expansion();  break;
-	case SPACE:       lexval = next_token_from_all(); break;
-	case NEWLINE:     lexval = next_token_from_all(); break;
-	case MACRO_DEFINE:lexval = match_macro();         break;
-	case MACRO_IFDEF: lexval = preprocessor_ifdef();  break;
-	case MACRO_IFNDEF:lexval = preprocessor_ifndef(); break;
-	case MACRO_IF:	  lexval = preprocessor_if();	  break;
-	case MACRO_ELIF:  lexval = preprocessor_elif();	  break;
-	case MACRO_ELSE:  lexval = preprocessor_else();	  break;
-	case MACRO_ENDIF: lexval = preprocessor_endif();  break;
-	case VA_ARGS:	  lexval = preprocessor_va_args();break;
+	case ID:lexval = preprocessor_macro_expansion();   break;
+	case SPACE:        lexval = next_token_from_all(); break;
+	case NEWLINE:      lexval = next_token_from_all(); break;
+	case MACRO_DEFINE: lexval = match_macro();         break;
+	case MACRO_UNDEF:  lexval = preprocessor_undef();  break;
+	case MACRO_IFDEF:  lexval = preprocessor_ifdef();  break;
+	case MACRO_IFNDEF: lexval = preprocessor_ifndef(); break;
+	case MACRO_IF:	   lexval = preprocessor_if();	   break;
+	case MACRO_ELIF:   lexval = preprocessor_elif();   break;
+	case MACRO_ELSE:   lexval = preprocessor_else();   break;
+	case MACRO_ENDIF:  lexval = preprocessor_endif();  break;
+	case MACRO_INCLUDE:lexval = preprocessor_include();break;
+	case VA_ARGS:	   lexval = preprocessor_va_args();break;
 	default:break;
 	}
 	logd2("token has judged: %s\n", lexval_format(lexval));
@@ -1161,18 +1014,20 @@ int yy_need_rejudge(int lexval) {
 			else
 				rejudge = false;
 			break;
-		case SPACE:       rejudge = true;break;
-		case NEWLINE:     rejudge = true;break;
-		case MACRO:       rejudge = true;break;
-		case MACRO_DEFINE:rejudge = true;break;
-		case MACRO_IFDEF: rejudge = true;break;
-		case MACRO_IFNDEF:rejudge = true;break;
-		case MACRO_IF:	  rejudge = true;break;
-		case MACRO_ELIF:  rejudge = true;break;
-		case MACRO_ELSE:  rejudge = true;break;
-		case MACRO_ENDIF: rejudge = true;break;
-		case VA_ARGS:	  rejudge = true;break;
-		default:          rejudge = false;break;
+		case SPACE:        rejudge = true;break;
+		case NEWLINE:      rejudge = true;break;
+		case MACRO:        rejudge = true;break;
+		case MACRO_DEFINE: rejudge = true;break;
+		case MACRO_UNDEF:  rejudge = true;break;
+		case MACRO_IFDEF:  rejudge = true;break;
+		case MACRO_IFNDEF: rejudge = true;break;
+		case MACRO_IF:	   rejudge = true;break;
+		case MACRO_ELIF:   rejudge = true;break;
+		case MACRO_ELSE:   rejudge = true;break;
+		case MACRO_ENDIF:  rejudge = true;break;
+		case MACRO_INCLUDE:rejudge = true;break;
+		case VA_ARGS:	   rejudge = true;break;
+		default:           rejudge = false;break;
 	}
 	logd2("token has rejudged: %s\n", lexval_format(lexval));
 	return rejudge;
@@ -1220,7 +1075,7 @@ int init_macro() {
 #ifdef __DEBUG__
 	UNIT_TEST_START;
 
-	is_report_to_stdout = false;
+	// is_report_to_stdout = false;
 	
 	struct {
 		char *sample, *ans;
@@ -1371,9 +1226,42 @@ int init_macro() {
 		{"#define macro(a, ...) int a = __VA_ARGS__\n"
 			"macro(1, 2, 3, 4);",
 			{TYPE, NUM, ASSIGNOP, NUM, COMMA, NUM, COMMA, NUM, SEMI}},
+		{"#ifndef macro\n"
+			"#define macro(a) ;\n"
+			"macro(1)\n"
+			"#endif",
+			{SEMI}},
+		{"#define macro\n"
+			"#ifdef macro\n"
+			"#undef macro k\n"
+			"#ifndef macro\n"
+			"#define macro(a) ;\n"
+			"#endif\n"
+			"macro(1)\n"
+			"#endif",
+			{SEMI}},
+		{"#if (-+~!~!1+4)*2\n"
+			"#ifdef macro\n"
+			"#undef macro\n"
+			"#ifndef macro\n"
+			"#define macro(a) ;\n"
+			"#endif\n"
+			"macro(1)\n"
+			"#endif",
+			{ID, LP, NUM, RP}},
+		{"#if 1+~!~!1*1\n"
+			"#ifdef macro\n"
+			"#undef macro\n"
+			"#ifndef macro\n"
+			"#define macro(a) ;\n"
+			"#endif\n"
+			"macro(1)\n"
+			"#endif",
+			{ID, LP, NUM, RP}},
 	};
 
 	for(int i = 0; i < sizeof(test_macro_expansion_string)/sizeof(test_macro_expansion_string[0]); i++) {
+		logdw("new case\n");
 		yycolumn = 1;
 		char *string = test_macro_expansion_string[i].sample;
 		yylineptr = string;

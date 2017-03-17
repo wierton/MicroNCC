@@ -3,9 +3,9 @@
 
 /* some common macro will be defined in this file  */
 
-// #define __DEBUG__
+#define __DEBUG__
 #define __DEBUG_LEVEL_2__
-#define DEBUG_MODULE "front/macro.c"
+// #define DEBUG_MODULE "front/macro_exp.c"
 
 #define __32__
 
