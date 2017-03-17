@@ -9,6 +9,9 @@ int swallow_blank_and_newline();
 // format a given token
 char *token_format(node_t *);
 
+// function to find macro
+macro_t *find_macro_by_id(const char *id);
+
 
 static int token2macro_token[] = {
 	[LP] = MacroOpLP, [RP] = MacroOpRP, [LNOT] = MacroOpLNOT,
@@ -91,7 +94,7 @@ int match_const_macro_exp() {
 #define return_false() do { \
 	vector_free(&opstack); \
 	vector_free(&outstack); \
-	logd2("macro exp return false"); \
+	logd2("macro exp return false\n"); \
 	return false; \
 }while(0)
 
@@ -148,6 +151,37 @@ int match_const_macro_exp() {
 
 		int *top = NULL;
 
+		// defined operator
+		if(cur_op == MacroOpDEFINED) {
+			// FIXME
+			int pair = -1, lexval = -1;
+			do {
+				lexval = swallow_space();
+				logd2("defined meet '%s'\n", lexval_format(lexval));
+				pair ++;
+			} while(lexval && lexval == LP);
+
+			if(lexval == ID) {
+				char *id = yylval.pnd->cv.id;
+				logd2("defined meet id '%s'\n", id);
+				cur_num = !!find_macro_by_id(id);
+				logd2("push num: %d\n", cur_num);
+				vector_push(&outstack, &cur_num);
+			}else{
+				report_error("expected identifier here");
+				return_false();
+			}
+
+			for(;pair > 0; pair--) {
+				lexval = swallow_space();
+				logd2("defined meet '%s'\n", lexval_format(lexval));
+				if(lexval != RP) {
+					return_false();
+				}
+			}
+			cur_op = -1;
+		}
+
 		// number
 		if(cur_op == -1) {
 			top = vector_top(&opstack);
@@ -164,11 +198,9 @@ int match_const_macro_exp() {
 					case MacroOpNOT:	macro_unary_op(~);break;
 					case MacroOpPLUS:	macro_unary_op(+);break;
 					case MacroOpMINUS:	macro_unary_op(-);break;
-					case MacroOpDEFINED:{
-						// FIXME
+					default:
+						logw("ehcek it\n");
 						assert(0);
-					}
-					default:assert(0);
 				}
 			} while((top = vector_top(&opstack)) != NULL
 					&& is_unary_op[top[0]]);
@@ -176,14 +208,15 @@ int match_const_macro_exp() {
 		}else{
 			logd2("encounter op in stream:%s\n", op_s[cur_op]);
 			top = vector_top(&opstack);
-			// push all operator except ')'
-			//   even if current operator if '('
+
 			if(top &&
 				(
 				 (top[0] == MacroOpLP && cur_op != MacroOpRP)
 				 || (is_unary_op[cur_op])
 				)
 			  ) {
+				// push all operator except ')'
+				//   even if current operator if '('
 				logd2("push op:%s\n", op_s[cur_op]);
 				vector_push(&opstack, &cur_op);
 				continue;

@@ -1,7 +1,7 @@
 #include "front-com.h"
 #include "macro.h"
 
-#if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
+#if ! defined (YYSTYPE) && ! defined YYSTYPE_IS_DECLARED
 #define YYSTYPE_IS_DECLARED
 typedef union YYSTYPE {
 	node_t *pnd;
