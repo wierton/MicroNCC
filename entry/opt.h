@@ -5,7 +5,7 @@ enum {
 	CmdPrintSyntaxTree,
 	CmdPrintReduceStep,
 	CmdPreprocessOnly,
-	CmdNoSyntaxAnalysis,
+	CmdNoSemanticAnalysis,
 /* declare your own opt here
  */
 	CmdHelp,

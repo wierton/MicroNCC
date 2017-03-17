@@ -39,7 +39,7 @@ extern node_t *astroot;
 	MACRO_IF MACRO_ELIF MACRO_ELSE MACRO_ENDIF
 	MACRO_LINE MACRO_WARNING MACRO_ERROR MACRO_INCLUDE
 	IDELLIPSIS STRINGIFY CONCAT SPACE VA_ARGS DEFINED
-	NONTERMINAL_SYMBOL_END
+	NONTERMINAL_SYMBOL_END BAD_NODE
 
 %left COMMA
 %right ASSIGNOP DIVE MULTE MODE ADDE SUBE LSHIFTE RSHIFTE ANDE XORE ORE EQUOP
@@ -345,7 +345,7 @@ Exp
 	|NIL {$$=build_subast(AST_Exp_is_NIL, &@$, $1);}
 	|STRING_LIST {$$=build_subast(AST_Exp_is_STRING_LIST, &@$, $1);}
 	|LITERAL {$$=build_subast(AST_Exp_is_LITERAL, &@$, $1);}
-	|LP Exp RP {$$=build_subast(AST_Exp_is_LP_Exp_RP, &@$, $1, $2, $3);}
+	|LP Exp RP {$$=$2;}
 	|Exp LB Exp RB {$$=build_subast(AST_Exp_is_Exp_LB_Exp_RB, &@$, $1, $2, $3, $4);}
 	|Exp LP RP {$$=build_subast(AST_Exp_is_Exp_LP_RP, &@$, $1, $2, $3);}
 	|Exp LP ExpList RP {$$=build_subast(AST_Exp_is_Exp_LP_ExpList_RP, &@$, $1, $2, $3, $4);}
@@ -383,4 +383,222 @@ Exp
 	|Exp ASSIGNOP Exp {$$=build_subast(AST_Exp_is_Exp_ASSIGNOP_Exp, &@$, $1, $2, $3);}
 	|Exp EQUOP Exp {$$=build_subast(AST_Exp_is_Exp_EQUOP_Exp, &@$, $1, $2, $3);}
 	|Exp COMMA Exp {$$=build_subast(AST_Exp_is_Exp_COMMA_Exp, &@$, $1, $2, $3);}
+	|BAD_NODE {$$=build_subast(AST_Exp_is_BAD_NODE, &@$, $1);}
+;
+
+/* error recovery */
+Decln
+	:DeclnSpec error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$=build_subast(AST_Decln_is_DeclnSpec_SEMI, &@$, $1, semi_node);
+	}
+	|DeclnSpec InitorDeclrList error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@2);
+		$$=build_subast(AST_Decln_is_DeclnSpec_InitorDeclrList_SEMI, &@$, $1, $2, semi_node);
+	}
+;
+
+CompDecln
+	:DeclnSpec error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$=build_subast(AST_CompDecln_is_DeclnSpec_SEMI, &@$, $1, semi_node);
+	}
+	|DeclnSpec CompDeclrList error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@2);
+		$$=build_subast(AST_CompDecln_is_DeclnSpec_CompDeclrList_SEMI, &@$, $1, $2, semi_node);
+	}
+;
+
+ExpStmt
+	:Exp error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$=build_subast(AST_ExpStmt_is_Exp_SEMI, &@$, $1, semi_node);
+	}
+;
+
+Stmt
+	:Exp error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$=build_subast(AST_Stmt_is_Exp_SEMI, &@$, $1, semi_node);
+	}
+	|GOTO error {
+		report_error("expected identifer here");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$=build_subast(AST_Stmt_is_SEMI, &@$, semi_node);
+	}
+	|GOTO ID error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@2);
+		$$=build_subast(AST_Stmt_is_GOTO_ID_SEMI, &@$, $1, $2, semi_node);
+	}
+	|CONTINUE error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$=build_subast(AST_Stmt_is_CONTINUE_SEMI, &@$, $1, semi_node);
+	}
+	|BREAK error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$=build_subast(AST_Stmt_is_BREAK_SEMI, &@$, $1, semi_node);
+	}
+	|RETURN error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$=build_subast(AST_Stmt_is_RETURN_SEMI, &@$, $1, semi_node);
+	}
+	|RETURN Exp error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@2);
+		$$=build_subast(AST_Stmt_is_RETURN_Exp_SEMI, &@$, $1, $2, semi_node);
+	}
+	|DO Stmt WHILE LP Exp RP error {
+		report_error("missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@6);
+		$$=build_subast(AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6, semi_node);
+	}
+;
+
+Exp
+	:LP error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		node_t *rp_node = new_sym_node(RP, &@1);
+		$$=build_subast(AST_Exp_is_LP_Exp_RP, &@$, $1, bad_node, rp_node);
+	}
+	|LP Exp error {
+		report_error("expected ')' here");
+		$$=$2;
+	}
+	|INC error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|DEC error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|AND error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|ADD error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|SUB error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|NOT error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|LNOT error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|SIZEOF error {
+		report_error("expected expression or type here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|SIZEOF LP TypeName error {
+		report_error("expected ')' here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|MULT error {
+		report_error("expected expression here");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
+		$$=build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|Exp ADD error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp SUB error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp MULT error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp DIV error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp MOD error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp LSHIFT error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp RSHIFT error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp RELOP error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp EQ error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp NE error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp AND error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp XOR error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp OR error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp LAND error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp LOR error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp QOP error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp QOP Exp error {
+		report_error("expected ':' here");
+		$$=$1;
+	}
+	|Exp QOP Exp COLON error {
+		report_error("expected expression here");
+		$$=$1;
+	}
+	|Exp EQUOP error {
+		report_error("expected expression here");
+		$$=$1;
+	}
 ;

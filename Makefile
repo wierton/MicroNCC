@@ -9,7 +9,7 @@ COMPILER := parser
 # add your module name here
 ALL_PARTS := front lib entry
 
-.PHONY: unit-test count run run-preprocessor clean gdb $(ALL_PARTS)
+.PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)
 
 all: $(COMPILER)
 
@@ -39,7 +39,7 @@ run-preprocessor: $(COMPILER)
 clean:
 	rm -rf $(OBJ_DIR) *.gcno *.gcda *.gcov
 
-unit-test:clean
+branch-cover:clean
 	@mkdir -p $(OBJ_DIR)
 	@gcc $(foreach part,$(ALL_PARTS), $(shell find "$(part)" -name "*.c")) -include common.h -std=c11 $(UNIT_TEST_FLAGS) -o $(COMPILER)
 	@./$(COMPILER)

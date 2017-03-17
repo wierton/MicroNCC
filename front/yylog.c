@@ -77,9 +77,7 @@ int yyerr(const char *format, ...) {
 int yyerror(const char *format, ...) {
 	int done;
 	va_list ap;
-	extern int curlineno;
 	va_start(ap, format);
-	eprintf("%d: error type B: ", curlineno);
 	done = veprintf(format, ap);
 	eprintf("\n");
 	va_end (ap);

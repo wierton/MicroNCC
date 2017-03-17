@@ -1736,31 +1736,39 @@ case 117:
 YY_RULE_SETUP
 #line 219 "front/lexical.l"
 {
-						report_error("invalid number");
-						return symbol(NUM);
-					}
+	if(yytext[0] == '0') {
+		if(yytext[1] == 'x' || yytext[1] == 'X') {
+			report_error("invalid digit '%s' in hex constant", yytext);
+		}else{
+			report_error("invalid digit '%s' in octal constant", yytext);
+		}
+	}else{
+		report_error("invalid digit '%s' in decimal constant", yytext);
+	}
+	return symbol(NUM);
+}
 	YY_BREAK
 case 118:
 /* rule 118 can match eol */
 YY_RULE_SETUP
-#line 223 "front/lexical.l"
+#line 231 "front/lexical.l"
 {return reg(LITERAL);}
 	YY_BREAK
 case 119:
 /* rule 119 can match eol */
 YY_RULE_SETUP
-#line 224 "front/lexical.l"
+#line 232 "front/lexical.l"
 {return reg(STRING);}
 	YY_BREAK
 case 120:
 YY_RULE_SETUP
-#line 225 "front/lexical.l"
+#line 233 "front/lexical.l"
 {return reg(ID);}
 	YY_BREAK
 case 121:
 /* rule 121 can match eol */
 YY_RULE_SETUP
-#line 226 "front/lexical.l"
+#line 234 "front/lexical.l"
 {/*do nothing*/}
 	YY_BREAK
 case 122:
@@ -1768,7 +1776,7 @@ case 122:
 (yy_c_buf_p) = yy_cp -= 1;
 YY_DO_BEFORE_ACTION; /* set up yytext again */
 YY_RULE_SETUP
-#line 227 "front/lexical.l"
+#line 235 "front/lexical.l"
 {/*do nothing*/}
 	YY_BREAK
 case 123:
@@ -1778,25 +1786,24 @@ YY_LINENO_REWIND_TO(yy_cp - 1);
 (yy_c_buf_p) = yy_cp -= 1;
 YY_DO_BEFORE_ACTION; /* set up yytext again */
 YY_RULE_SETUP
-#line 228 "front/lexical.l"
+#line 236 "front/lexical.l"
 {
-						
-						report_error("error type A: invalid comment");
-					}
+	report_error("error type A: invalid comment");
+}
 	YY_BREAK
 case 124:
 YY_RULE_SETUP
-#line 232 "front/lexical.l"
+#line 239 "front/lexical.l"
 {
-						report_error("error type A: invalid character");
-					}
+	report_error("error type A: invalid character");
+}
 	YY_BREAK
 case 125:
 YY_RULE_SETUP
-#line 236 "front/lexical.l"
+#line 243 "front/lexical.l"
 ECHO;
 	YY_BREAK
-#line 1800 "front/lexical.c"
+#line 1807 "front/lexical.c"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -2811,7 +2818,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 236 "front/lexical.l"
+#line 243 "front/lexical.l"
 
 
 

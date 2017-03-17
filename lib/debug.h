@@ -36,8 +36,15 @@ int __attribute__((noinline)) set_break();
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[WARNING] \033[0m" "%s:%d: " "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__); \
 } while(0)
 
-#define logi(fmt, ...) \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_NORMAL "m[INFO] \033[0m" fmt, ## __VA_ARGS__)
+#ifdef DEBUG_MODULE
+#define logi(...) do { \
+	if(strcmp(__FILE__, DEBUG_MODULE) == 0) { \
+		eprintf(__VA_ARGS__); \
+	} \
+} while(0)
+#else
+#define logi(...) eprintf(__VA_ARGS__)
+#endif
 
 #define logl() \
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "line: %d, func:%s\n", __LINE__, __func__)

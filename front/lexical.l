@@ -217,21 +217,28 @@ volatile            {return qulfr(QulfrVolatile);}
 {float}             {return num('f');}
 
 {invalidnum}        {
-						report_error("invalid number");
-						return symbol(NUM);
-					}
+	if(yytext[0] == '0') {
+		if(yytext[1] == 'x' || yytext[1] == 'X') {
+			report_error("invalid digit '%s' in hex constant", yytext);
+		}else{
+			report_error("invalid digit '%s' in octal constant", yytext);
+		}
+	}else{
+		report_error("invalid digit '%s' in decimal constant", yytext);
+	}
+	return symbol(NUM);
+}
 {literal}           {return reg(LITERAL);}
 {string}            {return reg(STRING);}
 {id}                {return reg(ID);}
 {blockcomment}      {/*do nothing*/}
 {linecomment}       {/*do nothing*/}
 {invalidcomment}    {
-						
-						report_error("error type A: invalid comment");
-					}
+	report_error("error type A: invalid comment");
+}
 .					{
-						report_error("error type A: invalid character");
-					}
+	report_error("error type A: invalid character");
+}
 
 %%
 

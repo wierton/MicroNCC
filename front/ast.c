@@ -3,13 +3,12 @@
 
 #define MAX_SIZE (1024*1024*2)
 
-int curlineno;
 static mem_pool_t ndpool;
 node_t *astroot = NULL;
 
 extern bool is_print_reduce_step;
 extern bool is_only_preprocessor;
-extern bool is_no_syntax_analysis;
+extern bool is_no_semantic_analysis;
 
 void decrease_actionlevel();
 
@@ -78,7 +77,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	/*debug info*/
 	parent_node->production = nodetype;
 	parent_node->token = syntax_rules[nodetype].root_type;
-	parent_node->lineno = curlineno = yyinfo->first_line;
+	parent_node->lineno = yyinfo->first_line;
 	parent_node->column = yyinfo->first_column;
 
 	for(int i = 1; i < syntax_rules[nodetype].nr_child; i++) {
@@ -97,7 +96,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	parent_node->child = first_child;
 	va_end(vlist);
 
-	if(!is_only_preprocessor && !is_no_syntax_analysis) {
+	if(!is_only_preprocessor && !is_no_semantic_analysis) {
 		syntax_analysis(parent_node);
 		if(get_child_node(parent_node, RC))
 			decrease_actionlevel();

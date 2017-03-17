@@ -26,7 +26,7 @@ static struct {
 	[CmdPrintSyntaxTree] = {NULL, "print-syntax-tree"},
 	[CmdPrintReduceStep] = {NULL, "print-reduce-step"},
 	[CmdPreprocessOnly]  = {"E", NULL},
-	[CmdNoSyntaxAnalysis]= {NULL, "no-syntax-analysis"},
+	[CmdNoSemanticAnalysis]= {NULL, "no-semantic-analysis"},
 
 	/*----------*/
 	[CmdHelp] = {"h", "help"},
@@ -64,11 +64,11 @@ void print_help_information() {
 	const char help[] = \
 	"Usage: MicroNCC [options] [files]\n"
 	"Options:\n"
-	" -E                    Preprocess only\n"
+	" -E                     Preprocess only\n"
 	"\n"
-	" --no-syntax-analysis  Forbidden syntax analysis\n"
-	" --print-syntax-tree   Print the syntax tree of source code\n"
-	" --print-reduce-step   Print reduce step while reducing\n"
+	" --no-semantic-analysis Forbidden syntax analysis\n"
+	" --print-syntax-tree    Print the syntax tree of source code\n"
+	" --print-reduce-step    Print reduce step while reducing\n"
 	"\n"	
 	"This program built for nanos\n"
 	"Report bugs to <https://github.com/Wierton/MicroNCC>\n";
@@ -158,7 +158,7 @@ int main(int argc, char *argv[])
 	init_vector();
 
 	/*int front module*/
-	//init_front();
+	init_front();
 
 	/*init your own module*/
 

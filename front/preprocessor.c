@@ -729,18 +729,18 @@ void macro_expansion(macro_t *ma) {
 		logd2("each value:");
 		for(int i = 0; i < vector_size(&paraindex); i++) {
 			int *p = vector_ptr(&paraindex);
-			fprintf(stderr, "%d, ", p[i]);
+			logi("%d, ", p[i]);
 		}
-		fprintf(stderr, "\n");
+		logi("\n");
 
 		for(int i = 0; i < vector_size(&paraindex) - 1; i++) {
 			int *p = vector_ptr(&paraindex);
 			logd2("arg[%d]: ", i);
 			for(int j = p[i]; j < p[i + 1]; j ++) {
 				buffered_token_t *pbuft = vector_ptr(&paralist);
-				fprintf(stderr, "%s ", token_format(pbuft[j].pnd));
+				logi("%s ", token_format(pbuft[j].pnd));
 			}
-			fprintf(stderr, "\n");
+			logi("\n");
 		}
 #endif
 	}
@@ -1075,7 +1075,7 @@ int init_macro() {
 #ifdef __DEBUG__
 	UNIT_TEST_START;
 
-	// is_report_to_stdout = false;
+	is_report_to_stdout = false;
 	
 	struct {
 		char *sample, *ans;

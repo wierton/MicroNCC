@@ -118,3 +118,15 @@ char *copy_string_l(const char *s, size_t len) {
 char *copy_string(const char *s) {
 	return copy_string_l(s, strlen(s));
 }
+
+int module_log(const char *format, ...) {	
+	va_list ap;
+	va_start(ap, format);
+	int len = 0;
+#ifdef DEBUG_MODULE
+	if(strcmp(__FILE__, DEBUG_MODULE) == 0) {
+		len = vfprintf(stderr, format, ap);
+	}
+#endif
+	return len;
+}
