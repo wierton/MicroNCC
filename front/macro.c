@@ -173,12 +173,11 @@ int match_const_macro_exp() {
 	// warning: no floating, no zero division
 	// invoke macro: #if MACRO(1, 2)
 
-	int os[2];  // [bt|val]
-	int ret = 0;
+	int ret = 0, cur_num;
 	int last_token = -1;
 	vec_t opstack, outstack;
 	vector_init(&opstack, sizeof(int));
-	vector_init(&outstack, sizeof(int) * 2);
+	vector_init(&outstack, sizeof(int));
 
 	while(1) {
 		int cur_op = -1;
@@ -191,11 +190,11 @@ int match_const_macro_exp() {
 		assert(pnd->token < sizeof(token2macro_token));
 		if(pnd->token == NUM) {
 			if(pnd->cv.t == SpecTypeInt32){
-				os[0] = pnd->cv.i;
-				os[1] = 0;
-				logd2("push num:%d\n", os[0]);
-				vector_push(&outstack, os);
+				cur_num = pnd->cv.i;
+				logd2("push num:%d\n", cur_num);
+				vector_push(&outstack, &cur_num);
 			}else{
+				report_error("only 32bit interger can appear in macro expression");
 				// FIXME: report error
 				assert(0);
 			}
@@ -445,7 +444,7 @@ void match_macro_store_token(macro_t *ma, int token) {
 int match_macro_store_all_token(macro_t  *ma) {
 	int lexval = -1;
 	while(lexval && lexval != NEWLINE) {
-		logd2("loop lexval:%s\n", lexval_format(lexval));
+		logd2("store all token, loop lexval:%s\n", lexval_format(lexval));
 		// extract and store a token
 		lexval = swallow_space();
 		match_macro_store_token(ma, lexval);
@@ -519,7 +518,10 @@ int match_macro() {
 		ma->argv = require_memory(sizeof(macro_arg_t) * ma->argc);
 	}else if(lexval == NEWLINE){
 		ma->bt = MacroNil;
-		return swallow_blank_and_newline();
+		lexval = swallow_blank_and_newline();
+		logdw("match macro with quited token %s\n", lexval_format(lexval));
+		logdw("%s\n", macro_format(ma));
+		return lexval;
 	}else{
 		ma->bt = MacroNormal;
 		if(lexval == CONCAT) {
@@ -996,6 +998,50 @@ int skip_branch() {
 	return lexval;
 }
 
+int preprocessor_ifdef() {
+	int lexval = swallow_space();
+	if(lexval != ID) {
+		report_error("expected identifer here");
+		// default: false
+		lexval = skip_branch();
+	}else{
+		char *id = yylval.pnd->cv.id;
+		logd2("ifdef %s\n", id);
+		if(find_macro_by_id(id)) {
+			int cond = 1;
+			vector_push(&cond_buffer, &cond);
+			lexval = swallow_blank_and_newline();
+		}else{
+			logd2("ifdef failed: %s\n", id);
+			lexval = skip_branch();
+		}
+	}
+	logd2("ifdef return token %s\n", lexval_format(lexval));
+	return lexval;
+}
+
+int preprocessor_ifndef() {
+	int lexval = swallow_space();
+	if(lexval != ID) {
+		report_error("expected identifer here");
+		// default: false
+		lexval = skip_branch();
+	}else{
+		char *id = yylval.pnd->cv.id;
+		logd2("ifndef %s\n", id);
+		if(!find_macro_by_id(id)) {
+			int cond = 1;
+			vector_push(&cond_buffer, &cond);
+			lexval = swallow_blank_and_newline();
+		}else{
+			logd2("ifndef failed: %s\n", id);
+			lexval = skip_branch();
+		}
+	}
+	logd2("ifndef return token %s\n", lexval_format(lexval));
+	return lexval;
+}
+
 int preprocessor_if() {
 	int lexval = -1;
 	int cond = match_const_macro_exp();
@@ -1092,6 +1138,8 @@ int yy_judge(int lexval) {
 	case SPACE:       lexval = next_token_from_all(); break;
 	case NEWLINE:     lexval = next_token_from_all(); break;
 	case MACRO_DEFINE:lexval = match_macro();         break;
+	case MACRO_IFDEF: lexval = preprocessor_ifdef();  break;
+	case MACRO_IFNDEF:lexval = preprocessor_ifndef(); break;
 	case MACRO_IF:	  lexval = preprocessor_if();	  break;
 	case MACRO_ELIF:  lexval = preprocessor_elif();	  break;
 	case MACRO_ELSE:  lexval = preprocessor_else();	  break;
@@ -1117,6 +1165,8 @@ int yy_need_rejudge(int lexval) {
 		case NEWLINE:     rejudge = true;break;
 		case MACRO:       rejudge = true;break;
 		case MACRO_DEFINE:rejudge = true;break;
+		case MACRO_IFDEF: rejudge = true;break;
+		case MACRO_IFNDEF:rejudge = true;break;
 		case MACRO_IF:	  rejudge = true;break;
 		case MACRO_ELIF:  rejudge = true;break;
 		case MACRO_ELSE:  rejudge = true;break;

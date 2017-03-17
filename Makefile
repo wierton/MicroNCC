@@ -15,7 +15,8 @@ all: $(COMPILER)
 
 # use your own testcase
 # TESTCASE := test/more.c
-TESTCASE := test/macro_test.c
+# TESTCASE := test/macro_test.c
+TESTCASE := common.h
 
 include Makefile.build
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))

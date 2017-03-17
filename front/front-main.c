@@ -1,5 +1,6 @@
 #include "front-com.h"
 
+// some function declarations
 int semantic_analysis(void *root);
 void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
@@ -7,11 +8,18 @@ int init_lexical(), init_macro();
 
 /*global declaration*/
 FILE *fp = NULL;
+
+// root of syntax tree
 extern node_t *astroot;
 
+// option: preprocess only
 extern bool is_only_preprocessor;
 
+// option to forbid syntax analysis
 bool is_no_syntax_analysis = false;
+
+// line header
+extern char *yylineptr, *yytext;
 
 /*global onoff*/
 bool is_print_ast = false;
@@ -61,6 +69,8 @@ int init_front() {
 
 	/*restart parser*/
 	yyrestart(fp);
+	// set line header
+	yylineptr = yytext;
 
 	if(is_only_preprocessor) {
 		preprocessor();

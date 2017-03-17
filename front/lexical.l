@@ -188,8 +188,6 @@ enum                {return symbol(ENUM);}
 union               {return symbol(UNION);}
 struct              {return symbol(STRUCT);}
 NULL                {return symbol(NIL);}
-true                {return symbol(TRUE);}
-false               {return symbol(FALSE);}
 
 if                  {return symbol(IF);}
 else                {return symbol(ELSE);}
@@ -231,8 +229,7 @@ volatile            {return qulfr(QulfrVolatile);}
 						report_error("error type A: invalid comment");
 					}
 .					{
-						//FIXME
-						//yydbg(yylineno, yycolumn-yyleng, yyleng, ErrorUnknownToken);
+						report_error("error type A: invalid character");
 					}
 
 %%

@@ -29,7 +29,7 @@ extern node_t *astroot;
 	STRUCT UNION ENUM ELLIPSIS
 	CASE DEFAULT IF ELSE SWITCH WHILE DO FOR GOTO CONTINUE BREAK RETURN
 	LC RC LB RB LP RP SEMI
-	TYPE NIL TRUE FALSE
+	TYPE NIL
 	CHAR SHORT INT LONG SIGNED UNSIGNED FLOAT DOUBLE VOID
 	BOOL INT8T INT16T INT32T INT64T UINT8T UINT16T UINT32T UINT64T
 	FLOAT32T FLOAT64T SIZET OFFT UINTPTRT
@@ -343,8 +343,6 @@ Exp
 	:ID {$$=build_subast(AST_Exp_is_ID, &@$, $1);}
 	|NUM {$$=build_subast(AST_Exp_is_NUM, &@$, $1);}
 	|NIL {$$=build_subast(AST_Exp_is_NIL, &@$, $1);}
-	|TRUE {$$=build_subast(AST_Exp_is_TRUE, &@$, $1);}
-	|FALSE {$$=build_subast(AST_Exp_is_FALSE, &@$, $1);}
 	|STRING_LIST {$$=build_subast(AST_Exp_is_STRING_LIST, &@$, $1);}
 	|LITERAL {$$=build_subast(AST_Exp_is_LITERAL, &@$, $1);}
 	|LP Exp RP {$$=build_subast(AST_Exp_is_LP_Exp_RP, &@$, $1, $2, $3);}
