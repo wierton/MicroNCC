@@ -26,7 +26,6 @@ int echo(char* str)
 
 int main(){
 	int oct1 = .3;
-	int hex1 = ~0x4512ad;//invalid token ~
 	int hex2 = 0x4512ad;
 	int hex3 = 0x45hasjkd;//invalid hex number
 	int hex4 = 0xa4a5s6d45;//invalid hex number
@@ -36,28 +35,39 @@ int main(){
 	float f1 = .3;
 	float f2 = 0.;
 	float f3 = 0.1;
-	float f4 = 0.3e4;
-	float f5 = +0.1;
-	float f6 = 0.3e;//invalid float
+	float f4 = .3e0;
+	float f5 = .e0;//invalid float
+	float f6 = 0e0;
+	float f7 = 3e4;
+	float f8 = 03e4;
+	float f9 = 0.3E4;
+	float f10 = +0.1;
+	float f11 = 0.3e;//invalid float
+	float f12 = 0.3e4.5;//invalid float
+	float f13 = .3e4.5;//invalid float
 
 	struct Complex {
 		int real;
 		float img;
 	} complex;
 
-	string1 = "Hello\" World!";
-	string2 = "prefix""suffix";//valid string
-	string2 = "prefix"  "suffix";//valid string
-	string2 = "prefix"			 "suffix";//valid string
-	string2 = "prefix"
-	"suffix";//valid string
-	if(1){a=1;}
+	char char1='1';
+	char char2='123';
+
+	char *string1 = "Hello\" World!";
+	char *string2 = "prefix""suffix";
+	char *string2 = "prefix"  "suffix";
+	char *string2 = "prefix"	 	  "suffix";
+	char *string2 = "prefix"
+	"suffix";
+	if(1){a=1}
 	else{b=1;}
 
 	test=a+b*c/d;
 
 	do{/*statement*/b=3;}while(1);
-	for(/*st*/c=0;/*cond*/c<12;/*step*/c=c+1){c=c+1;};
+	for(/*st*/c=0;/*cond*/c+12;/*step*/c=c+1){c=c+1;};
 
 	return 0;
 }
+/*

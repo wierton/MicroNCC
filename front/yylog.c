@@ -5,7 +5,7 @@ const int line_width = 60;
 char error_text[1024];
 
 // report syntax error to stdout
-int is_report_to_stdout = false;
+int is_report_to_stdout = true;
 
 // current location
 extern int yylineno, yycolumn, yyleng;

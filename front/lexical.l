@@ -69,14 +69,14 @@ static int equop(int token);
 %option yylineno
 %option noyywrap
 
-float            (([0-9]+\.([0-9]+)?)|(([0-9]+)?\.([0-9]+)))([eE][+-]?[0-9]+)?
+float            ((([0-9]+\.([0-9]+)?)|(([0-9]+)?\.([0-9]+)))([eE][+-]?[0-9]+)?)|([0-9]+[eE][+-]?[0-9]+)
 int              ([1-9][0-9]*|0)
 hex              0[xX][0-9a-fA-F]+
 oct              0[1-7][0-7]*
 invalidnum       \.*[0-9][_a-zA-Z0-9\.]*
 singlestring     \"([^\"]*(\\\")?)*\"
 string           {singlestring}([ \t\r\n]*{singlestring})*
-literal          (\'([^\']*(\\\')?)*\'[ \t\r\n]*)+
+literal          \'([^\']*(\\\')?)*\'
 id               [_a-zA-Z][_a-zA-Z0-9]*
 nb               [ \t\f\r]*
 blockcomment     (?s:\/\*([^\*]|\*[^\/])*\*\/)
@@ -217,9 +217,11 @@ volatile            {return qulfr(QulfrVolatile);}
 {float}             {return num('f');}
 
 {invalidnum}        {
-	if(yytext[0] == '0') {
+	if(strseek(yytext, '.')) {
+		report_error("invalid digit '%s' in floating constant", yytext);
+	}else if(yytext[0] == '0') {
 		if(yytext[1] == 'x' || yytext[1] == 'X') {
-			report_error("invalid digit '%s' in hex constant", yytext);
+			report_error("invalid digit '%s' in hexadecimal constant", yytext);
 		}else{
 			report_error("invalid digit '%s' in octal constant", yytext);
 		}
@@ -234,10 +236,10 @@ volatile            {return qulfr(QulfrVolatile);}
 {blockcomment}      {/*do nothing*/}
 {linecomment}       {/*do nothing*/}
 {invalidcomment}    {
-	report_error("error type A: invalid comment");
+	report_error("unterminated comment");
 }
 .					{
-	report_error("error type A: invalid character");
+	report_error("stray '%s' in program", yytext);
 }
 
 %%
