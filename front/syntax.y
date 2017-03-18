@@ -462,6 +462,11 @@ Stmt
 		node_t *semi_node = new_sym_node(SEMI, &@6);
 		$$=build_subast(AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6, semi_node);
 	}
+	|error ELSE {
+		report_error("'else' without a previous 'if'");
+		node_t *semi_node = new_sym_node(SEMI, &@2);
+		$$=build_subast(AST_Stmt_is_SEMI, &@2, semi_node);
+	}
 ;
 
 Exp

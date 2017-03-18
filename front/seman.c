@@ -807,10 +807,10 @@ size_t register_member_to_uos_compdeclr(type_t *dt, node_t *compdecln) {
 		case AST_CompDeclr_is_COLON_Exp:
 			//int :2;
 			if(!(get_type_relation(bt, bt) & CBitop)){
-				yyerr("error: bit-field '' has invalid type\n");
+				report_error("error: bit-field '' has invalid type\n");
 				assert(0);
 			}else if(exp->cv._32 > declnspec->dt->w * 8) {
-				yyerr("error: bit-field width exceeds type width\n");
+				report_error("error: bit-field width exceeds type width\n");
 				assert(0);
 			}
 			argv[cnt].w = exp->cv._32;
@@ -820,10 +820,10 @@ size_t register_member_to_uos_compdeclr(type_t *dt, node_t *compdecln) {
 			//int a:2;
 			//error: bitwise width exceeds type width
 			if(!(get_type_relation(bt, bt) & CBitop)){
-				yyerr("error: bit-field '' has invalid type\n");
+				report_error("error: bit-field '' has invalid type\n");
 				assert(0);
 			}else if(exp->cv._32 > compdeclr->dt->w * 8) {
-				yyerr("error: bit-field width exceeds type width\n");
+				report_error("error: bit-field width exceeds type width\n");
 				assert(0);
 			}
 			argv[cnt].w = exp->cv._32;

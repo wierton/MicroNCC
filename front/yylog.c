@@ -4,7 +4,8 @@ const int line_width = 60;
 
 char error_text[1024];
 
-int is_report_to_stdout = true;
+// report syntax error to stdout
+int is_report_to_stdout = false;
 
 // current location
 extern int yylineno, yycolumn, yyleng;
@@ -61,15 +62,6 @@ int report_error(const char *format, ...) {
 	}
 	printf("\033[1;32m^\033[0m\n");
 
-	return done;
-}
-
-int yyerr(const char *format, ...) {
-	int done;
-	va_list ap;
-	va_start(ap, format);
-	done = veprintf(format, ap);
-	va_end(ap);
 	return done;
 }
 

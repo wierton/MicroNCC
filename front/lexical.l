@@ -74,7 +74,7 @@ int              ([1-9][0-9]*|0)
 hex              0[xX][0-9a-fA-F]+
 oct              0[1-7][0-7]*
 invalidnum       \.*[0-9][_a-zA-Z0-9\.]*
-singlestring     \"([^\"]*(\\\")?)\"
+singlestring     \"([^\"]*(\\\")?)*\"
 string           {singlestring}([ \t\r\n]*{singlestring})*
 literal          (\'([^\']*(\\\')?)*\'[ \t\r\n]*)+
 id               [_a-zA-Z][_a-zA-Z0-9]*
