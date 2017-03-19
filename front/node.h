@@ -107,16 +107,16 @@ typedef struct exp_const_part_t{
 	//FIXME
 	/* note: some collision in AST node
 	 *    Enumor->_32 and Enumor->t
-	 *    TypeSpec->t(combine type)
-	 *    DeclnSpec->t(combine type), DeclnSpec->ex(qulfr)
-	 *    TypeQulfr->ex(qulfr)
+	 *    TypeSpec->ct(combine type)
+	 *    DeclnSpec->ct(combine type), DeclnSpec->qulfr
+	 *    TypeQulfr->qulfr
 	 *
-	 *    StarList->t(pointer level), StarList->ex(qulfr)
-	 *    TypeQulfrList->ex(qulfr)
-	 *    TypeQulfr->ex(qulfr)
+	 *    StarList->qulfr(qualifier)
+	 *    TypeQulfrList->qulfr
+	 *    TypeQulfr->qulfr
 	 *
-	 *    Declr->ex(qulfr), Declr->id
-	 *    DirectDeclr->ex(qulfr), DirectDeclr->id
+	 *    Declr->qulfr, Declr->id
+	 *    DirectDeclr->qulfr, DirectDeclr->id
 	 *
 	 *    IdList->cnt, IdList->pid
 	 *    ParaList->cnt, ParaList->pid
@@ -133,11 +133,12 @@ typedef struct exp_const_part_t{
 	 *    Exp->t(const or not), Exp->_32(value), Exp->str
 	 */
 	union {
-		int t; //sometimes store extra information of tree node
-		char *id;
-		char *str;
-		char **pid;
-		struct type_t *type;
+		int t;               // basic type
+		int ct;              // combine type
+		char *id;            // identifer
+		char *str;           // string
+		char **pid;          // two level pointer to char
+		struct type_t *type; // type
 		imm_t *mm;
 	};
 
@@ -146,10 +147,11 @@ typedef struct exp_const_part_t{
 		uint8_t _u8;uint16_t _u16;uint32_t _u32;uint64_t _u64;
 		float _f32; double _f64;
 		int i;float f;double llf;
+		// above member record interger or floating value
 		/*---------------------------------------------------*/
-		int ex;
-		int cnt;
-		off_t off;
+		int qulfr; // qualifier
+		int cnt;   // count
+		off_t off; // offset
 	};
 } exp_const_part_t;
 

@@ -79,17 +79,18 @@ ident_info_t *find_variable(char *vn) {
 /* typedef extern static auto register const volatile */
 void analyse_decln_is_declnspec(node_t *root) {
 	//FIXME
-	//node_t *declnspec = get_child_node_w(root, DeclnSpec);
+	// node_t *declnspec = get_child_node_w(root, DeclnSpec);
+	// type_t *dstype = declnspec->dt;
 	
 }
 
 int assign_value_of_enumorlist(node_t *enumorlist, int st) {
-	//first child: enumorlist
+	// first child: enumorlist
 	if(enumorlist->production == AST_EnumorList_is_EnumorList_COMMA_Enumor){
 		node_t *subenumorlist = get_child_node_w(enumorlist, EnumorList);
 		st = assign_value_of_enumorlist(subenumorlist, st);
 	}
-	//next child: enumor
+	// next child: enumor
 	node_t *enumor = get_child_node_w(enumorlist, Enumor);
 	if(enumor->production == AST_Enumor_is_ID) {
 		enumor->cv._32 = st;
@@ -104,7 +105,7 @@ int assign_value_of_enumorlist(node_t *enumorlist, int st) {
 
 void analyse_typespec(node_t *root) {
 	root->dt = root->child->dt;
-	root->cv.t = root->child->cv.t;//t records combine type
+	root->cv.ct = root->child->cv.ct;//t records combine type
 }
 
 void analyse_enumspec(node_t *root) {
@@ -126,69 +127,72 @@ void analyse_enumor_is_id(node_t *root) {
 void analyse_enumor_is_id_assign_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	node_t *idnode = get_child_node_w(root, ID);
-	char *vn = idnode->cv.id;
+	char *id = idnode->cv.id;
 	int rel = get_type_relation(exp->dt->bt, exp->dt->bt);
 	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
-	//FIXME
 	if(exp->cv.t == PrConstValue) {
 		if(rel & CBitop) {
-			//valid case, register constant
+			// valid case, register constant
 			root->cv = exp->cv;
-			push_variable(vn, type, root);
+			push_variable(id, type, root);
 		}else{
-			//TODO:not a integer constant
+			report_error("enumerator value for '%s' is not an integer constant", id);
 		}
 	}else{
-		//TODO:not a constant
+		report_error("enumerator value for '%s' is not an integer constant", id);
 	}
 }
 
 void analyse_declnspec_is_typespec(node_t *root) {
 	node_t *typespec = get_child_node_w(root, TypeSpec);
-	root->dt = typespec->dt;
-	root->cv.t = typespec->cv.t;//t records combine type
+	root->dt = typespec->dt;       // actual type pointer
+	root->cv.ct = typespec->cv.ct; // t records combine type
 }
 
 void analyse_declnspec_is_typespec_declnspec(node_t *root) {
-	//combine ct, transmit ex
+	// combine ct, transmit ex
 	node_t *typespec = get_child_node_w(root, TypeSpec);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
-	root->cv.ex = declnspec->cv.ex;//transmit type qulfr
+	root->cv.qulfr = declnspec->cv.qulfr; // transmit type qulfr
 	/* structure of cv.t
 	 * 31               15       7        0
 	 * +----------------+--------+--------+
 	 * |       ct       |   bt   |   0/1  |
 	 * +----------------+--------+--------+
+	 *
+	 * 0/1 field:
+	 *   0 means invalid to combine,
+	 *   1 means can be combine again
 	 */
-	if((typespec->cv.t & 1) && (declnspec->cv.t & 1)) {
-		root->cv.t = typespec->cv.t | declnspec->cv.t;//t records combine type
-		if((DWORD2_PART1(typespec->cv.t) & CombineTypeLong)
-		&& (DWORD2_PART1(declnspec->cv.t) & CombineTypeLong)){
-			root->cv.t |= (CombineTypeLongLong << 16);
+	if((typespec->cv.ct & 1) && (declnspec->cv.ct & 1)) {
+		root->cv.ct = typespec->cv.ct | declnspec->cv.ct; // ct records combine type
+		if((DWORD2_PART1(typespec->cv.ct) & CombineTypeLong)
+		&& (DWORD2_PART1(declnspec->cv.ct) & CombineTypeLong)){
+			// combine two `long` type into `long long`
+			root->cv.ct |= (CombineTypeLongLong << 16);
 		}
-		int btype = convert_ctype2type(DWORD2_PART1(root->cv.t));
-		if(btype == -1) {//invalid combination
-			root->cv.t &= ~1;
+		int bt = convert_ctype2type(DWORD2_PART1(root->cv.ct));
+		if(bt == -1) { // invalid combination
+			root->cv.ct &= ~1; // set 0/1 field to zero
 			root->dt = convert_btype_to_pointer(SpecTypeBad);
 		}else{
-			root->dt = convert_btype_to_pointer(btype);
+			root->dt = convert_btype_to_pointer(bt);
 		}
 	}else{
-		//TODO:invalid combination
-		//may need some strategies to report error to upper node so to
-		//  omit further type combination
-		root->cv.t &= ~1;
-		//once fail to combine, transmit null spec to upper node
-		root->dt = convert_btype_to_pointer(SpecTypeInt32);
-		assert(0);
+		// TODO:invalid combination
+		//  may need some strategies to report error to
+		//  upper node so to omit further type combination
+		root->cv.ct &= ~1;
+		// once fail to combine, transmit null spec to upper node
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 	}
 }
 
 void analyse_declnspec_is_typequlfr(node_t *root) {
 	//default dt and ct, transmit ex
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
-	root->cv.ex = typequlfr->cv.ex;//ex records combine qulfr
-	root->cv.t = 1;//1 means combinable
+	root->cv.qulfr = typequlfr->cv.qulfr;//ex records combine qulfr
+	root->cv.ct = 1;//1 means combinable
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);//default to be int32 if no typespec found
 }
 
@@ -197,8 +201,8 @@ void analyse_declnspec_is_typequlfr_declnspec(node_t *root) {
 	//FIXME:invalid combination of qualifier
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
-	root->cv.ex = typequlfr->cv.ex | declnspec->cv.ex;//ex records combine qulfr
-	root->cv.t = declnspec->cv.t;//deliver combine type to upper node
+	root->cv.qulfr = typequlfr->cv.qulfr | declnspec->cv.qulfr;//ex records combine qulfr
+	root->cv.ct = declnspec->cv.ct;//deliver combine type to upper node
 	root->dt = declnspec->dt;
 }
 
@@ -220,7 +224,7 @@ void analyse_starlist_is_mult_typequlfrlist(node_t *root) {
 	root->dt->w = get_width_of_btype(SpecTypePointer);
 	root->dt->bt = SpecTypePointer;
 	root->dt->comp.pl = 1;
-	root->cv.ex = typequlfrlist->cv.ex;//transmit qulfr
+	root->cv.qulfr = typequlfrlist->cv.qulfr;//transmit qulfr
 }
 
 void analyse_starlist_is_mult_starlist(node_t *root) {
@@ -229,7 +233,7 @@ void analyse_starlist_is_mult_starlist(node_t *root) {
 	node_t *starlist = get_child_node_w(root, StarList);
 	root->dt = starlist->dt;
 	root->dt->comp.pl ++;
-	root->cv.ex = starlist->cv.ex;//transmit qualifier
+	root->cv.qulfr = starlist->cv.qulfr;//transmit qualifier
 }
 
 void analyse_starlist_is_mult_typequlfrlist_starlist(node_t *root) {
@@ -239,20 +243,20 @@ void analyse_starlist_is_mult_typequlfrlist_starlist(node_t *root) {
 	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
 	root->dt = starlist->dt;
 	root->dt->comp.pl ++;
-	root->cv.ex = starlist->cv.ex | typequlfrlist->cv.ex;//combine qulfr
+	root->cv.qulfr = starlist->cv.qulfr | typequlfrlist->cv.qulfr;//combine qulfr
 }
 
 //TypeQulfrList
 void analyse_typequlfrlist_is_typequlfr(node_t *root) {
 	//cv.ex records qulfr
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
-	root->cv.ex = typequlfr->cv.ex;
+	root->cv.qulfr = typequlfr->cv.qulfr;
 }
 
 void analyse_typequlfrlist_is_typequlfrlist_typequlfr(node_t *root) {
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
 	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
-	root->cv.ex = typequlfr->cv.ex | typequlfrlist->cv.ex;
+	root->cv.qulfr = typequlfr->cv.qulfr | typequlfrlist->cv.qulfr;
 }
 
 //Declr
@@ -270,7 +274,7 @@ void analyse_declr_is_starlist_directdeclr(node_t *root) {
 	node_t *starlist = get_child_node_w(root, StarList);
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 	//FIXME: ex and str collide
-	root->cv.ex = starlist->cv.ex;//qualifier
+	root->cv.qulfr = starlist->cv.qulfr;//qualifier
 	root->cv.id = directdeclr->cv.id;
 	//set dt, assume:
 	//  1. DirectDeclr's dt has been filled
@@ -314,7 +318,7 @@ void analyse_declr_is_directdeclr(node_t *root) {
 	//TODO: id and type
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 	type_t *drdt = directdeclr->dt;
-	root->cv.ex = directdeclr->cv.ex;
+	root->cv.qulfr = directdeclr->cv.qulfr;
 	root->dt = drdt;//datatype
 	root->cv.id = directdeclr->cv.id;//variable name
 	//default type

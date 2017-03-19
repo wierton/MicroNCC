@@ -845,19 +845,19 @@ static int reg_macro_func();
 // __FILE__
 static int reg_macro_file();
 // symbol
-static int symbol(int syntaxval);
+static int node_sym(int syntaxval);
 // qualifier
-static int qulfr(int token);
+static int node_qulfr(int token);
 // type: int, float, double
-static int type(int rawtoken, int typeinfo);
+static int node_type(int rawtoken, int typeinfo);
 // number
-static int num(int specval);
+static int node_num(int specval);
 // id, string, literal
-static int reg(int syntaxval);
+static int node_reg(int syntaxval);
 // relation operator: <, >, <=, >=, ==, !=
-static int relop(int token);
+static int node_relop(int token);
 // assign operator: <<=, >>=, +=, -=, *=, /=
-static int equop(int token);
+static int node_equop(int token);
 
 #line 863 "front/lexical.c"
 
@@ -1153,72 +1153,72 @@ do_action:	/* This label is used only to access EOF actions. */
 case 1:
 YY_RULE_SETUP
 #line 87 "front/lexical.l"
-{return symbol(MACRO_DEFINE);}
+{return node_sym(MACRO_DEFINE);}
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
 #line 88 "front/lexical.l"
-{return symbol(MACRO_UNDEF);}
+{return node_sym(MACRO_UNDEF);}
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
 #line 89 "front/lexical.l"
-{return symbol(MACRO_IFDEF);}
+{return node_sym(MACRO_IFDEF);}
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
 #line 90 "front/lexical.l"
-{return symbol(MACRO_IFNDEF);}
+{return node_sym(MACRO_IFNDEF);}
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
 #line 91 "front/lexical.l"
-{return symbol(MACRO_IF);}
+{return node_sym(MACRO_IF);}
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
 #line 92 "front/lexical.l"
-{return symbol(MACRO_ELIF);}
+{return node_sym(MACRO_ELIF);}
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
 #line 93 "front/lexical.l"
-{return symbol(MACRO_ELSE);}
+{return node_sym(MACRO_ELSE);}
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
 #line 94 "front/lexical.l"
-{return symbol(MACRO_ENDIF);}
+{return node_sym(MACRO_ENDIF);}
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
 #line 95 "front/lexical.l"
-{return symbol(MACRO_LINE);}
+{return node_sym(MACRO_LINE);}
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
 #line 96 "front/lexical.l"
-{return symbol(MACRO_WARNING);}
+{return node_sym(MACRO_WARNING);}
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
 #line 97 "front/lexical.l"
-{return symbol(MACRO_ERROR);}
+{return node_sym(MACRO_ERROR);}
 	YY_BREAK
 case 12:
 YY_RULE_SETUP
 #line 98 "front/lexical.l"
-{return symbol(MACRO_INCLUDE);}
+{return node_sym(MACRO_INCLUDE);}
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
 #line 99 "front/lexical.l"
-{return symbol(STRINGIFY);}
+{return node_sym(STRINGIFY);}
 	YY_BREAK
 case 14:
 YY_RULE_SETUP
 #line 100 "front/lexical.l"
-{return symbol(CONCAT);}
+{return node_sym(CONCAT);}
 	YY_BREAK
 case 15:
 YY_RULE_SETUP
@@ -1238,247 +1238,247 @@ YY_RULE_SETUP
 case 18:
 YY_RULE_SETUP
 #line 104 "front/lexical.l"
-{return symbol(VA_ARGS);}
+{return node_sym(VA_ARGS);}
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
 #line 105 "front/lexical.l"
-{return symbol(DEFINED);}
+{return node_sym(DEFINED);}
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
 #line 107 "front/lexical.l"
-{return symbol(ASSIGNOP);}
+{return node_sym(ASSIGNOP);}
 	YY_BREAK
 case 21:
 YY_RULE_SETUP
 #line 108 "front/lexical.l"
-{return symbol(EQ);}
+{return node_sym(EQ);}
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
 #line 109 "front/lexical.l"
-{return symbol(NE);}
+{return node_sym(NE);}
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
 #line 110 "front/lexical.l"
-{return relop(LT);}
+{return node_relop(LT);}
 	YY_BREAK
 case 24:
 YY_RULE_SETUP
 #line 111 "front/lexical.l"
-{return relop(LE);}
+{return node_relop(LE);}
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
 #line 112 "front/lexical.l"
-{return relop(GT);}
+{return node_relop(GT);}
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
 #line 113 "front/lexical.l"
-{return relop(GE);}
+{return node_relop(GE);}
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
 #line 115 "front/lexical.l"
-{return symbol(LSHIFT);}
+{return node_sym(LSHIFT);}
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
 #line 116 "front/lexical.l"
-{return symbol(RSHIFT);}
+{return node_sym(RSHIFT);}
 	YY_BREAK
 case 29:
 YY_RULE_SETUP
 #line 117 "front/lexical.l"
-{return symbol(LSHIFTE);}
+{return node_sym(LSHIFTE);}
 	YY_BREAK
 case 30:
 YY_RULE_SETUP
 #line 118 "front/lexical.l"
-{return symbol(RSHIFTE);}
+{return node_sym(RSHIFTE);}
 	YY_BREAK
 case 31:
 YY_RULE_SETUP
 #line 120 "front/lexical.l"
-{return symbol(ADD);}
+{return node_sym(ADD);}
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
 #line 121 "front/lexical.l"
-{return symbol(SUB);}
+{return node_sym(SUB);}
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
 #line 122 "front/lexical.l"
-{return symbol(MULT);}
+{return node_sym(MULT);}
 	YY_BREAK
 case 34:
 YY_RULE_SETUP
 #line 123 "front/lexical.l"
-{return symbol(DIV);}
+{return node_sym(DIV);}
 	YY_BREAK
 case 35:
 YY_RULE_SETUP
 #line 124 "front/lexical.l"
-{return symbol(MOD);}
+{return node_sym(MOD);}
 	YY_BREAK
 case 36:
 YY_RULE_SETUP
 #line 125 "front/lexical.l"
-{return symbol(INC);}
+{return node_sym(INC);}
 	YY_BREAK
 case 37:
 YY_RULE_SETUP
 #line 126 "front/lexical.l"
-{return symbol(DEC);}
+{return node_sym(DEC);}
 	YY_BREAK
 case 38:
 YY_RULE_SETUP
 #line 127 "front/lexical.l"
-{return equop(ADDE);}
+{return node_equop(ADDE);}
 	YY_BREAK
 case 39:
 YY_RULE_SETUP
 #line 128 "front/lexical.l"
-{return equop(SUBE);}
+{return node_equop(SUBE);}
 	YY_BREAK
 case 40:
 YY_RULE_SETUP
 #line 129 "front/lexical.l"
-{return equop(MULTE);}
+{return node_equop(MULTE);}
 	YY_BREAK
 case 41:
 YY_RULE_SETUP
 #line 130 "front/lexical.l"
-{return equop(DIVE);}
+{return node_equop(DIVE);}
 	YY_BREAK
 case 42:
 YY_RULE_SETUP
 #line 131 "front/lexical.l"
-{return equop(MODE);}
+{return node_equop(MODE);}
 	YY_BREAK
 case 43:
 YY_RULE_SETUP
 #line 132 "front/lexical.l"
-{return equop(ANDE);}
+{return node_equop(ANDE);}
 	YY_BREAK
 case 44:
 YY_RULE_SETUP
 #line 133 "front/lexical.l"
-{return equop(ORE);}
+{return node_equop(ORE);}
 	YY_BREAK
 case 45:
 YY_RULE_SETUP
 #line 134 "front/lexical.l"
-{return equop(XORE);}
+{return node_equop(XORE);}
 	YY_BREAK
 case 46:
 YY_RULE_SETUP
 #line 136 "front/lexical.l"
-{return symbol(AND);}
+{return node_sym(AND);}
 	YY_BREAK
 case 47:
 YY_RULE_SETUP
 #line 137 "front/lexical.l"
-{return symbol(OR);}
+{return node_sym(OR);}
 	YY_BREAK
 case 48:
 YY_RULE_SETUP
 #line 138 "front/lexical.l"
-{return symbol(XOR);}
+{return node_sym(XOR);}
 	YY_BREAK
 case 49:
 YY_RULE_SETUP
 #line 139 "front/lexical.l"
-{return symbol(NOT);}
+{return node_sym(NOT);}
 	YY_BREAK
 case 50:
 YY_RULE_SETUP
 #line 140 "front/lexical.l"
-{return symbol(LAND);}
+{return node_sym(LAND);}
 	YY_BREAK
 case 51:
 YY_RULE_SETUP
 #line 141 "front/lexical.l"
-{return symbol(LOR);}
+{return node_sym(LOR);}
 	YY_BREAK
 case 52:
 YY_RULE_SETUP
 #line 142 "front/lexical.l"
-{return symbol(LNOT);}
+{return node_sym(LNOT);}
 	YY_BREAK
 case 53:
 YY_RULE_SETUP
 #line 143 "front/lexical.l"
-{return symbol(SIZEOF);}
+{return node_sym(SIZEOF);}
 	YY_BREAK
 case 54:
 YY_RULE_SETUP
 #line 145 "front/lexical.l"
-{return symbol(LP);}
+{return node_sym(LP);}
 	YY_BREAK
 case 55:
 YY_RULE_SETUP
 #line 146 "front/lexical.l"
-{return symbol(RP);}
+{return node_sym(RP);}
 	YY_BREAK
 case 56:
 YY_RULE_SETUP
 #line 147 "front/lexical.l"
-{return symbol(LB);}
+{return node_sym(LB);}
 	YY_BREAK
 case 57:
 YY_RULE_SETUP
 #line 148 "front/lexical.l"
-{return symbol(RB);}
+{return node_sym(RB);}
 	YY_BREAK
 case 58:
 YY_RULE_SETUP
 #line 149 "front/lexical.l"
-{increase_actionlevel();return symbol(LC);}
+{increase_actionlevel();return node_sym(LC);}
 	YY_BREAK
 case 59:
 YY_RULE_SETUP
 #line 150 "front/lexical.l"
-{return symbol(RC);}
+{return node_sym(RC);}
 	YY_BREAK
 case 60:
 YY_RULE_SETUP
 #line 151 "front/lexical.l"
-{return symbol(DOT);}
+{return node_sym(DOT);}
 	YY_BREAK
 case 61:
 YY_RULE_SETUP
 #line 152 "front/lexical.l"
-{return symbol(PTR);}
+{return node_sym(PTR);}
 	YY_BREAK
 case 62:
 YY_RULE_SETUP
 #line 153 "front/lexical.l"
-{return symbol(COMMA);}
+{return node_sym(COMMA);}
 	YY_BREAK
 case 63:
 YY_RULE_SETUP
 #line 154 "front/lexical.l"
-{return symbol(QOP);}
+{return node_sym(QOP);}
 	YY_BREAK
 case 64:
 YY_RULE_SETUP
 #line 155 "front/lexical.l"
-{return symbol(COLON);}
+{return node_sym(COLON);}
 	YY_BREAK
 case 65:
 YY_RULE_SETUP
 #line 156 "front/lexical.l"
-{return symbol(SEMI);}
+{return node_sym(SEMI);}
 	YY_BREAK
 case 66:
 YY_RULE_SETUP
 #line 157 "front/lexical.l"
-{return symbol(ELLIPSIS);}
+{return node_sym(ELLIPSIS);}
 	YY_BREAK
 case 67:
 /* rule 67 can match eol */
@@ -1493,248 +1493,248 @@ YY_RULE_SETUP
 {
 						yylineptr = yytext + 1;
 						yycolumn = 1;
-						return symbol(NEWLINE);
+						return node_sym(NEWLINE);
 					}
 	YY_BREAK
 case 69:
 YY_RULE_SETUP
 #line 164 "front/lexical.l"
-{return symbol(SPACE);}
+{return node_sym(SPACE);}
 	YY_BREAK
 case 70:
 YY_RULE_SETUP
 #line 166 "front/lexical.l"
-{return type(VOID, MAKE_WORD(SpecTypeVoid, false));}
+{return node_type(VOID, MAKE_WORD(SpecTypeVoid, false));}
 	YY_BREAK
 case 71:
 YY_RULE_SETUP
 #line 167 "front/lexical.l"
-{return type(BOOL, MAKE_WORD(SpecTypeUint8, false));}
+{return node_type(BOOL, MAKE_WORD(SpecTypeUint8, false));}
 	YY_BREAK
 case 72:
 YY_RULE_SETUP
 #line 168 "front/lexical.l"
-{return type(CHAR, MAKE_DWORD2(CombineTypeChar, MAKE_WORD(SpecTypeInt8, true)));}
+{return node_type(CHAR, MAKE_DWORD2(CombineTypeChar, MAKE_WORD(SpecTypeInt8, true)));}
 	YY_BREAK
 case 73:
 YY_RULE_SETUP
 #line 169 "front/lexical.l"
-{return type(SHORT, MAKE_DWORD2(CombineTypeShort, MAKE_WORD(SpecTypeInt16, true)));}
+{return node_type(SHORT, MAKE_DWORD2(CombineTypeShort, MAKE_WORD(SpecTypeInt16, true)));}
 	YY_BREAK
 case 74:
 YY_RULE_SETUP
 #line 170 "front/lexical.l"
-{return type(INT, MAKE_DWORD2(CombineTypeInt, MAKE_WORD(SpecTypeInt32, true)));}
+{return node_type(INT, MAKE_DWORD2(CombineTypeInt, MAKE_WORD(SpecTypeInt32, true)));}
 	YY_BREAK
 case 75:
 YY_RULE_SETUP
 #line 171 "front/lexical.l"
-{return type(LONG, MAKE_DWORD2(CombineTypeLong, MAKE_WORD(SpecTypeInt32, true)));}
+{return node_type(LONG, MAKE_DWORD2(CombineTypeLong, MAKE_WORD(SpecTypeInt32, true)));}
 	YY_BREAK
 case 76:
 YY_RULE_SETUP
 #line 172 "front/lexical.l"
-{return type(SIGNED, MAKE_DWORD2(CombineTypeSigned, MAKE_WORD(SpecTypeInt32, true)));}
+{return node_type(SIGNED, MAKE_DWORD2(CombineTypeSigned, MAKE_WORD(SpecTypeInt32, true)));}
 	YY_BREAK
 case 77:
 YY_RULE_SETUP
 #line 173 "front/lexical.l"
-{return type(UNSIGNED, MAKE_DWORD2(CombineTypeUnsigned, MAKE_WORD(SpecTypeUint32, true)));}
+{return node_type(UNSIGNED, MAKE_DWORD2(CombineTypeUnsigned, MAKE_WORD(SpecTypeUint32, true)));}
 	YY_BREAK
 case 78:
 YY_RULE_SETUP
 #line 174 "front/lexical.l"
-{return type(FLOAT, MAKE_WORD(SpecTypeFloat32, false));}
+{return node_type(FLOAT, MAKE_WORD(SpecTypeFloat32, false));}
 	YY_BREAK
 case 79:
 YY_RULE_SETUP
 #line 175 "front/lexical.l"
-{return type(DOUBLE, MAKE_DWORD2(CombineTypeDouble, MAKE_WORD(SpecTypeFloat64, true)));}
+{return node_type(DOUBLE, MAKE_DWORD2(CombineTypeDouble, MAKE_WORD(SpecTypeFloat64, true)));}
 	YY_BREAK
 case 80:
 YY_RULE_SETUP
 #line 176 "front/lexical.l"
-{return type(INT8T, MAKE_WORD(SpecTypeInt8, false));}
+{return node_type(INT8T, MAKE_WORD(SpecTypeInt8, false));}
 	YY_BREAK
 case 81:
 YY_RULE_SETUP
 #line 177 "front/lexical.l"
-{return type(INT16T, MAKE_WORD(SpecTypeInt16, false));}
+{return node_type(INT16T, MAKE_WORD(SpecTypeInt16, false));}
 	YY_BREAK
 case 82:
 YY_RULE_SETUP
 #line 178 "front/lexical.l"
-{return type(INT32T, MAKE_WORD(SpecTypeInt32, false));}
+{return node_type(INT32T, MAKE_WORD(SpecTypeInt32, false));}
 	YY_BREAK
 case 83:
 YY_RULE_SETUP
 #line 179 "front/lexical.l"
-{return type(INT64T, MAKE_WORD(SpecTypeInt64, false));}
+{return node_type(INT64T, MAKE_WORD(SpecTypeInt64, false));}
 	YY_BREAK
 case 84:
 YY_RULE_SETUP
 #line 180 "front/lexical.l"
-{return type(UINT8T, MAKE_WORD(SpecTypeUint8, false));}
+{return node_type(UINT8T, MAKE_WORD(SpecTypeUint8, false));}
 	YY_BREAK
 case 85:
 YY_RULE_SETUP
 #line 181 "front/lexical.l"
-{return type(UINT16T, MAKE_WORD(SpecTypeUint16, false));}
+{return node_type(UINT16T, MAKE_WORD(SpecTypeUint16, false));}
 	YY_BREAK
 case 86:
 YY_RULE_SETUP
 #line 182 "front/lexical.l"
-{return type(UINT32T, MAKE_WORD(SpecTypeUint32, false));}
+{return node_type(UINT32T, MAKE_WORD(SpecTypeUint32, false));}
 	YY_BREAK
 case 87:
 YY_RULE_SETUP
 #line 183 "front/lexical.l"
-{return type(UINT64T, MAKE_WORD(SpecTypeUint64, false));}
+{return node_type(UINT64T, MAKE_WORD(SpecTypeUint64, false));}
 	YY_BREAK
 case 88:
 YY_RULE_SETUP
 #line 184 "front/lexical.l"
-{return type(SIZET, MAKE_WORD(SpecTypeUint32, false));}
+{return node_type(SIZET, MAKE_WORD(SpecTypeUint32, false));}
 	YY_BREAK
 case 89:
 YY_RULE_SETUP
 #line 185 "front/lexical.l"
-{return type(UINTPTRT, MAKE_WORD(SpecTypeUint32, false));}
+{return node_type(UINTPTRT, MAKE_WORD(SpecTypeUint32, false));}
 	YY_BREAK
 case 90:
 YY_RULE_SETUP
 #line 186 "front/lexical.l"
-{return type(OFFT, MAKE_WORD(SpecTypeInt32, false));}
+{return node_type(OFFT, MAKE_WORD(SpecTypeInt32, false));}
 	YY_BREAK
 case 91:
 YY_RULE_SETUP
 #line 188 "front/lexical.l"
-{return symbol(ENUM);}
+{return node_sym(ENUM);}
 	YY_BREAK
 case 92:
 YY_RULE_SETUP
 #line 189 "front/lexical.l"
-{return symbol(UNION);}
+{return node_sym(UNION);}
 	YY_BREAK
 case 93:
 YY_RULE_SETUP
 #line 190 "front/lexical.l"
-{return symbol(STRUCT);}
+{return node_sym(STRUCT);}
 	YY_BREAK
 case 94:
 YY_RULE_SETUP
 #line 191 "front/lexical.l"
-{return symbol(NIL);}
+{return node_sym(NIL);}
 	YY_BREAK
 case 95:
 YY_RULE_SETUP
 #line 193 "front/lexical.l"
-{return symbol(IF);}
+{return node_sym(IF);}
 	YY_BREAK
 case 96:
 YY_RULE_SETUP
 #line 194 "front/lexical.l"
-{return symbol(ELSE);}
+{return node_sym(ELSE);}
 	YY_BREAK
 case 97:
 YY_RULE_SETUP
 #line 195 "front/lexical.l"
-{return symbol(DO);}
+{return node_sym(DO);}
 	YY_BREAK
 case 98:
 YY_RULE_SETUP
 #line 196 "front/lexical.l"
-{return symbol(WHILE);}
+{return node_sym(WHILE);}
 	YY_BREAK
 case 99:
 YY_RULE_SETUP
 #line 197 "front/lexical.l"
-{return symbol(FOR);}
+{return node_sym(FOR);}
 	YY_BREAK
 case 100:
 YY_RULE_SETUP
 #line 198 "front/lexical.l"
-{return symbol(RETURN);}
+{return node_sym(RETURN);}
 	YY_BREAK
 case 101:
 YY_RULE_SETUP
 #line 199 "front/lexical.l"
-{return symbol(SWITCH);}
+{return node_sym(SWITCH);}
 	YY_BREAK
 case 102:
 YY_RULE_SETUP
 #line 200 "front/lexical.l"
-{return symbol(CASE);}
+{return node_sym(CASE);}
 	YY_BREAK
 case 103:
 YY_RULE_SETUP
 #line 201 "front/lexical.l"
-{return symbol(BREAK);}
+{return node_sym(BREAK);}
 	YY_BREAK
 case 104:
 YY_RULE_SETUP
 #line 202 "front/lexical.l"
-{return symbol(DEFAULT);}
+{return node_sym(DEFAULT);}
 	YY_BREAK
 case 105:
 YY_RULE_SETUP
 #line 203 "front/lexical.l"
-{return symbol(GOTO);}
+{return node_sym(GOTO);}
 	YY_BREAK
 case 106:
 YY_RULE_SETUP
 #line 205 "front/lexical.l"
-{return qulfr(QulfrTypedef);}
+{return node_qulfr(QulfrTypedef);}
 	YY_BREAK
 case 107:
 YY_RULE_SETUP
 #line 206 "front/lexical.l"
-{return qulfr(QulfrExtern);}
+{return node_qulfr(QulfrExtern);}
 	YY_BREAK
 case 108:
 YY_RULE_SETUP
 #line 207 "front/lexical.l"
-{return qulfr(QulfrStatic);}
+{return node_qulfr(QulfrStatic);}
 	YY_BREAK
 case 109:
 YY_RULE_SETUP
 #line 208 "front/lexical.l"
-{return qulfr(QulfrAuto);}
+{return node_qulfr(QulfrAuto);}
 	YY_BREAK
 case 110:
 YY_RULE_SETUP
 #line 209 "front/lexical.l"
-{return qulfr(QulfrRegister);}
+{return node_qulfr(QulfrRegister);}
 	YY_BREAK
 case 111:
 YY_RULE_SETUP
 #line 211 "front/lexical.l"
-{return qulfr(QulfrConst);}
+{return node_qulfr(QulfrConst);}
 	YY_BREAK
 case 112:
 YY_RULE_SETUP
 #line 212 "front/lexical.l"
-{return qulfr(QulfrVolatile);}
+{return node_qulfr(QulfrVolatile);}
 	YY_BREAK
 case 113:
 YY_RULE_SETUP
 #line 214 "front/lexical.l"
-{return num('i');}
+{return node_num('i');}
 	YY_BREAK
 case 114:
 YY_RULE_SETUP
 #line 215 "front/lexical.l"
-{return num('x');}
+{return node_num('x');}
 	YY_BREAK
 case 115:
 YY_RULE_SETUP
 #line 216 "front/lexical.l"
-{return num('o');}
+{return node_num('o');}
 	YY_BREAK
 case 116:
 YY_RULE_SETUP
 #line 217 "front/lexical.l"
-{return num('f');}
+{return node_num('f');}
 	YY_BREAK
 case 117:
 YY_RULE_SETUP
@@ -1751,25 +1751,25 @@ YY_RULE_SETUP
 	}else{
 		report_error("invalid digit '%s' in decimal constant", yytext);
 	}
-	return symbol(NUM);
+	return node_sym(NUM);
 }
 	YY_BREAK
 case 118:
 /* rule 118 can match eol */
 YY_RULE_SETUP
 #line 233 "front/lexical.l"
-{return reg(LITERAL);}
+{return node_reg(LITERAL);}
 	YY_BREAK
 case 119:
 /* rule 119 can match eol */
 YY_RULE_SETUP
 #line 234 "front/lexical.l"
-{return reg(STRING);}
+{return node_reg(STRING);}
 	YY_BREAK
 case 120:
 YY_RULE_SETUP
 #line 235 "front/lexical.l"
-{return reg(ID);}
+{return node_reg(ID);}
 	YY_BREAK
 case 121:
 /* rule 121 can match eol */
@@ -2828,17 +2828,17 @@ void yyfree (void * ptr )
 
 
 
-static int qulfr(int token) {
+static int node_qulfr(int qulfr) {
 	node_t *pnd = new_node();
 	pnd->token = TypeQulfr;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
-	pnd->cv.ex = token;
+	pnd->cv.qulfr = qulfr;
 	yylval.pnd = pnd;
 	return TypeQulfr;
 }
 
-static int equop(int token) {
+static int node_equop(int token) {
 	node_t *pnd = new_node();
 	pnd->token = EQUOP;
 	pnd->production = token;
@@ -2848,7 +2848,7 @@ static int equop(int token) {
 	return EQUOP;
 }
 
-static int relop(int token) {
+static int node_relop(int token) {
 	node_t *pnd = new_node();
 	pnd->token = RELOP;
 	pnd->production = token;
@@ -2858,7 +2858,7 @@ static int relop(int token) {
 	return RELOP;
 }
 
-static int symbol(int lexval) {
+static int node_sym(int lexval) {
 	node_t *pnd = new_node();
 	pnd->token = lexval;
 	pnd->lineno = yylineno;
@@ -2867,7 +2867,7 @@ static int symbol(int lexval) {
 	return lexval;
 }
 
-static int type(int token, int typeinfo) {
+static int node_type(int token, int typeinfo) {
 	/* +----------------+--------+--------+
 	 * |       ct       |   bt   |   0/1  |
 	 * +----------------+--------+--------+
@@ -2881,6 +2881,65 @@ static int type(int token, int typeinfo) {
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 	return TYPE;
+}
+
+static int node_num(int numtype) {
+	char *pstr = yytext;
+	node_t *pnd = new_node();
+	pnd->token = NUM;
+	pnd->dt = new_spec();//FIXME:overflow of int
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	yylval.pnd = pnd;
+
+	switch(numtype) {
+		case 'i':
+			pnd->cv.t = SpecTypeInt32;
+			pnd->cv.i = next_number(&pstr, 10);
+			break;
+		case 'o':
+			pstr++;
+			pnd->cv.t = SpecTypeInt32;
+			pnd->cv.i = next_number(&pstr, 8);
+			break;
+		case 'x':
+			pstr+=2;
+			pnd->cv.t = SpecTypeInt32;
+			pnd->cv.i = next_number(&pstr, 16);
+			break;
+		case 'f':
+			pnd->cv.t = SpecTypeFloat32;
+			pnd->cv.f = atof(pstr);
+			break;
+	}
+	return NUM;
+}
+
+static int node_reg(int lexval) {
+	node_t *pnd = new_node();
+	pnd->token = lexval;
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	yylval.pnd = pnd;
+
+	switch(lexval)
+	{
+	case LITERAL:
+		pnd->lrv = SpecRvalue;
+		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
+		pnd->cv.str = copy_string_l(yytext, yyleng);
+		pnd->cv._8 = register_literal(yytext);
+		break;
+	case STRING:
+		pnd->lrv = SpecLvalue;
+		pnd->dt = convert_btype_to_pointer(SpecTypeString);
+		pnd->cv.str = register_string(yytext);
+		break;
+	case ID:
+		pnd->cv.id = copy_string_l(yytext, yyleng);
+		break;
+	}
+	return lexval;
 }
 
 static int reg_macro_line() {
@@ -2922,64 +2981,6 @@ static int reg_macro_file() {
 	return STRING;
 }
 
-static int num(int numtype) {
-	char *pstr = yytext;
-	node_t *pnd = new_node();
-	pnd->token = NUM;
-	pnd->dt = new_spec();//FIXME:overflow of int
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
-
-	switch(numtype) {
-		case 'i':
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 10);
-			break;
-		case 'o':
-			pstr++;
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 8);
-			break;
-		case 'x':
-			pstr+=2;
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 16);
-			break;
-		case 'f':
-			pnd->cv.t = SpecTypeFloat32;
-			pnd->cv.f = atof(pstr);
-			break;
-	}
-	return NUM;
-}
-
-static int reg(int lexval) {
-	node_t *pnd = new_node();
-	pnd->token = lexval;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
-
-	switch(lexval)
-	{
-	case LITERAL:
-		pnd->lrv = SpecRvalue;
-		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
-		pnd->cv.str = copy_string_l(yytext, yyleng);
-		pnd->cv._8 = register_literal(yytext);
-		break;
-	case STRING:
-		pnd->lrv = SpecLvalue;
-		pnd->dt = convert_btype_to_pointer(SpecTypeString);
-		pnd->cv.str = register_string(yytext);
-		break;
-	case ID:
-		pnd->cv.id = copy_string_l(yytext, yyleng);
-		break;
-	}
-	return lexval;
-}
 
 int next_number(char **str, int base) {
 	int retval = 0;

@@ -50,19 +50,19 @@ static int reg_macro_func();
 // __FILE__
 static int reg_macro_file();
 // symbol
-static int symbol(int syntaxval);
+static int node_sym(int syntaxval);
 // qualifier
-static int qulfr(int token);
+static int node_qulfr(int token);
 // type: int, float, double
-static int type(int rawtoken, int typeinfo);
+static int node_type(int rawtoken, int typeinfo);
 // number
-static int num(int specval);
+static int node_num(int specval);
 // id, string, literal
-static int reg(int syntaxval);
+static int node_reg(int syntaxval);
 // relation operator: <, >, <=, >=, ==, !=
-static int relop(int token);
+static int node_relop(int token);
 // assign operator: <<=, >>=, +=, -=, *=, /=
-static int equop(int token);
+static int node_equop(int token);
 
 %}
 
@@ -84,137 +84,137 @@ linecomment      \/\/.*$
 invalidcomment   \/\*([^\*]|\*[^\/])*$
 
 %%
-^{nb}#{nb}define    {return symbol(MACRO_DEFINE);}
-^{nb}#{nb}undef     {return symbol(MACRO_UNDEF);}
-^{nb}#{nb}ifdef     {return symbol(MACRO_IFDEF);}
-^{nb}#{nb}ifndef    {return symbol(MACRO_IFNDEF);}
-^{nb}#{nb}if        {return symbol(MACRO_IF);}
-^{nb}#{nb}elif      {return symbol(MACRO_ELIF);}
-^{nb}#{nb}else      {return symbol(MACRO_ELSE);}
-^{nb}#{nb}endif     {return symbol(MACRO_ENDIF);}
-^{nb}#{nb}line      {return symbol(MACRO_LINE);}
-^{nb}#{nb}warning   {return symbol(MACRO_WARNING);}
-^{nb}#{nb}error     {return symbol(MACRO_ERROR);}
-^{nb}#{nb}include   {return symbol(MACRO_INCLUDE);}
-"#"                 {return symbol(STRINGIFY);}
-"##"                {return symbol(CONCAT);}
+^{nb}#{nb}define    {return node_sym(MACRO_DEFINE);}
+^{nb}#{nb}undef     {return node_sym(MACRO_UNDEF);}
+^{nb}#{nb}ifdef     {return node_sym(MACRO_IFDEF);}
+^{nb}#{nb}ifndef    {return node_sym(MACRO_IFNDEF);}
+^{nb}#{nb}if        {return node_sym(MACRO_IF);}
+^{nb}#{nb}elif      {return node_sym(MACRO_ELIF);}
+^{nb}#{nb}else      {return node_sym(MACRO_ELSE);}
+^{nb}#{nb}endif     {return node_sym(MACRO_ENDIF);}
+^{nb}#{nb}line      {return node_sym(MACRO_LINE);}
+^{nb}#{nb}warning   {return node_sym(MACRO_WARNING);}
+^{nb}#{nb}error     {return node_sym(MACRO_ERROR);}
+^{nb}#{nb}include   {return node_sym(MACRO_INCLUDE);}
+"#"                 {return node_sym(STRINGIFY);}
+"##"                {return node_sym(CONCAT);}
 "__LINE__"          {return reg_macro_line();}
 "__func__"          {return reg_macro_func();}
 "__FILE__"          {return reg_macro_file();}
-"__VA_ARGS__"       {return symbol(VA_ARGS);}
-"defined"           {return symbol(DEFINED);}
+"__VA_ARGS__"       {return node_sym(VA_ARGS);}
+"defined"           {return node_sym(DEFINED);}
 
-"="                 {return symbol(ASSIGNOP);}
-"=="                {return symbol(EQ);}
-"!="                {return symbol(NE);}
-"<"                 {return relop(LT);}
-"<="                {return relop(LE);}
-">"                 {return relop(GT);}
-">="                {return relop(GE);}
+"="                 {return node_sym(ASSIGNOP);}
+"=="                {return node_sym(EQ);}
+"!="                {return node_sym(NE);}
+"<"                 {return node_relop(LT);}
+"<="                {return node_relop(LE);}
+">"                 {return node_relop(GT);}
+">="                {return node_relop(GE);}
 
-"<<"                {return symbol(LSHIFT);}
-">>"                {return symbol(RSHIFT);}
-"<<="               {return symbol(LSHIFTE);}
-">>="               {return symbol(RSHIFTE);}
+"<<"                {return node_sym(LSHIFT);}
+">>"                {return node_sym(RSHIFT);}
+"<<="               {return node_sym(LSHIFTE);}
+">>="               {return node_sym(RSHIFTE);}
 
-"+"                 {return symbol(ADD);}
-"-"                 {return symbol(SUB);}
-"*"                 {return symbol(MULT);}
-"/"                 {return symbol(DIV);}
-"%"                 {return symbol(MOD);}
-"++"                {return symbol(INC);}
-"--"                {return symbol(DEC);}
-"+="                {return equop(ADDE);}
-"-="                {return equop(SUBE);}
-"*="                {return equop(MULTE);}
-"/="                {return equop(DIVE);}
-"%="                {return equop(MODE);}
-"&="                {return equop(ANDE);}
-"|="                {return equop(ORE);}
-"^="                {return equop(XORE);}
+"+"                 {return node_sym(ADD);}
+"-"                 {return node_sym(SUB);}
+"*"                 {return node_sym(MULT);}
+"/"                 {return node_sym(DIV);}
+"%"                 {return node_sym(MOD);}
+"++"                {return node_sym(INC);}
+"--"                {return node_sym(DEC);}
+"+="                {return node_equop(ADDE);}
+"-="                {return node_equop(SUBE);}
+"*="                {return node_equop(MULTE);}
+"/="                {return node_equop(DIVE);}
+"%="                {return node_equop(MODE);}
+"&="                {return node_equop(ANDE);}
+"|="                {return node_equop(ORE);}
+"^="                {return node_equop(XORE);}
 
-"&"                 {return symbol(AND);}
-"|"                 {return symbol(OR);}
-"^"                 {return symbol(XOR);}
-"~"                 {return symbol(NOT);}
-"&&"                {return symbol(LAND);}
-"||"                {return symbol(LOR);}
-"!"                 {return symbol(LNOT);}
-"sizeof"            {return symbol(SIZEOF);}
+"&"                 {return node_sym(AND);}
+"|"                 {return node_sym(OR);}
+"^"                 {return node_sym(XOR);}
+"~"                 {return node_sym(NOT);}
+"&&"                {return node_sym(LAND);}
+"||"                {return node_sym(LOR);}
+"!"                 {return node_sym(LNOT);}
+"sizeof"            {return node_sym(SIZEOF);}
 
-"("                 {return symbol(LP);}
-")"                 {return symbol(RP);}
-"["                 {return symbol(LB);}
-"]"                 {return symbol(RB);}
-"{"                 {increase_actionlevel();return symbol(LC);}
-"}"                 {return symbol(RC);}
-"."                 {return symbol(DOT);}
-"->"                {return symbol(PTR);}
-","                 {return symbol(COMMA);}
-"?"                 {return symbol(QOP);}
-":"                 {return symbol(COLON);}
-";"                 {return symbol(SEMI);}
-"..."               {return symbol(ELLIPSIS);}
+"("                 {return node_sym(LP);}
+")"                 {return node_sym(RP);}
+"["                 {return node_sym(LB);}
+"]"                 {return node_sym(RB);}
+"{"                 {increase_actionlevel();return node_sym(LC);}
+"}"                 {return node_sym(RC);}
+"."                 {return node_sym(DOT);}
+"->"                {return node_sym(PTR);}
+","                 {return node_sym(COMMA);}
+"?"                 {return node_sym(QOP);}
+":"                 {return node_sym(COLON);}
+";"                 {return node_sym(SEMI);}
+"..."               {return node_sym(ELLIPSIS);}
 \\\n                {yylineptr = yytext + 2; yycolumn = 1;}
 \n                  {
 						yylineptr = yytext + 1;
 						yycolumn = 1;
-						return symbol(NEWLINE);
+						return node_sym(NEWLINE);
 					}
-[ \t\r\f]+          {return symbol(SPACE);}
+[ \t\r\f]+          {return node_sym(SPACE);}
 
-void                {return type(VOID, MAKE_WORD(SpecTypeVoid, false));}
-bool                {return type(BOOL, MAKE_WORD(SpecTypeUint8, false));}
-char                {return type(CHAR, MAKE_DWORD2(CombineTypeChar, MAKE_WORD(SpecTypeInt8, true)));}
-short               {return type(SHORT, MAKE_DWORD2(CombineTypeShort, MAKE_WORD(SpecTypeInt16, true)));}
-int                 {return type(INT, MAKE_DWORD2(CombineTypeInt, MAKE_WORD(SpecTypeInt32, true)));}
-long                {return type(LONG, MAKE_DWORD2(CombineTypeLong, MAKE_WORD(SpecTypeInt32, true)));}
-signed              {return type(SIGNED, MAKE_DWORD2(CombineTypeSigned, MAKE_WORD(SpecTypeInt32, true)));}
-unsigned            {return type(UNSIGNED, MAKE_DWORD2(CombineTypeUnsigned, MAKE_WORD(SpecTypeUint32, true)));}
-float               {return type(FLOAT, MAKE_WORD(SpecTypeFloat32, false));}
-double              {return type(DOUBLE, MAKE_DWORD2(CombineTypeDouble, MAKE_WORD(SpecTypeFloat64, true)));}
-int8_t              {return type(INT8T, MAKE_WORD(SpecTypeInt8, false));}
-int16_t             {return type(INT16T, MAKE_WORD(SpecTypeInt16, false));}
-int32_t             {return type(INT32T, MAKE_WORD(SpecTypeInt32, false));}
-int64_t             {return type(INT64T, MAKE_WORD(SpecTypeInt64, false));}
-uint8_t             {return type(UINT8T, MAKE_WORD(SpecTypeUint8, false));}
-uint16_t            {return type(UINT16T, MAKE_WORD(SpecTypeUint16, false));}
-uint32_t            {return type(UINT32T, MAKE_WORD(SpecTypeUint32, false));}
-uint64_t            {return type(UINT64T, MAKE_WORD(SpecTypeUint64, false));}
-size_t              {return type(SIZET, MAKE_WORD(SpecTypeUint32, false));}
-uintptr_t           {return type(UINTPTRT, MAKE_WORD(SpecTypeUint32, false));}
-off_t               {return type(OFFT, MAKE_WORD(SpecTypeInt32, false));}
+void                {return node_type(VOID, MAKE_WORD(SpecTypeVoid, false));}
+bool                {return node_type(BOOL, MAKE_WORD(SpecTypeUint8, false));}
+char                {return node_type(CHAR, MAKE_DWORD2(CombineTypeChar, MAKE_WORD(SpecTypeInt8, true)));}
+short               {return node_type(SHORT, MAKE_DWORD2(CombineTypeShort, MAKE_WORD(SpecTypeInt16, true)));}
+int                 {return node_type(INT, MAKE_DWORD2(CombineTypeInt, MAKE_WORD(SpecTypeInt32, true)));}
+long                {return node_type(LONG, MAKE_DWORD2(CombineTypeLong, MAKE_WORD(SpecTypeInt32, true)));}
+signed              {return node_type(SIGNED, MAKE_DWORD2(CombineTypeSigned, MAKE_WORD(SpecTypeInt32, true)));}
+unsigned            {return node_type(UNSIGNED, MAKE_DWORD2(CombineTypeUnsigned, MAKE_WORD(SpecTypeUint32, true)));}
+float               {return node_type(FLOAT, MAKE_WORD(SpecTypeFloat32, false));}
+double              {return node_type(DOUBLE, MAKE_DWORD2(CombineTypeDouble, MAKE_WORD(SpecTypeFloat64, true)));}
+int8_t              {return node_type(INT8T, MAKE_WORD(SpecTypeInt8, false));}
+int16_t             {return node_type(INT16T, MAKE_WORD(SpecTypeInt16, false));}
+int32_t             {return node_type(INT32T, MAKE_WORD(SpecTypeInt32, false));}
+int64_t             {return node_type(INT64T, MAKE_WORD(SpecTypeInt64, false));}
+uint8_t             {return node_type(UINT8T, MAKE_WORD(SpecTypeUint8, false));}
+uint16_t            {return node_type(UINT16T, MAKE_WORD(SpecTypeUint16, false));}
+uint32_t            {return node_type(UINT32T, MAKE_WORD(SpecTypeUint32, false));}
+uint64_t            {return node_type(UINT64T, MAKE_WORD(SpecTypeUint64, false));}
+size_t              {return node_type(SIZET, MAKE_WORD(SpecTypeUint32, false));}
+uintptr_t           {return node_type(UINTPTRT, MAKE_WORD(SpecTypeUint32, false));}
+off_t               {return node_type(OFFT, MAKE_WORD(SpecTypeInt32, false));}
 
-enum                {return symbol(ENUM);}
-union               {return symbol(UNION);}
-struct              {return symbol(STRUCT);}
-NULL                {return symbol(NIL);}
+enum                {return node_sym(ENUM);}
+union               {return node_sym(UNION);}
+struct              {return node_sym(STRUCT);}
+NULL                {return node_sym(NIL);}
 
-if                  {return symbol(IF);}
-else                {return symbol(ELSE);}
-do                  {return symbol(DO);}
-while               {return symbol(WHILE);}
-for                 {return symbol(FOR);}
-return              {return symbol(RETURN);}
-switch              {return symbol(SWITCH);}
-case                {return symbol(CASE);}
-break               {return symbol(BREAK);}
-default             {return symbol(DEFAULT);}
-goto                {return symbol(GOTO);}
+if                  {return node_sym(IF);}
+else                {return node_sym(ELSE);}
+do                  {return node_sym(DO);}
+while               {return node_sym(WHILE);}
+for                 {return node_sym(FOR);}
+return              {return node_sym(RETURN);}
+switch              {return node_sym(SWITCH);}
+case                {return node_sym(CASE);}
+break               {return node_sym(BREAK);}
+default             {return node_sym(DEFAULT);}
+goto                {return node_sym(GOTO);}
 
-typedef             {return qulfr(QulfrTypedef);}
-extern              {return qulfr(QulfrExtern);}
-static              {return qulfr(QulfrStatic);}
-auto                {return qulfr(QulfrAuto);}
-register            {return qulfr(QulfrRegister);}
+typedef             {return node_qulfr(QulfrTypedef);}
+extern              {return node_qulfr(QulfrExtern);}
+static              {return node_qulfr(QulfrStatic);}
+auto                {return node_qulfr(QulfrAuto);}
+register            {return node_qulfr(QulfrRegister);}
 
-const               {return qulfr(QulfrConst);}
-volatile            {return qulfr(QulfrVolatile);}
+const               {return node_qulfr(QulfrConst);}
+volatile            {return node_qulfr(QulfrVolatile);}
 
-{int}               {return num('i');}
-{hex}               {return num('x');}
-{oct}               {return num('o');}
-{float}             {return num('f');}
+{int}               {return node_num('i');}
+{hex}               {return node_num('x');}
+{oct}               {return node_num('o');}
+{float}             {return node_num('f');}
 
 {invalidnum}        {
 	if(strseek(yytext, '.')) {
@@ -228,11 +228,11 @@ volatile            {return qulfr(QulfrVolatile);}
 	}else{
 		report_error("invalid digit '%s' in decimal constant", yytext);
 	}
-	return symbol(NUM);
+	return node_sym(NUM);
 }
-{literal}           {return reg(LITERAL);}
-{string}            {return reg(STRING);}
-{id}                {return reg(ID);}
+{literal}           {return node_reg(LITERAL);}
+{string}            {return node_reg(STRING);}
+{id}                {return node_reg(ID);}
 {blockcomment}      {/*do nothing*/}
 {linecomment}       {/*do nothing*/}
 {invalidcomment}    {
@@ -244,17 +244,17 @@ volatile            {return qulfr(QulfrVolatile);}
 
 %%
 
-static int qulfr(int token) {
+static int node_qulfr(int qulfr) {
 	node_t *pnd = new_node();
 	pnd->token = TypeQulfr;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
-	pnd->cv.ex = token;
+	pnd->cv.qulfr = qulfr;
 	yylval.pnd = pnd;
 	return TypeQulfr;
 }
 
-static int equop(int token) {
+static int node_equop(int token) {
 	node_t *pnd = new_node();
 	pnd->token = EQUOP;
 	pnd->production = token;
@@ -264,7 +264,7 @@ static int equop(int token) {
 	return EQUOP;
 }
 
-static int relop(int token) {
+static int node_relop(int token) {
 	node_t *pnd = new_node();
 	pnd->token = RELOP;
 	pnd->production = token;
@@ -274,7 +274,7 @@ static int relop(int token) {
 	return RELOP;
 }
 
-static int symbol(int lexval) {
+static int node_sym(int lexval) {
 	node_t *pnd = new_node();
 	pnd->token = lexval;
 	pnd->lineno = yylineno;
@@ -283,7 +283,7 @@ static int symbol(int lexval) {
 	return lexval;
 }
 
-static int type(int token, int typeinfo) {
+static int node_type(int token, int typeinfo) {
 	/* +----------------+--------+--------+
 	 * |       ct       |   bt   |   0/1  |
 	 * +----------------+--------+--------+
@@ -297,6 +297,65 @@ static int type(int token, int typeinfo) {
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 	return TYPE;
+}
+
+static int node_num(int numtype) {
+	char *pstr = yytext;
+	node_t *pnd = new_node();
+	pnd->token = NUM;
+	pnd->dt = new_spec();//FIXME:overflow of int
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	yylval.pnd = pnd;
+
+	switch(numtype) {
+		case 'i':
+			pnd->cv.t = SpecTypeInt32;
+			pnd->cv.i = next_number(&pstr, 10);
+			break;
+		case 'o':
+			pstr++;
+			pnd->cv.t = SpecTypeInt32;
+			pnd->cv.i = next_number(&pstr, 8);
+			break;
+		case 'x':
+			pstr+=2;
+			pnd->cv.t = SpecTypeInt32;
+			pnd->cv.i = next_number(&pstr, 16);
+			break;
+		case 'f':
+			pnd->cv.t = SpecTypeFloat32;
+			pnd->cv.f = atof(pstr);
+			break;
+	}
+	return NUM;
+}
+
+static int node_reg(int lexval) {
+	node_t *pnd = new_node();
+	pnd->token = lexval;
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	yylval.pnd = pnd;
+
+	switch(lexval)
+	{
+	case LITERAL:
+		pnd->lrv = SpecRvalue;
+		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
+		pnd->cv.str = copy_string_l(yytext, yyleng);
+		pnd->cv._8 = register_literal(yytext);
+		break;
+	case STRING:
+		pnd->lrv = SpecLvalue;
+		pnd->dt = convert_btype_to_pointer(SpecTypeString);
+		pnd->cv.str = register_string(yytext);
+		break;
+	case ID:
+		pnd->cv.id = copy_string_l(yytext, yyleng);
+		break;
+	}
+	return lexval;
 }
 
 static int reg_macro_line() {
@@ -338,64 +397,6 @@ static int reg_macro_file() {
 	return STRING;
 }
 
-static int num(int numtype) {
-	char *pstr = yytext;
-	node_t *pnd = new_node();
-	pnd->token = NUM;
-	pnd->dt = new_spec();//FIXME:overflow of int
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
-
-	switch(numtype) {
-		case 'i':
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 10);
-			break;
-		case 'o':
-			pstr++;
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 8);
-			break;
-		case 'x':
-			pstr+=2;
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 16);
-			break;
-		case 'f':
-			pnd->cv.t = SpecTypeFloat32;
-			pnd->cv.f = atof(pstr);
-			break;
-	}
-	return NUM;
-}
-
-static int reg(int lexval) {
-	node_t *pnd = new_node();
-	pnd->token = lexval;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
-
-	switch(lexval)
-	{
-	case LITERAL:
-		pnd->lrv = SpecRvalue;
-		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
-		pnd->cv.str = copy_string_l(yytext, yyleng);
-		pnd->cv._8 = register_literal(yytext);
-		break;
-	case STRING:
-		pnd->lrv = SpecLvalue;
-		pnd->dt = convert_btype_to_pointer(SpecTypeString);
-		pnd->cv.str = register_string(yytext);
-		break;
-	case ID:
-		pnd->cv.id = copy_string_l(yytext, yyleng);
-		break;
-	}
-	return lexval;
-}
 
 int next_number(char **str, int base) {
 	int retval = 0;
