@@ -140,7 +140,7 @@ int match_macro_arg(macro_t *ma) {
 	macro_arg_t *argv = &(ma->argv[ma->argc]);
 	memset(argv, 0, sizeof(macro_arg_t));
 	if(lexval == ID) {
-		char *id = yylval.pnd->cv.id;
+		char *id = yylval.pnd->id;
 		lexval = swallow_space();
 		ma->argc ++;
 		argv->id = id;
@@ -199,7 +199,7 @@ void match_macro_store_token(macro_t *ma, int token) {
 	}else if(token == NEWLINE) {
 		// TODO: cover this branch
 	}else if(token == ID) {
-		char *id = yylval.pnd->cv.id;
+		char *id = yylval.pnd->id;
 		int index = find_arg_in_macro(ma->argv, ma->argc, id);
 		if(index != -1) {
 			// macro arg
@@ -218,7 +218,7 @@ void match_macro_store_token(macro_t *ma, int token) {
 	}else if(token == STRINGIFY) {
 		token = swallow_space();
 		if(token == ID) {
-			char *id = yylval.pnd->cv.id;
+			char *id = yylval.pnd->id;
 			int index = find_arg_in_macro(ma->argv, ma->argc, id);
 			if(index != -1) {
 				pmt[0].mtt = MacroTokenStringify;
@@ -328,7 +328,7 @@ int match_macro() {
 		report_error("expected identifier here");
 		exit(0);
 	}
-	char *name = yylval.pnd->cv.id;
+	char *name = yylval.pnd->id;
 	ma->id = name;
 
 	lexval = swallow_space();
@@ -595,9 +595,9 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 	pnd->token = STRING;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
-	pnd->lrv = SpecLvalue;
+	pnd->eni.et = ExpTypeLeftValue;
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
-	pnd->cv.str = new_s;
+	pnd->eni.str = new_s;
 
 	buffered_token_t buft;
 	buft.token = STRING;
@@ -829,7 +829,7 @@ int preprocessor_ifdef() {
 		// default: false
 		lexval = skip_branch();
 	}else{
-		char *id = yylval.pnd->cv.id;
+		char *id = yylval.pnd->id;
 		logd2("ifdef %s\n", id);
 		if(find_macro_by_id(id)) {
 			int cond = 1;
@@ -851,7 +851,7 @@ int preprocessor_ifndef() {
 		// default: false
 		lexval = skip_branch();
 	}else{
-		char *id = yylval.pnd->cv.id;
+		char *id = yylval.pnd->id;
 		logd2("ifndef %s\n", id);
 		if(!find_macro_by_id(id)) {
 			int cond = 1;
@@ -925,7 +925,7 @@ int preprocessor_va_args() {
 	yylval.pnd->token = ID;
 	yylval.pnd->lineno = yylineno;
 	yylval.pnd->column = yycolumn;
-	yylval.pnd->cv.id = "__VA_ARGS__";
+	yylval.pnd->id = "__VA_ARGS__";
 	return 0;
 }
 
@@ -957,7 +957,7 @@ int preprocessor_undef() {
 		report_error("#undef should be followed by identifier");
 		return lexval;
 	}else{
-		char *id = yylval.pnd->cv.id;
+		char *id = yylval.pnd->id;
 		logd2("undef id '%s'\n", id);
 		hash_delete(&macro_buffer, (void *)id, strlen(id));
 		lexval = swallow_space();
@@ -971,7 +971,7 @@ int preprocessor_undef() {
 }
 
 int preprocessor_macro_expansion() {
-	macro_t *ma = find_macro_by_id(yylval.pnd->cv.id);
+	macro_t *ma = find_macro_by_id(yylval.pnd->id);
 	if(ma){
 		logdw("expand macro: %s\n", macro_format(ma));
 		macro_expansion(ma);
@@ -1009,7 +1009,7 @@ int yy_need_rejudge(int lexval) {
 	logd2("token to rejudge: %s\n", lexval_format(lexval));
 	switch(lexval) {
 		case ID:
-			if(find_macro_by_id(yylval.pnd->cv.id))
+			if(find_macro_by_id(yylval.pnd->id))
 				rejudge = true;
 			else
 				rejudge = false;

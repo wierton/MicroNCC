@@ -52,9 +52,13 @@ static int reg_macro_file();
 // symbol
 static int node_sym(int syntaxval);
 // qualifier
-static int node_qulfr(int token);
+static int node_qulfr(int token, int qulfr);
+// class storage
+static int node_class(int token, int class_storage);
 // type: int, float, double
 static int node_type(int rawtoken, int typeinfo);
+// invalid number
+static int node_invalid_num();
 // number
 static int node_num(int specval);
 // id, string, literal
@@ -202,34 +206,21 @@ break               {return node_sym(BREAK);}
 default             {return node_sym(DEFAULT);}
 goto                {return node_sym(GOTO);}
 
-typedef             {return node_qulfr(QulfrTypedef);}
-extern              {return node_qulfr(QulfrExtern);}
-static              {return node_qulfr(QulfrStatic);}
-auto                {return node_qulfr(QulfrAuto);}
-register            {return node_qulfr(QulfrRegister);}
+typedef             {return node_qulfr(TYPEDEF, QulfrTypedef);}
+extern              {return node_qulfr(EXTERN,  QulfrExtern);}
+static              {return node_qulfr(STATIC,  QulfrStatic);}
+auto                {return node_qulfr(AUTO,    QulfrAuto);}
+register            {return node_qulfr(REGISTER,QulfrRegister);}
 
-const               {return node_qulfr(QulfrConst);}
-volatile            {return node_qulfr(QulfrVolatile);}
+const               {return node_class(CONST,   ClassConst);}
+volatile            {return node_class(VOLATILE,ClassVolatile);}
 
 {int}               {return node_num('i');}
 {hex}               {return node_num('x');}
 {oct}               {return node_num('o');}
 {float}             {return node_num('f');}
 
-{invalidnum}        {
-	if(strseek(yytext, '.')) {
-		report_error("invalid digit '%s' in floating constant", yytext);
-	}else if(yytext[0] == '0') {
-		if(yytext[1] == 'x' || yytext[1] == 'X') {
-			report_error("invalid digit '%s' in hexadecimal constant", yytext);
-		}else{
-			report_error("invalid digit '%s' in octal constant", yytext);
-		}
-	}else{
-		report_error("invalid digit '%s' in decimal constant", yytext);
-	}
-	return node_sym(NUM);
-}
+{invalidnum}        {return node_invalid_num();}
 {literal}           {return node_reg(LITERAL);}
 {string}            {return node_reg(STRING);}
 {id}                {return node_reg(ID);}
@@ -244,12 +235,24 @@ volatile            {return node_qulfr(QulfrVolatile);}
 
 %%
 
-static int node_qulfr(int qulfr) {
+static int node_qulfr(int token, int qulfr) {
 	node_t *pnd = new_node();
 	pnd->token = TypeQulfr;
+	pnd->production = token;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
-	pnd->cv.qulfr = qulfr;
+	pnd->eni.qulfr = qulfr;
+	yylval.pnd = pnd;
+	return TypeQulfr;
+}
+
+static int node_class(int token, int class_storage) {
+	node_t *pnd = new_node();
+	pnd->token = TypeQulfr;
+	pnd->production = token;
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	pnd->eni.qulfr = class_storage << 8;
 	yylval.pnd = pnd;
 	return TypeQulfr;
 }
@@ -291,7 +294,7 @@ static int node_type(int token, int typeinfo) {
 	node_t *pnd = new_node();
 	pnd->token = TYPE;
 	pnd->production = token;
-	pnd->cv.t = typeinfo;
+	pnd->eni.ct = typeinfo;
 	pnd->dt = convert_btype_to_pointer(WORD_PART1(typeinfo));
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
@@ -303,30 +306,52 @@ static int node_num(int numtype) {
 	char *pstr = yytext;
 	node_t *pnd = new_node();
 	pnd->token = NUM;
-	pnd->dt = new_spec();//FIXME:overflow of int
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 
 	switch(numtype) {
 		case 'i':
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 10);
+			pnd->eni.i32 = next_number(&pstr, 10);
+			pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
 			break;
 		case 'o':
 			pstr++;
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 8);
+			pnd->eni.i32 = next_number(&pstr, 8);
+			pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
 			break;
 		case 'x':
 			pstr+=2;
-			pnd->cv.t = SpecTypeInt32;
-			pnd->cv.i = next_number(&pstr, 16);
+			pnd->eni.i32 = next_number(&pstr, 16);
+			pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
 			break;
 		case 'f':
-			pnd->cv.t = SpecTypeFloat32;
-			pnd->cv.f = atof(pstr);
+			pnd->eni.f32 = atof(pstr);
+			pnd->dt = convert_btype_to_pointer(SpecTypeFloat32);
 			break;
+	}
+	assert(pnd->dt);
+	return NUM;
+}
+
+static int node_invalid_num() {
+	node_t *pnd = new_node();
+	pnd->token = NUM;
+	pnd->lineno = yylineno;
+	pnd->column = yycolumn;
+	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
+	yylval.pnd = pnd;
+
+	if(strseek(yytext, '.')) {
+		report_error("invalid digit '%s' in floating constant", yytext);
+	}else if(yytext[0] == '0') {
+		if(yytext[1] == 'x' || yytext[1] == 'X') {
+			report_error("invalid digit '%s' in hexadecimal constant", yytext);
+		}else{
+			report_error("invalid digit '%s' in octal constant", yytext);
+		}
+	}else{
+		report_error("invalid digit '%s' in decimal constant", yytext);
 	}
 	return NUM;
 }
@@ -341,18 +366,18 @@ static int node_reg(int lexval) {
 	switch(lexval)
 	{
 	case LITERAL:
-		pnd->lrv = SpecRvalue;
 		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
-		pnd->cv.str = copy_string_l(yytext, yyleng);
-		pnd->cv._8 = register_literal(yytext);
+		pnd->eni.et = ExpTypeRightValue;
+		pnd->eni.str = copy_string_l(yytext, yyleng);
+		pnd->eni.i32 = register_literal(yytext);
 		break;
 	case STRING:
-		pnd->lrv = SpecLvalue;
 		pnd->dt = convert_btype_to_pointer(SpecTypeString);
-		pnd->cv.str = register_string(yytext);
+		pnd->eni.et = ExpTypeLeftValue;
+		pnd->eni.str = register_string(yytext);
 		break;
 	case ID:
-		pnd->cv.id = copy_string_l(yytext, yyleng);
+		pnd->id = copy_string_l(yytext, yyleng);
 		break;
 	}
 	return lexval;
@@ -366,8 +391,8 @@ static int reg_macro_line() {
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 
-	pnd->cv.t = SpecTypeInt32;
-	pnd->cv.i = yylineno;
+	pnd->eni.i32 = yylineno;
+	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
 	return NUM;
 }
 
@@ -378,9 +403,9 @@ static int reg_macro_func() {
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 
-	pnd->lrv = SpecLvalue;
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
-	pnd->cv.str = "test_func";
+	pnd->eni.str = "test_func";
+	pnd->eni.et = ExpTypeLeftValue;
 	return STRING;
 }
 
@@ -391,9 +416,9 @@ static int reg_macro_file() {
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
 
-	pnd->lrv = SpecLvalue;
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
-	pnd->cv.str = "test_file";
+	pnd->eni.str = "test_file";
+	pnd->eni.et = ExpTypeLeftValue;
 	return STRING;
 }
 

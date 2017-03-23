@@ -59,7 +59,7 @@ node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
 }
 
 node_t* astnode_join_string(node_t *s1, node_t *s2) {
-	s1->cv.str = sformat("%s%s", s1->cv.str, s2->cv.str);
+	s1->eni.str = sformat("%s%s", s1->eni.str, s2->eni.str);
 	return s1;
 }
 
@@ -186,20 +186,11 @@ char *token_format(node_t *node) {
 		logw("fail\n");
 		return NULL;
 	}else if(node->token == ID) {
-		return node->cv.id;
+		return node->id;
 	}else if(node->token == TYPE) {
 		return str_lexval[node->production];
 	}else if(node->token == TypeQulfr) {
-		switch(node->cv.qulfr) {
-			case QulfrTypedef: return "typedef";
-			case QulfrExtern:  return "extern";
-			case QulfrStatic:  return "static";
-			case QulfrAuto:    return "auto";
-			case QulfrRegister:return "register";
-			case QulfrConst:   return "const";
-			case QulfrVolatile:return "volatile";
-			default:return NULL;
-		}
+		return str_lexval[node->production];
 	}else{
 		return str_lexval[node->token];
 	}
@@ -230,20 +221,14 @@ void print_ast(node_t *root) {
 
 	/* print semanval or lexval */
 	if(root->token == ID)
-		printf("ID:%s", root->cv.id);
+		printf("ID:%s", root->id);
 	else if(root->token == NUM) {
-		switch(root->cv.t) {
-			case 'i':
-				printf("NUM:%d", root->cv.i);
+		switch(root->dt->bt) {
+			case SpecTypeInt32:
+				printf("NUM:%d", root->eni.i32);
 				break;
-			case 'o':
-				printf("NUM:0%o", root->cv.i);
-				break;
-			case 'x':
-				printf("NUM:0x%x", root->cv.i);
-				break;
-			case 'f':
-				printf("NUM:%f", root->cv.f);
+			case SpecTypeFloat32:
+				printf("NUM:%f", root->eni.f32);
 				break;
 			default:
 				printf("NUM:0");

@@ -8,7 +8,7 @@ typedef struct ident_info_t {
 	char *id;
 	type_t *type;//type system
 	vi_t *vi;//vi->qulfr & QulfrConst == true for constant
-	exp_const_part_t *cv;
+	extra_node_info_t *cv;
 } ident_info_t;
 
 static int actionlevel = 0;
@@ -36,8 +36,7 @@ void push_variable(char *vn, type_t *type, node_t *node) {
 	ve->id = vn;
 	ve->type = type;
 	ve->vi = vi;
-	ve->cv = &(node->cv);
-	node->vi = vi;
+	ve->cv = &(node->eni);
 	hash_push(&ht[actionlevel - 1], (void*)vn, strlen(vn), ve);
 }
 
@@ -93,19 +92,19 @@ int assign_value_of_enumorlist(node_t *enumorlist, int st) {
 	// next child: enumor
 	node_t *enumor = get_child_node_w(enumorlist, Enumor);
 	if(enumor->production == AST_Enumor_is_ID) {
-		enumor->cv._32 = st;
+		enumor->eni.i32 = st;
 		return st + 1;
 	}else{
 		node_t *exp = get_child_node_w(enumor, Exp);
-		st = exp->cv._32;
-		enumor->cv._32 = st;
+		st = exp->eni.i32;
+		enumor->eni.i32 = st;
 		return st + 1;
 	}
 }
 
 void analyse_typespec(node_t *root) {
 	root->dt = root->child->dt;
-	root->cv.ct = root->child->cv.ct;//t records combine type
+	root->eni.ct = root->child->eni.ct;//t records combine type
 }
 
 void analyse_enumspec(node_t *root) {
@@ -119,7 +118,7 @@ void analyse_enumspec(node_t *root) {
 
 void analyse_enumor_is_id(node_t *root) {
 	node_t *idnode = get_child_node_w(root, ID);
-	char *vn = idnode->cv.id;
+	char *vn = idnode->id;
 	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
 	push_variable(vn, type, root);
 }
@@ -127,13 +126,13 @@ void analyse_enumor_is_id(node_t *root) {
 void analyse_enumor_is_id_assign_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	node_t *idnode = get_child_node_w(root, ID);
-	char *id = idnode->cv.id;
+	char *id = idnode->id;
 	int rel = get_type_relation(exp->dt->bt, exp->dt->bt);
 	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
-	if(exp->cv.t == PrConstValue) {
+	if(exp->eni.et & ExpTypeConstValue) {
 		if(rel & CBitop) {
 			// valid case, register constant
-			root->cv = exp->cv;
+			root->eni = exp->eni;
 			push_variable(id, type, root);
 		}else{
 			report_error("enumerator value for '%s' is not an integer constant", id);
@@ -146,14 +145,14 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 void analyse_declnspec_is_typespec(node_t *root) {
 	node_t *typespec = get_child_node_w(root, TypeSpec);
 	root->dt = typespec->dt;       // actual type pointer
-	root->cv.ct = typespec->cv.ct; // t records combine type
+	root->eni.ct = typespec->eni.ct; // t records combine type
 }
 
 void analyse_declnspec_is_typespec_declnspec(node_t *root) {
 	// combine ct, transmit ex
 	node_t *typespec = get_child_node_w(root, TypeSpec);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
-	root->cv.qulfr = declnspec->cv.qulfr; // transmit type qulfr
+	root->eni.qulfr = declnspec->eni.qulfr; // transmit type qulfr
 	/* structure of cv.t
 	 * 31               15       7        0
 	 * +----------------+--------+--------+
@@ -164,16 +163,16 @@ void analyse_declnspec_is_typespec_declnspec(node_t *root) {
 	 *   0 means invalid to combine,
 	 *   1 means can be combine again
 	 */
-	if((typespec->cv.ct & 1) && (declnspec->cv.ct & 1)) {
-		root->cv.ct = typespec->cv.ct | declnspec->cv.ct; // ct records combine type
-		if((DWORD2_PART1(typespec->cv.ct) & CombineTypeLong)
-		&& (DWORD2_PART1(declnspec->cv.ct) & CombineTypeLong)){
+	if((typespec->eni.ct & 1) && (declnspec->eni.ct & 1)) {
+		root->eni.ct = typespec->eni.ct | declnspec->eni.ct; // ct records combine type
+		if((DWORD2_PART1(typespec->eni.ct) & CombineTypeLong)
+		&& (DWORD2_PART1(declnspec->eni.ct) & CombineTypeLong)){
 			// combine two `long` type into `long long`
-			root->cv.ct |= (CombineTypeLongLong << 16);
+			root->eni.ct |= (CombineTypeLongLong << 16);
 		}
-		int bt = convert_ctype2type(DWORD2_PART1(root->cv.ct));
+		int bt = convert_ctype2type(DWORD2_PART1(root->eni.ct));
 		if(bt == -1) { // invalid combination
-			root->cv.ct &= ~1; // set 0/1 field to zero
+			root->eni.ct &= ~1; // set 0/1 field to zero
 			root->dt = convert_btype_to_pointer(SpecTypeBad);
 		}else{
 			root->dt = convert_btype_to_pointer(bt);
@@ -182,7 +181,7 @@ void analyse_declnspec_is_typespec_declnspec(node_t *root) {
 		// TODO:invalid combination
 		//  may need some strategies to report error to
 		//  upper node so to omit further type combination
-		root->cv.ct &= ~1;
+		root->eni.ct &= ~1;
 		// once fail to combine, transmit null spec to upper node
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 	}
@@ -191,8 +190,8 @@ void analyse_declnspec_is_typespec_declnspec(node_t *root) {
 void analyse_declnspec_is_typequlfr(node_t *root) {
 	//default dt and ct, transmit ex
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
-	root->cv.qulfr = typequlfr->cv.qulfr;//ex records combine qulfr
-	root->cv.ct = 1;//1 means combinable
+	root->eni.qulfr = typequlfr->eni.qulfr;//ex records combine qulfr
+	root->eni.ct = 1;//1 means combinable
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);//default to be int32 if no typespec found
 }
 
@@ -201,8 +200,8 @@ void analyse_declnspec_is_typequlfr_declnspec(node_t *root) {
 	//FIXME:invalid combination of qualifier
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
-	root->cv.qulfr = typequlfr->cv.qulfr | declnspec->cv.qulfr;//ex records combine qulfr
-	root->cv.ct = declnspec->cv.ct;//deliver combine type to upper node
+	root->eni.qulfr = typequlfr->eni.qulfr | declnspec->eni.qulfr;//ex records combine qulfr
+	root->eni.ct = declnspec->eni.ct;//deliver combine type to upper node
 	root->dt = declnspec->dt;
 }
 
@@ -224,7 +223,7 @@ void analyse_starlist_is_mult_typequlfrlist(node_t *root) {
 	root->dt->w = get_width_of_btype(SpecTypePointer);
 	root->dt->bt = SpecTypePointer;
 	root->dt->comp.pl = 1;
-	root->cv.qulfr = typequlfrlist->cv.qulfr;//transmit qulfr
+	root->eni.qulfr = typequlfrlist->eni.qulfr;//transmit qulfr
 }
 
 void analyse_starlist_is_mult_starlist(node_t *root) {
@@ -233,7 +232,7 @@ void analyse_starlist_is_mult_starlist(node_t *root) {
 	node_t *starlist = get_child_node_w(root, StarList);
 	root->dt = starlist->dt;
 	root->dt->comp.pl ++;
-	root->cv.qulfr = starlist->cv.qulfr;//transmit qualifier
+	root->eni.qulfr = starlist->eni.qulfr;//transmit qualifier
 }
 
 void analyse_starlist_is_mult_typequlfrlist_starlist(node_t *root) {
@@ -243,20 +242,20 @@ void analyse_starlist_is_mult_typequlfrlist_starlist(node_t *root) {
 	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
 	root->dt = starlist->dt;
 	root->dt->comp.pl ++;
-	root->cv.qulfr = starlist->cv.qulfr | typequlfrlist->cv.qulfr;//combine qulfr
+	root->eni.qulfr = starlist->eni.qulfr | typequlfrlist->eni.qulfr;//combine qulfr
 }
 
 //TypeQulfrList
 void analyse_typequlfrlist_is_typequlfr(node_t *root) {
 	//cv.ex records qulfr
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
-	root->cv.qulfr = typequlfr->cv.qulfr;
+	root->eni.qulfr = typequlfr->eni.qulfr;
 }
 
 void analyse_typequlfrlist_is_typequlfrlist_typequlfr(node_t *root) {
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
 	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
-	root->cv.qulfr = typequlfr->cv.qulfr | typequlfrlist->cv.qulfr;
+	root->eni.qulfr = typequlfr->eni.qulfr | typequlfrlist->eni.qulfr;
 }
 
 //Declr
@@ -274,8 +273,8 @@ void analyse_declr_is_starlist_directdeclr(node_t *root) {
 	node_t *starlist = get_child_node_w(root, StarList);
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 	//FIXME: ex and str collide
-	root->cv.qulfr = starlist->cv.qulfr;//qualifier
-	root->cv.id = directdeclr->cv.id;
+	root->eni.qulfr = starlist->eni.qulfr;//qualifier
+	root->id = directdeclr->id;
 	//set dt, assume:
 	//  1. DirectDeclr's dt has been filled
 	//  2. StarList ...
@@ -318,9 +317,9 @@ void analyse_declr_is_directdeclr(node_t *root) {
 	//TODO: id and type
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 	type_t *drdt = directdeclr->dt;
-	root->cv.qulfr = directdeclr->cv.qulfr;
+	root->eni.qulfr = directdeclr->eni.qulfr;
 	root->dt = drdt;//datatype
-	root->cv.id = directdeclr->cv.id;//variable name
+	root->id = directdeclr->id;//variable name
 	//default type
 	if(!drdt) {
 		drdt = convert_btype_to_pointer(SpecTypeUnknown);
@@ -337,10 +336,10 @@ void analyse_declr_is_directdeclr(node_t *root) {
 //IdList
 void analyse_idlist(node_t *root) {
 	if(root->production == AST_IdList_is_ID)
-		root->cv.cnt = 1;
+		root->eni.cnt = 1;
 	else {
 		node_t *child_idlist = get_child_node_w(root, IdList);
-		root->cv.cnt = child_idlist->cv.cnt + 1;
+		root->eni.cnt = child_idlist->eni.cnt + 1;
 	}
 }
 
@@ -352,22 +351,22 @@ void backtrack_analyse_idlist(node_t *root) {
 	//  nonterminal symbol IdList in its production
 	int cnt = 0;
 	type_t *default_argtype = convert_btype_to_pointer(SpecTypeInt32);
-	char **varname = (char **)malloc(root->cv.cnt * sizeof(char *));
-	type_t **funcarg = (type_t **)malloc(root->cv.cnt * sizeof(type_t *));
+	char **varname = (char **)malloc(root->eni.cnt * sizeof(char *));
+	type_t **funcarg = (type_t **)malloc(root->eni.cnt * sizeof(type_t *));
 	node_t *idlist = root;
 	//traverse child AST
 	while(idlist) {
 		node_t *idnode = get_child_node_w(idlist, ID);
-		varname[cnt] = idnode->cv.id;
+		varname[cnt] = idnode->id;
 		funcarg[cnt] = default_argtype;
 		//prepare for next iteration
 		idlist = get_child_node(root, IdList);
 		cnt ++;
 	}
 	//check cnt
-	assert(root->cv.cnt == cnt);
+	assert(root->eni.cnt == cnt);
 	//set pstr
-	root->cv.pid = varname;
+	root->eni.pid = varname;
 	//set spec
 	root->dt = new_spec();
 	root->dt->bt = SpecTypeFunction;
@@ -417,14 +416,14 @@ void backtrack_analyse_idlist(node_t *root) {
 void analyse_directdeclr_is_id(node_t *root) {
 	//transmit id's name
 	node_t *idnode = get_child_node_w(root, ID);
-	root->cv.id = idnode->cv.id;
+	root->id = idnode->id;
 	root->dt = convert_btype_to_pointer(SpecTypeUnknown);//need to be backfilled
 }
 
 void analyse_directdeclr_is_lp_declr_rp(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
 	root->dt = declr->dt;
-	root->cv.id = declr->cv.id;//transmit id
+	root->id = declr->id;//transmit id
 }
 
 type_t *combine_array_type_of_directdeclr(type_t *drdt, int production){
@@ -485,7 +484,7 @@ void analyse_directdeclr_is_self_index(node_t *root) {
 	//DirectDeclr -> DirectDeclr LB Exp RB
 	//FIXME: record size of array
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
-	root->cv.id = directdeclr->cv.id;//transmit id
+	root->id = directdeclr->id;//transmit id
 	root->dt = combine_array_type_of_directdeclr(directdeclr->dt,
 			AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB);
 	//ConstValue of index will be checked in backtrack routine
@@ -495,7 +494,7 @@ void analyse_directdeclr_is_self_nullindex(node_t *root) {
 	//array, use nullindex
 	//FIXME
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
-	root->cv.id = directdeclr->cv.id;//transmit id
+	root->id = directdeclr->id;//transmit id
 	root->dt = combine_array_type_of_directdeclr(directdeclr->dt,
 			AST_DirectDeclr_is_DirectDeclr_LB_RB);
 }
@@ -548,8 +547,8 @@ void backtrack_analyse_array_directdeclr(node_t *root) {
 		if(directdeclr->production == AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB) {
 			cnt --;
 			node_t *exp = get_child_node_w(directdeclr, Exp);
-			if(exp->cv.t == PrConstValue){
-				root->dt->comp.dim[cnt] = exp->cv._32;
+			if(exp->eni.et & ExpTypeConstValue){
+				root->dt->comp.dim[cnt] = exp->eni.i32;
 			} else {
 				//FIXME
 				assert(0);
@@ -605,7 +604,7 @@ void analyse_directdeclr_is_func_paralist(node_t *root) {
 	//assume directdeclr's dt and paralist's dt have been filled
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 	node_t *paralist = get_child_node_w(root, ParaTypeList);
-	root->cv.id = directdeclr->cv.id;//transmit id
+	root->id = directdeclr->id;//transmit id
 	root->dt = combine_funcype_of_directdeclr(directdeclr->dt, paralist->dt);
 }
 
@@ -614,7 +613,7 @@ void analyse_directdeclr_is_func_idlist(node_t *root) {
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 	node_t *idlist = get_child_node_w(root, IdList);
 	backtrack_analyse_idlist(idlist);
-	root->cv.id = directdeclr->cv.id;//transmit id
+	root->id = directdeclr->id;//transmit id
 	root->dt = combine_funcype_of_directdeclr(directdeclr->dt, idlist->dt);
 }
 
@@ -622,7 +621,7 @@ void analyse_directdeclr_is_func_lp_rp(node_t *root) {
 	//func
 	type_t *funcdt = new_spec();
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
-	root->cv.id = directdeclr->cv.id;//transmit id
+	root->id = directdeclr->id;//transmit id
 	funcdt->bt = SpecTypeFunction;
 	funcdt->func.argc = 0;
 	root->dt = combine_funcype_of_directdeclr(directdeclr->dt, funcdt);
@@ -630,10 +629,10 @@ void analyse_directdeclr_is_func_lp_rp(node_t *root) {
 
 void analyse_paralist(node_t *root) {
 	if(root->production == AST_ParaList_is_ParaDecln) {
-		root->cv.cnt = 1;
+		root->eni.cnt = 1;
 	}else{
 		node_t *child_paralist = get_child_node_w(root, ParaList);
-		root->cv.cnt = child_paralist->cv.cnt + 1;
+		root->eni.cnt = child_paralist->eni.cnt + 1;
 	}
 }
 
@@ -641,28 +640,28 @@ void backtrack_analyse_paralist(node_t *root) {
 	//declare !important: cv.pid <> cv.cnt
 	//for each ParaDecln
 	//    id and dt 
-	int cnt = root->cv.cnt;
+	int cnt = root->eni.cnt;
 	//temporary strategy: traverse child AST twice
 	//  since id and dt can't be put together
 	node_t *paralist = root;
-	char **varname = (char **)malloc(root->cv.cnt * sizeof(char *));
-	type_t **funcarg = (type_t **)malloc(root->cv.cnt * sizeof(type_t *));
+	char **varname = (char **)malloc(root->eni.cnt * sizeof(char *));
+	type_t **funcarg = (type_t **)malloc(root->eni.cnt * sizeof(type_t *));
 	while(paralist) {
 		cnt --;
 		node_t *paradecln = get_child_node_w(paralist, ParaDecln);
-		varname[cnt] = paradecln->cv.id;
+		varname[cnt] = paradecln->id;
 		funcarg[cnt] = paradecln->dt;
 		//prepare for next iteration
 		paralist = get_child_node(paralist, ParaList);
 	}
 	//check cnt
 	assert(cnt == 0);
-	//set root->cv.pid
-	root->cv.pid = varname;
+	//set root->eni.pid
+	root->eni.pid = varname;
 	//set root->dt
 	root->dt = new_spec();
 	root->dt->bt = SpecTypeFunction;
-	root->dt->func.argc = root->cv.cnt;
+	root->dt->func.argc = root->eni.cnt;
 	root->dt->func.argv = funcarg;
 }
 
@@ -670,7 +669,7 @@ void analyse_paratypelist(node_t *root) {
 	node_t *paralist = get_child_node_w(root, ParaList);
 	backtrack_analyse_paralist(paralist);
 	root->dt = paralist->dt;
-	root->cv.pid = paralist->cv.pid;//pstr stores each argument's id
+	root->eni.pid = paralist->eni.pid;//pstr stores each argument's id
 	if(get_child_node(root, ELLIPSIS)) {
 		root->dt->func.ellipsis = 1;
 	}
@@ -721,7 +720,7 @@ void backfill_declr_datatype(node_t *declnspec, node_t *declr) {
 void analyse_paradecln_is_declnspec_declr(node_t *root) {
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 	node_t *declr = get_child_node_w(root, Declr);
-	root->cv.id = declr->cv.id;
+	root->id = declr->id;
 	backfill_declr_datatype(declnspec, declr);
 	root->dt = declr->dt;
 }
@@ -796,7 +795,7 @@ size_t register_member_to_uos_compdeclr(type_t *dt, node_t *compdecln) {
 		node_t *exp = get_child_node(compdeclr, Exp);
 		argv[cnt].off = off;
 		argv[cnt].dt = compdeclr->dt;
-		argv[cnt].id = declr ? declr->cv.id : NULL;
+		argv[cnt].id = declr ? declr->id : NULL;
 		if(check_dup(argv[cnt].id)) {
 			assert(0);
 		}else if(argv[cnt].id){
@@ -813,12 +812,12 @@ size_t register_member_to_uos_compdeclr(type_t *dt, node_t *compdecln) {
 			if(!(get_type_relation(bt, bt) & CBitop)){
 				report_error("error: bit-field '' has invalid type\n");
 				assert(0);
-			}else if(exp->cv._32 > declnspec->dt->w * 8) {
+			}else if(exp->eni.i32 > declnspec->dt->w * 8) {
 				report_error("error: bit-field width exceeds type width\n");
 				assert(0);
 			}
-			argv[cnt].w = exp->cv._32;
-			declr_w = exp->cv._32;
+			argv[cnt].w = exp->eni.i32;
+			declr_w = exp->eni.i32;
 			break;
 		case AST_CompDeclr_is_Declr_COLON_Exp:
 			//int a:2;
@@ -826,12 +825,12 @@ size_t register_member_to_uos_compdeclr(type_t *dt, node_t *compdecln) {
 			if(!(get_type_relation(bt, bt) & CBitop)){
 				report_error("error: bit-field '' has invalid type\n");
 				assert(0);
-			}else if(exp->cv._32 > compdeclr->dt->w * 8) {
+			}else if(exp->eni.i32 > compdeclr->dt->w * 8) {
 				report_error("error: bit-field width exceeds type width\n");
 				assert(0);
 			}
-			argv[cnt].w = exp->cv._32;
-			declr_w = exp->cv._32;
+			argv[cnt].w = exp->eni.i32;
+			declr_w = exp->eni.i32;
 			break;
 		}
 
@@ -882,7 +881,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 	node_t *compdeclnlist = get_child_node_w(root, CompDeclnList);
 
 	/*record number of member variable*/
-	int memid_n = compdeclnlist->cv.cnt;
+	int memid_n = compdeclnlist->eni.cnt;
 
 	/* alloc memory for type `stdt->uos.argv` */
 	stdt->uos.argv = malloc(sizeof(uos_member_t) * memid_n);
@@ -893,7 +892,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 		decln_w = register_member_to_uos(stdt, compdecln);
 		logd2("decln_w=%d\n", decln_w);
 		compdeclnlist = get_child_node(compdeclnlist, CompDeclnList);
-		stdt->uos.size += compdecln->cv.cnt;
+		stdt->uos.size += compdecln->eni.cnt;
 		if(is_union) {
 			//for union
 			if(decln_w > max_w)
@@ -907,23 +906,23 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 	logd2("max_w=%d, decln_w=%d, off=%d\n", max_w, decln_w, off);
 	stdt->w = ((off + 7) >> 3);
 	node_t *idnode = get_child_node(root, ID);
-	if(idnode) stdt->uos.id = idnode->cv.id;
+	if(idnode) stdt->uos.id = idnode->id;
 	logd2("uos.size=%lu, cv.cnt=%d\n", stdt->uos.size, memid_n);
 	assert(stdt->uos.size == memid_n);
 }
 
 /* compdeclnlist, compdecln, compdeclrlist, compdeclr
- *  node->cv.cnt records number of member variable
+ *  node->eni.cnt records number of member variable
  */
 void analyse_compdeclnlist_is_compdecln(node_t *root) {
 	node_t *compdecln = get_child_node_w(root, CompDecln);
-	root->cv.cnt = compdecln->cv.cnt;
+	root->eni.cnt = compdecln->eni.cnt;
 }
 
 void analyse_compdeclnlist_is_compdeclnlist_compdecln(node_t *root) {
 	node_t *compdeclnlist = get_child_node_w(root, CompDeclnList);
 	node_t *compdecln = get_child_node_w(root, CompDecln);
-	root->cv.cnt = compdeclnlist->cv.cnt + compdecln->cv.cnt;
+	root->eni.cnt = compdeclnlist->eni.cnt + compdecln->eni.cnt;
 }
 
 void analyse_compdecln_is_declnspec(node_t *root) {
@@ -948,12 +947,12 @@ void analyse_compdecln_is_declnspec(node_t *root) {
 			uos = "union";
 		node_t *idnode = get_child_node_w(compspec, ID);
 		//inner struct declaration
-		push_variable(sformat("%s.%s", uos, idnode->cv.id),
+		push_variable(sformat("%s.%s", uos, idnode->id),
 				compspec->dt, compspec);
 	}else if(csprod == AST_CompSpec_is_CompType_LC_CompDeclnList_RC){
 		//anonymous inner struct
 		node_t *compdeclnlist = get_child_node_w(compspec, CompDeclnList);
-		root->cv.cnt = compdeclnlist->cv.cnt;
+		root->eni.cnt = compdeclnlist->eni.cnt;
 	}else{
 		//struct ID;
 		printf("line %d: warning:\n", root->lineno);
@@ -975,7 +974,7 @@ void analyse_compdecln_is_declnspec(node_t *root) {
 void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 	node_t *compdeclrlist = get_child_node_w(root, CompDeclrList);
-	root->cv.cnt = compdeclrlist->cv.cnt;
+	root->eni.cnt = compdeclrlist->eni.cnt;
 	//backfill
 	while(compdeclrlist) {
 		node_t *compdeclr = get_child_node_w(compdeclrlist, CompDeclr);
@@ -987,37 +986,37 @@ void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 
 void analyse_compdeclrlist_is_compdeclr(node_t *root) {
 	node_t *compdeclr = get_child_node_w(root, CompDeclr);
-	root->cv.cnt = compdeclr->cv.cnt;//in case of `COLON Exp`
+	root->eni.cnt = compdeclr->eni.cnt;//in case of `COLON Exp`
 }
 
 void analyse_compdeclrlist_is_compdeclr_compdeclrlist(node_t *root) {
 	node_t *compdeclrlist = get_child_node_w(root, CompDeclrList);
-	root->cv.cnt = compdeclrlist->cv.cnt + 1;
+	root->eni.cnt = compdeclrlist->eni.cnt + 1;
 }
 
 void analyse_compdeclr_is_declr(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
-	root->cv.id = declr->cv.id;
-	root->cv.cnt = 1;
+	root->id = declr->id;
+	root->eni.cnt = 1;
 	root->dt = declr->dt;
 }
 
 void analyse_compdeclr_is_colon_exp(node_t *root) {
 	root->dt = convert_btype_to_pointer(SpecTypeUnknown);
-	root->cv.cnt = 1;
+	root->eni.cnt = 1;
 }
 
 void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
-	root->cv.id = declr->cv.id;
-	root->cv.cnt = 1;
+	root->id = declr->id;
+	root->eni.cnt = 1;
 	root->dt = declr->dt;
 	/*-----*/
 }
 
 void analyse_exp_is_id(node_t *root) {
 	//FIXME
-	char *vn = get_child_node_w(root, ID)->cv.id;
+	char *vn = get_child_node_w(root, ID)->id;
 	ident_info_t *ve = find_variable(vn);
 	if(!ve) {
 		report_error("undeclared identifier '%s'", vn);
@@ -1025,60 +1024,55 @@ void analyse_exp_is_id(node_t *root) {
 		root->dt = convert_btype_to_pointer(SpecTypeInt32);
 	}else{
 		root->dt = ve->type;
-		if(ve->vi->qulfr & QulfrConst) {
+		if(ve->vi->qulfr & ClassConst) {
 		}
 	}
 }
 
 void analyse_exp_is_num(node_t *root) {
 	node_t *numnode = get_child_node_w(root, NUM);
-	root->lrv = SpecRvalue;
+	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->cv.t = PrConstValue;
-	root->cv._32 = numnode->cv.i;
+	root->eni.i32 = numnode->eni.i32;
 }
 
 void analyse_exp_is_nil(node_t *root) {
-	root->lrv = SpecRvalue;
+	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->cv.t = PrConstValue;
-	root->cv._32 = 0;
+	root->eni.i32 = 0;
 }
 
 void analyse_exp_is_false(node_t *root) {
-	root->lrv = SpecRvalue;
+	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->cv.t = PrConstValue;
-	root->cv._32 = 0;
+	root->eni.i32 = 0;
 }
 
 void analyse_exp_is_true(node_t *root) {
-	root->lrv = SpecRvalue;
+	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->cv.t = PrConstValue;
-	root->cv._32 = 1;
+	root->eni.i32 = 1;
 }
 
 void analyse_exp_is_string(node_t *root) {
 	//FIXME:
 	node_t *strnode = get_child_node_w(root, STRING);
-	root->lrv = SpecLvalue;
+	root->eni.et = ExpTypeLeftValue;
 	root->dt = convert_btype_to_pointer(SpecTypeString);
-	root->cv.str = strnode->cv.str;
+	root->eni.str = strnode->eni.str;
 }
 
 void analyse_exp_is_literal(node_t *root) {
 	node_t *charnode = get_child_node_w(root, LITERAL);
-	root->lrv = SpecRvalue;
+	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt8);
-	root->cv.t = PrConstValue;
-	root->cv._8 = charnode->cv._8;
+	root->eni.i8 = charnode->eni.i8;
 }
 
 void analyse_exp_is_lp_exp_rp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	root->dt = exp->dt;
-	root->cv = exp->cv;
+	root->eni = exp->eni;
 }
 
 void analyse_exp_is_function_call(node_t *root) {
@@ -1119,7 +1113,7 @@ void analyse_exp_is_relop(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-	root->lrv = SpecRvalue;
+	root->eni.et = ExpTypeRightValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
 	if(!(rel & CRelop)) {
 		assert(0);

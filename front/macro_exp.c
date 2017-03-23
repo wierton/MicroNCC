@@ -114,8 +114,8 @@ int match_const_macro_exp() {
 		// FIXME: error report
 		assert(pnd->token < sizeof(token2macro_token) / sizeof(token2macro_token[0]));
 		if(pnd->token == NUM) {
-			if(pnd->cv.t == SpecTypeInt32){
-				cur_num = pnd->cv.i;
+			if(pnd->dt->bt == SpecTypeInt32){
+				cur_num = pnd->eni.i32;
 				logd2("push num:%d\n", cur_num);
 				vector_push(&outstack, &cur_num);
 			}else{
@@ -162,7 +162,7 @@ int match_const_macro_exp() {
 			} while(lexval && lexval == LP);
 
 			if(lexval == ID) {
-				char *id = yylval.pnd->cv.id;
+				char *id = yylval.pnd->id;
 				logd2("defined meet id '%s'\n", id);
 				cur_num = !!find_macro_by_id(id);
 				logd2("push num: %d\n", cur_num);
