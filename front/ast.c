@@ -220,9 +220,13 @@ void print_ast(node_t *root) {
 	if(tree_depth > 0) printf("+--");
 
 	/* print semanval or lexval */
-	if(root->token == ID)
+	if(root->token == ID) {
 		printf("ID:%s", root->id);
-	else if(root->token == NUM) {
+	}else if(root->token == STRING) {
+		printf("STRING:%s", root->eni.str);
+	}else if(root->token == STRING_LIST) {
+		printf("STRING:%s", root->eni.str);
+	}else if(root->token == NUM) {
 		switch(root->dt->bt) {
 			case SpecTypeInt32:
 				printf("NUM:%d", root->eni.i32);

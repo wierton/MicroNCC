@@ -134,10 +134,6 @@ typedef struct extra_node_info_t {
 	 */
 	union {
 		struct {
-			int val;
-		};                  // Enumor
-
-		struct {
 			int ct;
 			int qulfr;
 		};                  // TypeSpec, DeclnSpec
@@ -145,8 +141,7 @@ typedef struct extra_node_info_t {
 
 		struct {
 			size_t cnt;     // CompDecln, CompDeclr
-			char **pid;
-			queue_t *q;
+			queue_t *idq;
 		};                  // IdList, ParaList
 
 		struct {
@@ -206,6 +201,7 @@ typedef struct type_t {
 		struct {
 			struct type_t *ret;
 			struct type_t **argv;
+			char **pid;
 			int ellipsis;      // int func(int a, int b, ...)
 			size_t argc;
 		} func;                // function type

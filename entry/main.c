@@ -146,7 +146,7 @@ int main(int argc, char *argv[])
 	init_library();
 
 	/*int front module*/
-	init_front();
+	//init_front();
 
 	/*init your own module*/
 
