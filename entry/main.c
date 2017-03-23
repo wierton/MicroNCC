@@ -2,11 +2,8 @@
 #include <string.h>
 #include <unistd.h>
 
-void init_bpool();
-void init_hash();
-void init_vector();
+int init_library();
 void init_front();
-void init_queue();
 
 /*you can get file list by declaring this variable*/
 vec_t cmd_files;
@@ -145,17 +142,8 @@ int main(int argc, char *argv[])
 	/*dont't move it*/
 	parse_arguments(argc, argv);
 
-	/*init bpool module*/
-	init_bpool();
-
-	/*init queue module*/
-	init_queue();
-
-	/*init hash module*/
-	init_hash();
-
-	/*init vector module*/
-	init_vector();
+	/* init library */
+	init_library();
 
 	/*int front module*/
 	init_front();

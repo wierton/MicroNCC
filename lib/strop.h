@@ -8,7 +8,7 @@ char *sformat(const char *format, ...);
 char *sformat_t(const char *format, ...);
 
 /* repeat `dup` times of given string `str` */
-char *strmul(char *str, int dup);
+char *strmul(char *s, size_t dup);
 
 /* join all string in `strlist` by `delim` */
 char *strjoin(char **strlist, int size, char *delim);

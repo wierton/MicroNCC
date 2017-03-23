@@ -28,15 +28,15 @@ char *sformat_t(const char *format, ...) {
 /*
  * repeat target string	`str` `dup` times
  */
-char *strmul(char *str, int dup) {
-	int len = strlen(str);
-	char *p = malloc(len * dup + 1), *base = p;
-	p[0] = 0;
-	for(int i = 0; i < dup; i++) {
-		strcpy(p, str);
-		p += len;
+char *strmul(char *s, size_t dup) {
+	char *p = malloc(strlen(s) * dup + 1), *ret = p;
+	while(dup --> 0) {
+		char *ps = s;
+		while((*p ++ = *ps ++));
+		p --;
 	}
-	return base;
+	*p = 0;
+	return ret;
 }
 
 /*
