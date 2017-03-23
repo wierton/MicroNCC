@@ -74,6 +74,7 @@ enum {
 enum {
 	ExpTypeLeftValue = 0,
 	ExpTypeRightValue = 1,
+	ExpTypeLRV = 0x1,
 	ExpTypeConstId,
 	ExpTypeVariableId,
 	ExpTypeConstValue = 2,
