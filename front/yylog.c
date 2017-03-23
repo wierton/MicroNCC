@@ -20,25 +20,13 @@ extern int last_error;
 // last error reason
 char *last_error_reason;
 
-int report_error(const char *format, ...) {
-	int done;
-	va_list ap;
-	va_start(ap, format);
-	done = vsprintf(error_text, format, ap);
-	va_end(ap);
-
+int report_something(char *tag, char *error) {
 	int line_start = 0;
 	int line_end = yycolumn - 1;
 	int token_end = yycolumn - yyleng - 1;
 
-	is_syntax_error = true;
-
-	if(done > sizeof(error_text) - 1) {
-		loge("buffer overflow.\n");
-	}
-
 	if(is_report_to_stdout) {
-		printf("\033[1;37mline %d:%d: \033[1;31merror:\033[0m %s\n", yylineno, yycolumn, error_text);
+		printf("\033[1;37mline %d:%d: %s:\033[0m %s\n", yylineno, token_end + 1, tag, error);
 	}else{
 		return 0;
 	}
@@ -49,18 +37,69 @@ int report_error(const char *format, ...) {
 
 	for(int i = line_start; i < line_end; i++) {
 		if(yylineptr[i] == '\t')
-			fputc(' ', stdout);
+			fputc(' ', stderr);
 		else if(yylineptr[i] == '\n')
 			break;
 		else
-			fputc(yylineptr[i], stdout);
+			fputc(yylineptr[i], stderr);
 	}
-	fputc('\n', stdout);
+	fputc('\n', stderr);
 
 	for(int i = line_start; i < token_end; i++) {
-		fputc(' ', stdout);
+		fputc(' ', stderr);
 	}
 	printf("\033[1;32m^\033[0m\n");
+
+	return 0;
+}
+
+int report_warning(const char *format, ...) {
+	int done;
+	va_list ap;
+	va_start(ap, format);
+	done = vsprintf(error_text, format, ap);
+	va_end(ap);
+
+	if(done > sizeof(error_text) - 1) {
+		loge("buffer overflow.\n");
+	}
+
+	report_something("\033[1;35mwarning", error_text);
+
+	return done;
+}
+
+int report_error(const char *format, ...) {
+	int done;
+	va_list ap;
+	va_start(ap, format);
+	done = vsprintf(error_text, format, ap);
+	va_end(ap);
+
+	if(done > sizeof(error_text) - 1) {
+		loge("buffer overflow.\n");
+	}
+
+	report_something("\033[1;31merror", error_text);
+
+	return done;
+}
+
+// can't recover from error
+int report_fatal(const char *format, ...) {
+	int done;
+	va_list ap;
+	va_start(ap, format);
+	done = vsprintf(error_text, format, ap);
+	va_end(ap);
+
+	if(done > sizeof(error_text) - 1) {
+		loge("buffer overflow.\n");
+	}
+
+	report_something("\033[1;31merror", error_text);
+
+	exit(0);
 
 	return done;
 }
