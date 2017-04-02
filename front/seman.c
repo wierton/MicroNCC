@@ -1224,7 +1224,7 @@ int init_seman() {
 	mempool_init(&idinfopool, sizeof(ident_info_t));
 	vector_init(&asv, sizeof(hash_table_t));
 	increase_actionlevel();
-#ifndef __DEBUG__
+#ifdef __DEBUG__
 	UNIT_TEST_START;
 	extern node_t *astroot;
 	struct {

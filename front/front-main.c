@@ -15,14 +15,20 @@ extern node_t *astroot;
 // option: preprocess only
 extern bool is_only_preprocessor;
 
+// value: syntax error
+extern bool is_syntax_error;
+
 // option to forbid syntax analysis
-bool is_no_semantic_analysis = false;
+bool is_no_semantic_analysis = true;
 
 // line header
 extern char *yylineptr, *yytext;
 
+// current file name
+char *global_current_filename;
+
 /*global onoff*/
-bool is_print_ast = false;
+bool is_print_ast = true;
 bool is_print_reduce_step = false;
 bool is_file = false;
 
@@ -46,6 +52,7 @@ void init_front_global_variables() {
 	fp = fopen(files[0], "r");
 	if(!fp)
 		loge("fail to open file '%s'.\n", files[0]);
+	global_current_filename = files[0];
 }
 
 int init_front() {
@@ -79,7 +86,7 @@ int init_front() {
 		yyparse();
 
 		/*print ast structure*/
-		if(is_print_ast)
+		if(is_print_ast && !is_syntax_error)
 			print_ast(astroot);
 	}
 

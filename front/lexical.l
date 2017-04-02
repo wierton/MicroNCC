@@ -34,6 +34,8 @@ int yycolumn = 1;
 
 extern YYLTYPE yylloc;
 
+extern char *global_current_filename;
+
 #define YY_USER_ACTION do { \
 		yylloc.first_line = yylloc.last_line = yylineno; \
 		yylloc.first_column = yycolumn; \
@@ -384,12 +386,16 @@ static int node_reg(int lexval) {
 }
 
 static int reg_macro_line() {
+	static char int_text[20];
 	node_t *pnd = new_node();
 	pnd->token = NUM;
 	pnd->dt = new_spec();//FIXME:overflow of int
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
 	yylval.pnd = pnd;
+
+	sprintf(int_text, "%d", yylineno);
+	// yytext = int_text;
 
 	pnd->eni.i32 = yylineno;
 	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
@@ -417,7 +423,8 @@ static int reg_macro_file() {
 	yylval.pnd = pnd;
 
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
-	pnd->eni.str = "test_file";
+	pnd->eni.str = global_current_filename;
+	// yytext = pnd->eni.str;
 	pnd->eni.et = ExpTypeLeftValue;
 	return STRING;
 }

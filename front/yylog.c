@@ -69,12 +69,30 @@ int report_warning(const char *format, ...) {
 	return done;
 }
 
+int report_sorry(const char *format, ...) {
+	int done;
+	va_list ap;
+	va_start(ap, format);
+	done = vsprintf(error_text, format, ap);
+	va_end(ap);
+
+	if(done > sizeof(error_text) - 1) {
+		loge("buffer overflow.\n");
+	}
+
+	report_something("\033[1;31msorry", error_text);
+
+	return done;
+}
+
 int report_error(const char *format, ...) {
 	int done;
 	va_list ap;
 	va_start(ap, format);
 	done = vsprintf(error_text, format, ap);
 	va_end(ap);
+
+	is_syntax_error = true;
 
 	if(done > sizeof(error_text) - 1) {
 		loge("buffer overflow.\n");

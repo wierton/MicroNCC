@@ -944,7 +944,7 @@ int next_token_from_all() {
 }
 
 int preprocessor_include() {
-	report_error("include hasn't been completed");
+	report_sorry("include hasn't been completed");
 	return swallow_until_newline();
 }
 
@@ -1045,7 +1045,18 @@ int yylex() {
 
 void preprocessor() {
 	while(yylex() > 0) {
-		printf("%s ", yytext);
+		if(strcmp(yytext, "__LINE__") == 0
+		&& yylval.pnd->dt->bt == SpecTypeInt32) {
+			printf("%d ", yylval.pnd->eni.i32);
+		}else if(strcmp(yytext, "__func__") == 0
+		&& yylval.pnd->token == STRING) {
+			printf("\"%s\" ", yylval.pnd->eni.str);
+		}else if(strcmp(yytext, "__FILE__") == 0
+		&& yylval.pnd->token == STRING) {
+			printf("\"%s\" ", yylval.pnd->eni.str);
+		}else{
+			printf("%s ", yytext);
+		}
 	}
 }
 
