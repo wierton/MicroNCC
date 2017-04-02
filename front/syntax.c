@@ -3271,7 +3271,7 @@ yyreduce:
   case 169:
 #line 391 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Decln_is_DeclnSpec_SEMI, &(yyloc), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3281,7 +3281,7 @@ yyreduce:
   case 170:
 #line 396 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Decln_is_DeclnSpec_InitorDeclrList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3291,7 +3291,7 @@ yyreduce:
   case 171:
 #line 404 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_CompDecln_is_DeclnSpec_SEMI, &(yyloc), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3301,7 +3301,7 @@ yyreduce:
   case 172:
 #line 409 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_CompDecln_is_DeclnSpec_CompDeclrList_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3311,7 +3311,7 @@ yyreduce:
   case 173:
 #line 417 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_ExpStmt_is_Exp_SEMI, &(yyloc), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3321,7 +3321,7 @@ yyreduce:
   case 174:
 #line 425 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_Exp_SEMI, &(yyloc), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3331,7 +3331,7 @@ yyreduce:
   case 175:
 #line 430 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected identifer here");
+		report_error("error type B: expected identifer here");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_SEMI, &(yyloc), semi_node);
 	}
@@ -3341,7 +3341,7 @@ yyreduce:
   case 176:
 #line 435 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_GOTO_ID_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3351,7 +3351,7 @@ yyreduce:
   case 177:
 #line 440 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_CONTINUE_SEMI, &(yyloc), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3361,7 +3361,7 @@ yyreduce:
   case 178:
 #line 445 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_BREAK_SEMI, &(yyloc), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3371,7 +3371,7 @@ yyreduce:
   case 179:
 #line 450 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_RETURN_SEMI, &(yyloc), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3381,7 +3381,7 @@ yyreduce:
   case 180:
 #line 455 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_RETURN_Exp_SEMI, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3391,7 +3391,7 @@ yyreduce:
   case 181:
 #line 460 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("missing ';'");
+		report_error("error type B: missing ';'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI, &(yyloc), (yyvsp[-6].pnd), (yyvsp[-5].pnd), (yyvsp[-4].pnd), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), semi_node);
 	}
@@ -3401,7 +3401,7 @@ yyreduce:
   case 182:
 #line 465 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("'else' without a previous 'if'");
+		report_error("error type B: 'else' without a previous 'if'");
 		node_t *semi_node = new_sym_node(SEMI, &(yylsp[0]));
 		(yyval.pnd)=build_subast(AST_Stmt_is_SEMI, &(yylsp[0]), semi_node);
 	}
@@ -3411,7 +3411,7 @@ yyreduce:
   case 183:
 #line 473 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		node_t *rp_node = new_sym_node(RP, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_LP_Exp_RP, &(yyloc), (yyvsp[-1].pnd), bad_node, rp_node);
@@ -3422,7 +3422,7 @@ yyreduce:
   case 184:
 #line 479 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected ')' here");
+		report_error("error type B: expected ')' here");
 		(yyval.pnd)=(yyvsp[-1].pnd);
 	}
 #line 3429 "front/syntax.c" /* yacc.c:1646  */
@@ -3431,7 +3431,7 @@ yyreduce:
   case 185:
 #line 483 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3441,7 +3441,7 @@ yyreduce:
   case 186:
 #line 488 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3451,7 +3451,7 @@ yyreduce:
   case 187:
 #line 493 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3461,7 +3461,7 @@ yyreduce:
   case 188:
 #line 498 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3471,7 +3471,7 @@ yyreduce:
   case 189:
 #line 503 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3481,7 +3481,7 @@ yyreduce:
   case 190:
 #line 508 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3491,7 +3491,7 @@ yyreduce:
   case 191:
 #line 513 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3501,7 +3501,7 @@ yyreduce:
   case 192:
 #line 518 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression or type here");
+		report_error("error type B: expected expression or type here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3511,7 +3511,7 @@ yyreduce:
   case 193:
 #line 523 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected ')' here");
+		report_error("error type B: expected ')' here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-3]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3521,7 +3521,7 @@ yyreduce:
   case 194:
 #line 528 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		node_t *bad_node = new_sym_node(BAD_NODE, &(yylsp[-1]));
 		(yyval.pnd)=build_subast(AST_Exp_is_BAD_NODE, &(yyloc), bad_node);
 	}
@@ -3531,7 +3531,7 @@ yyreduce:
   case 195:
 #line 533 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3538 "front/syntax.c" /* yacc.c:1646  */
@@ -3540,7 +3540,7 @@ yyreduce:
   case 196:
 #line 537 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3547 "front/syntax.c" /* yacc.c:1646  */
@@ -3549,7 +3549,7 @@ yyreduce:
   case 197:
 #line 541 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3556 "front/syntax.c" /* yacc.c:1646  */
@@ -3558,7 +3558,7 @@ yyreduce:
   case 198:
 #line 545 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3565 "front/syntax.c" /* yacc.c:1646  */
@@ -3567,7 +3567,7 @@ yyreduce:
   case 199:
 #line 549 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3574 "front/syntax.c" /* yacc.c:1646  */
@@ -3576,7 +3576,7 @@ yyreduce:
   case 200:
 #line 553 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3583 "front/syntax.c" /* yacc.c:1646  */
@@ -3585,7 +3585,7 @@ yyreduce:
   case 201:
 #line 557 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3592 "front/syntax.c" /* yacc.c:1646  */
@@ -3594,7 +3594,7 @@ yyreduce:
   case 202:
 #line 561 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3601 "front/syntax.c" /* yacc.c:1646  */
@@ -3603,7 +3603,7 @@ yyreduce:
   case 203:
 #line 565 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3610 "front/syntax.c" /* yacc.c:1646  */
@@ -3612,7 +3612,7 @@ yyreduce:
   case 204:
 #line 569 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3619 "front/syntax.c" /* yacc.c:1646  */
@@ -3621,7 +3621,7 @@ yyreduce:
   case 205:
 #line 573 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3628 "front/syntax.c" /* yacc.c:1646  */
@@ -3630,7 +3630,7 @@ yyreduce:
   case 206:
 #line 577 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3637 "front/syntax.c" /* yacc.c:1646  */
@@ -3639,7 +3639,7 @@ yyreduce:
   case 207:
 #line 581 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3646 "front/syntax.c" /* yacc.c:1646  */
@@ -3648,7 +3648,7 @@ yyreduce:
   case 208:
 #line 585 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3655 "front/syntax.c" /* yacc.c:1646  */
@@ -3657,7 +3657,7 @@ yyreduce:
   case 209:
 #line 589 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3664 "front/syntax.c" /* yacc.c:1646  */
@@ -3666,7 +3666,7 @@ yyreduce:
   case 210:
 #line 593 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3673 "front/syntax.c" /* yacc.c:1646  */
@@ -3675,7 +3675,7 @@ yyreduce:
   case 211:
 #line 597 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected ':' here");
+		report_error("error type B: expected ':' here");
 		(yyval.pnd)=(yyvsp[-3].pnd);
 	}
 #line 3682 "front/syntax.c" /* yacc.c:1646  */
@@ -3684,7 +3684,7 @@ yyreduce:
   case 212:
 #line 601 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-4].pnd);
 	}
 #line 3691 "front/syntax.c" /* yacc.c:1646  */
@@ -3693,7 +3693,7 @@ yyreduce:
   case 213:
 #line 605 "front/syntax.y" /* yacc.c:1646  */
     {
-		report_error("expected expression here");
+		report_error("error type B: expected expression here");
 		(yyval.pnd)=(yyvsp[-2].pnd);
 	}
 #line 3700 "front/syntax.c" /* yacc.c:1646  */

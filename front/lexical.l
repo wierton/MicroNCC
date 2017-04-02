@@ -229,10 +229,10 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 {blockcomment}      {/*do nothing*/}
 {linecomment}       {/*do nothing*/}
 {invalidcomment}    {
-	report_error("unterminated comment");
+	report_error("error type A: unterminated comment");
 }
 .					{
-	report_error("stray '%s' in program", yytext);
+	report_error("error type A: stray '%s' in program", yytext);
 }
 
 %%
@@ -345,15 +345,15 @@ static int node_invalid_num() {
 	yylval.pnd = pnd;
 
 	if(strseek(yytext, '.')) {
-		report_error("invalid digit '%s' in floating constant", yytext);
+		report_error("error type A: invalid digit '%s' in floating constant", yytext);
 	}else if(yytext[0] == '0') {
 		if(yytext[1] == 'x' || yytext[1] == 'X') {
-			report_error("invalid digit '%s' in hexadecimal constant", yytext);
+			report_error("error type A: invalid digit '%s' in hexadecimal constant", yytext);
 		}else{
-			report_error("invalid digit '%s' in octal constant", yytext);
+			report_error("error type A: invalid digit '%s' in octal constant", yytext);
 		}
 	}else{
-		report_error("invalid digit '%s' in decimal constant", yytext);
+		report_error("error type A: invalid digit '%s' in decimal constant", yytext);
 	}
 	return NUM;
 }

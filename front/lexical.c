@@ -1787,14 +1787,14 @@ YY_DO_BEFORE_ACTION; /* set up yytext again */
 YY_RULE_SETUP
 #line 231 "front/lexical.l"
 {
-	report_error("unterminated comment");
+	report_error("error type A: unterminated comment");
 }
 	YY_BREAK
 case 124:
 YY_RULE_SETUP
 #line 234 "front/lexical.l"
 {
-	report_error("stray '%s' in program", yytext);
+	report_error("error type A: stray '%s' in program", yytext);
 }
 	YY_BREAK
 case 125:
@@ -2929,15 +2929,15 @@ static int node_invalid_num() {
 	yylval.pnd = pnd;
 
 	if(strseek(yytext, '.')) {
-		report_error("invalid digit '%s' in floating constant", yytext);
+		report_error("error type A: invalid digit '%s' in floating constant", yytext);
 	}else if(yytext[0] == '0') {
 		if(yytext[1] == 'x' || yytext[1] == 'X') {
-			report_error("invalid digit '%s' in hexadecimal constant", yytext);
+			report_error("error type A: invalid digit '%s' in hexadecimal constant", yytext);
 		}else{
-			report_error("invalid digit '%s' in octal constant", yytext);
+			report_error("error type A: invalid digit '%s' in octal constant", yytext);
 		}
 	}else{
-		report_error("invalid digit '%s' in decimal constant", yytext);
+		report_error("error type A: invalid digit '%s' in decimal constant", yytext);
 	}
 	return NUM;
 }
