@@ -2,7 +2,6 @@
 #define DEBUG_H
 
 #include "error.h"
-//#define YYDEBUG 1
 
 int __attribute__((noinline)) set_break();
 

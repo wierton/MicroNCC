@@ -4,9 +4,7 @@ UNIT_TEST_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
 CFLAGS := -c -std=c11 -O0 -Wall -ggdb -MMD -include common.h # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := output
-# COMPILER := $(OBJ_DIR)/MicroNCC
 COMPILER := parser
-# add your module name here
 ALL_PARTS := front lib entry
 
 .PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)
@@ -16,7 +14,8 @@ all: $(COMPILER)
 # use your own testcase
 # TESTCASE := test/more.c
 # TESTCASE := common.h
-TESTCASE := test/macro_test.c
+# TESTCASE := test/macro_test.c
+TESTCASE := test/case3.3.c
 
 include Makefile.build
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))

@@ -25,26 +25,33 @@ int echo(char* str)
 }
 
 int main(){
-	int oct1 = .3;
+	int oct1 = 03;
+	int oct2 = 04512;
+	int oct3 = 012348979;  //invalid oct number
+	int oct4 = 0123asd;    //invalid oct number
+	int oct5 = 0a23asd;    //invalid oct number
 	int hex2 = 0x4512ad;
-	int hex3 = 0x45hasjkd;//invalid hex number
+	int hex3 = 0x45hasjkd; //invalid hex number
 	int hex4 = 0xa4a5s6d45;//invalid hex number
-	int oct1 = 04512;
-	int oct2 = 012348979;//invalid oct number
-	int oct3 = 0123asd;//invalid oct number
 	float f1 = .3;
 	float f2 = 0.;
 	float f3 = 0.1;
-	float f4 = .3e0;
-	float f5 = .e0;//invalid float
-	float f6 = 0e0;
-	float f7 = 3e4;
-	float f8 = 03e4;
-	float f9 = 0.3E4;
-	float f10 = +0.1;
-	float f11 = 0.3e;//invalid float
-	float f12 = 0.3e4.5;//invalid float
-	float f13 = .3e4.5;//invalid float
+	float f4 = .e0;        //invalid float
+	float f5 = .3e0;
+	float f6 = 0.e0;
+	float f7 = 0.1e0;
+	float f8 = 3e4;
+	float f9 = 3e04;
+	float f10 = 3e04;
+	float f11 = 03e08;
+	float f12 = 03e0xf;    //invalid float
+	float f13 = 03ae4;     //invalid float
+	float f14 = 0xf4e4;    //valid hex
+	float f15 = 0.3E4;
+	float f16 = +0.1;
+	float f17 = 0.3e;      //invalid float
+	float f18 = 0.3e4.5;   //invalid float
+	float f19 = .3e4.5;    //invalid float
 
 	struct Complex {
 		int real;
@@ -56,13 +63,17 @@ int main(){
 
 	char *string1 = "Hello\" World!";
 	char *string2 = "prefix""suffix";
-	char *string2 = "prefix"  "suffix";
-	char *string2 = "prefix"	 	  "suffix";
-	char *string2 = "prefix"
+	char *string3 = "prefix"  "suffix";
+	char *string4 = "prefix"	 	  "suffix";
+	char *string5 = "prefix"
 	"suffix";
+
+	int a, b;
+
 	if(1){a=1}
 	else{b=1;}
 
+	int c, d, test;
 	test=a+b*c/d;
 
 	do{/*statement*/b=3;}while(1);
@@ -71,3 +82,5 @@ int main(){
 	return 0;
 }
 /*
+ * // unterminated comment
+ *

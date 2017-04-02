@@ -59,7 +59,7 @@ char *dumps_argv(int argc, char *argv[]) {
 
 void print_help_information() {
 	const char help[] = \
-	"Usage: MicroNCC [options] [files]\n"
+	"Usage: parser [options] [files]\n"
 	"Options:\n"
 	" -E                     Preprocess only\n"
 	"\n"
@@ -68,7 +68,7 @@ void print_help_information() {
 	" --print-reduce-step    Print reduce step while reducing\n"
 	"\n"	
 	"This program built for nanos\n"
-	"Report bugs to <https://github.com/Wierton/MicroNCC>\n";
+	"Report bugs to <https://github.com/wierton/naive-compiler>\n";
 	printf("%s", help);
 	exit(0);
 }
