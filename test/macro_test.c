@@ -232,12 +232,26 @@ int main() {
 	UNIT_TEST_EQUAL(1, 1);
 #if defined(COMMON_H) && defined __DEBUG__ && (1+2*3/2)
 	eprintf("hello");
+	for(int i = 0; i < 10; i++) {
+		UNIT_TEST_ASSERT(i == i, "this should be true");
+	}
 #endif
 
 #if 0
 	logw("world");
 #else
+#  warning "warning test"
+#  warning "warning test"
+#  warning "warning test"
+#  warning "warning test"
 	logdw("hello world");
 #endif
 	UNIT_TEST_END;
 }
+
+#  error "error test"
+int a;
+#  error "error test"
+int b;
+#  error "error test"
+int c;

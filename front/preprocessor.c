@@ -981,13 +981,32 @@ int preprocessor_macro_expansion() {
 	}
 }
 
+int preprocessor_warning() {
+	report_warning("");
+	int lexval = swallow_until_newline();
+	return lexval;
+}
+
+int preprocessor_error() {
+	report_error("");
+	swallow_until_newline();
+	exit(0);
+	return 0;
+}
+
 // execute prepared directives, and return next token if necessary
 int yy_judge(int lexval) {
 	logd2("token to judge: %s\n", lexval_format(lexval));
 	switch(lexval) {
 	case ID:lexval = preprocessor_macro_expansion();   break;
-	case SPACE:        lexval = next_token_from_all(); break;
-	case NEWLINE:      lexval = next_token_from_all(); break;
+	case SPACE:
+			if(is_only_preprocessor) printf("%s", yytext);
+			lexval = next_token_from_all();
+			break;
+	case NEWLINE:
+			if(is_only_preprocessor) printf("\n");
+			lexval = next_token_from_all();
+			break;
 	case MACRO_DEFINE: lexval = match_macro();         break;
 	case MACRO_UNDEF:  lexval = preprocessor_undef();  break;
 	case MACRO_IFDEF:  lexval = preprocessor_ifdef();  break;
@@ -997,6 +1016,8 @@ int yy_judge(int lexval) {
 	case MACRO_ELSE:   lexval = preprocessor_else();   break;
 	case MACRO_ENDIF:  lexval = preprocessor_endif();  break;
 	case MACRO_INCLUDE:lexval = preprocessor_include();break;
+	case MACRO_WARNING:lexval = preprocessor_warning();break;
+	case MACRO_ERROR:  lexval = preprocessor_error();  break;
 	case VA_ARGS:	   lexval = preprocessor_va_args();break;
 	default:break;
 	}
@@ -1026,6 +1047,8 @@ int yy_need_rejudge(int lexval) {
 		case MACRO_ELSE:   rejudge = true;break;
 		case MACRO_ENDIF:  rejudge = true;break;
 		case MACRO_INCLUDE:rejudge = true;break;
+		case MACRO_WARNING:rejudge = true;break;
+		case MACRO_ERROR:  rejudge = true;break;
 		case VA_ARGS:	   rejudge = true;break;
 		default:           rejudge = false;break;
 	}
@@ -1047,15 +1070,15 @@ void preprocessor() {
 	while(yylex() > 0) {
 		if(strcmp(yytext, "__LINE__") == 0
 		&& yylval.pnd->dt->bt == SpecTypeInt32) {
-			printf("%d ", yylval.pnd->eni.i32);
+			printf("%d", yylval.pnd->eni.i32);
 		}else if(strcmp(yytext, "__func__") == 0
 		&& yylval.pnd->token == STRING) {
-			printf("\"%s\" ", yylval.pnd->eni.str);
+			printf("\"%s\"", yylval.pnd->eni.str);
 		}else if(strcmp(yytext, "__FILE__") == 0
 		&& yylval.pnd->token == STRING) {
-			printf("\"%s\" ", yylval.pnd->eni.str);
+			printf("\"%s\"", yylval.pnd->eni.str);
 		}else{
-			printf("%s ", yytext);
+			printf("%s", yytext);
 		}
 	}
 }

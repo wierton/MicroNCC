@@ -26,7 +26,7 @@ int report_something(char *tag, char *error) {
 	int token_end = yycolumn - yyleng - 1;
 
 	if(is_report_to_stdout) {
-		printf("\033[1;37mline %d:%d: %s:\033[0m %s\n", yylineno, token_end + 1, tag, error);
+		eprintf("\033[1;37mline %d:%d: %s:\033[0m %s\n", yylineno, token_end + 1, tag, error);
 	}else{
 		return 0;
 	}
@@ -38,7 +38,7 @@ int report_something(char *tag, char *error) {
 	for(int i = line_start; i < line_end; i++) {
 		if(yylineptr[i] == '\t')
 			fputc(' ', stderr);
-		else if(yylineptr[i] == '\n')
+		else if(yylineptr[i] == '\n' || yylineptr[i] == 0)
 			break;
 		else
 			fputc(yylineptr[i], stderr);
@@ -48,7 +48,7 @@ int report_something(char *tag, char *error) {
 	for(int i = line_start; i < token_end; i++) {
 		fputc(' ', stderr);
 	}
-	printf("\033[1;32m^\033[0m\n");
+	eprintf("\033[1;32m^\033[0m\n");
 
 	return 0;
 }
@@ -118,6 +118,43 @@ int report_fatal(const char *format, ...) {
 	report_something("\033[1;31merror", error_text);
 
 	exit(0);
+
+	return done;
+}
+
+// for lab requirements
+int error_type_a(const char *format, ...) {
+	int done;
+	va_list ap;
+	va_start(ap, format);
+	done = vsprintf(error_text, format, ap);
+	va_end(ap);
+
+	is_syntax_error = true;
+
+	if(done > sizeof(error_text) - 1) {
+		loge("buffer overflow.\n");
+	}
+
+	report_something("\033[1;31merror: \033[0mtype A", error_text);
+
+	return done;
+}
+
+int error_type_b(const char *format, ...) {
+	int done;
+	va_list ap;
+	va_start(ap, format);
+	done = vsprintf(error_text, format, ap);
+	va_end(ap);
+
+	is_syntax_error = true;
+
+	if(done > sizeof(error_text) - 1) {
+		loge("buffer overflow.\n");
+	}
+
+	report_something("\033[1;31merror: \033[0mtype B", error_text);
 
 	return done;
 }
