@@ -1,6 +1,6 @@
 CC := gcc
 LD := ld
-UNIT_TEST_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
+BRANCH_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
 CFLAGS := -c -std=c11 -O0 -Wall -ggdb -MMD -include common.h # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := output
@@ -40,7 +40,7 @@ clean:
 
 branch-cover:clean
 	@mkdir -p $(OBJ_DIR)
-	@gcc $(foreach part,$(ALL_PARTS), $(shell find "$(part)" -name "*.c")) -include common.h -std=c11 $(UNIT_TEST_FLAGS) -o $(COMPILER)
+	@gcc $(foreach part,$(ALL_PARTS), $(shell find "$(part)" -name "*.c")) -include common.h -std=c11 $(BRANCH_FLAGS) -o $(COMPILER)
 	@./$(COMPILER)
 
 count:
