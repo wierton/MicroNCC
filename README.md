@@ -4,7 +4,9 @@
 * compile with command `make`
  * this command will generate executable file `parser` in current directory
 * run with command `./parser filename`
- * the parser will check syntax error for input file and print syntax tree for it once no errors found
+ * the parser will do follow thing
+  * run preprocessor to preprocess macro and precompiled directives
+  * check syntax error for input file and print syntax tree for it once no errors found
 
 ## introduction
 this project aim to introduce dynamic type for C.

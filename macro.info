@@ -65,6 +65,7 @@
 	     ==>  (2 * (4 + y))
 
 9.6.argument prescan
+  * split arguments with comma but ensure parenthesis is balanced
   #define f(x) x
     f(f(1))  ==>  f(1)
 	         ==>  1
