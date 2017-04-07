@@ -78,9 +78,9 @@ static int node_equop(int token);
 %option noyywrap
 
 float            ((([0-9]+\.([0-9]+)?)|(([0-9]+)?\.([0-9]+)))([eE][+-]?[0-9]+)?)|([0-9]+[eE][+-]?[0-9]+)
-int              ([1-9][0-9]*|0)
+dec              ([1-9][0-9]*|0)
 hex              0[xX][0-9a-fA-F]+
-oct              0[1-7][0-7]*
+oct              0[0-7]+
 invalidnum       \.*[0-9][_a-zA-Z0-9\.]*
 singlestring     \"([^\"]*(\\\")?)*\"
 string           {singlestring}([ \t\r\n]*{singlestring})*
@@ -219,7 +219,7 @@ register            {return node_qulfr(REGISTER,QulfrRegister);}
 const               {return node_class(CONST,   ClassConst);}
 volatile            {return node_class(VOLATILE,ClassVolatile);}
 
-{int}               {return node_num('i');}
+{dec}               {return node_num('i');}
 {hex}               {return node_num('x');}
 {oct}               {return node_num('o');}
 {float}             {return node_num('f');}
