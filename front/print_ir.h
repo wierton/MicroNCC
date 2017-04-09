@@ -1,0 +1,76 @@
+#ifndef _PRINTIR_
+#define _PRINTIR_  
+
+void print_ir_ExtDecln(node_t* node,int *depth,int *label);
+void print_ir_funcdef(node_t*node,int *depth,int* label);
+char* print_ir_paratypelist(node_t* node,int *depth);
+void print_ir_ExtDeclnList(node_t* node,int *depth,int *label);
+void print_ir(node_t *root);
+
+char* print_ir_id(node_t* node,int *depth); 
+char* print_ir_num(node_t* node,int *depth); 
+char* print_ir_nil(node_t* node);
+char* print_ir_string(node_t* node,int *depth);
+char* print_ir_literal(node_t* node);
+char* print_ir_sizeof_lp_typename_rp(node_t* node,int *depth);
+char* print_ir_lp_exp_rp(node_t* node,int *depth,int* label);
+char* print_ir_exp_lp_rp(node_t* node,int *depth,int *label);
+char* print_ir_explist(node_t* node,int *depth,int *label);
+char* print_ir_exp_lp_explist_rp(node_t* node,int *depth,int *label);
+char* print_ir_exp_dot_id(node_t* node,int *depth,int *label);
+char* print_ir_exp_ptr_id(node_t* node,int *depth,int* label);
+char* print_ir_exp_inc(node_t* node,int *depth,int *label);
+char* print_ir_exp_dec(node_t* node,int *depth,int* label);
+char* print_ir_inc_exp(node_t* node,int *depth,int* label);
+char* print_ir_dec_exp(node_t* node,int *depth,int* label); 
+char* print_ir_and_exp(node_t* node,int *depth,int* label);
+char* print_ir_mult_exp(node_t* node,int *depth,int* label); 
+char* print_ir_add_exp(node_t* node,int *depth,int* label);  
+char* print_ir_sub_exp(node_t* node,int *depth,int* label);
+char* print_ir_not_exp(node_t* node,int *depth,int* label);
+char* print_ir_lnot_exp(node_t* node,int *depth,int* label);
+char* print_ir_sizeof_exp(node_t* node,int *depth,int* label);
+char* print_ir_lp_typename_rp_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_lb_exp_rb(node_t* node,int *depth,int* label);
+char* print_ir_exp_mult_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_div_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_mod_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_add_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_sub_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_lshift_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_rshift_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_relop_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_eq_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_ne_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_and_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_xor_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_or_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_land_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_lor_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_assignop_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_equop_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_comma_exp(node_t* node,int *depth,int* label);
+char* print_ir_exp_qop_exp_colon_exp(node_t* node,int *depth,int *label);
+char* print_ir_exp(node_t* node, int* depth,int *label);
+void print_ir_decln(node_t* node,int *depth);
+void print_ir_exp_semi(node_t* node,int *depth,int *label);
+void print_ir_compst(node_t* node,int *depth,int *label);
+void print_ir_goto_id_semi(node_t *node,int *label);//hash table
+void print_ir_id_colon(node_t *node,int *label);
+void print_ir_return_semi(node_t* node);
+void print_ir_return_exp_semi(node_t* node,int *depth,int *label);
+void print_ir_if_lp_exp_rp_stmt(node_t* node,int *depth,int *label);
+void print_ir_if_lp_exp_rp_stmt_else_stmt(node_t* node,int *depth,int *label);
+void print_ir_switch_lp_exp_rp_stmt(node_t *node,int *depth,int *label);
+void print_ir_case_exp_colon_stmt(node_t *node,int *depth,int *label);
+void print_ir_default_colon_stmt(node_t* node,int *depth,int *label);
+void print_ir_while_lp_exp_rp_stmt(node_t* node,int *depth,int *label);
+void print_ir_do_stmt_while_lp_exp_rp_semi(node_t* node,int *depth,int *label);
+void print_ir_for_lp_expstmt_expstmt_rp_stmt(node_t* node,int *depth,int *label);
+void print_ir_for_lp_expstmt_expstmt_exp_rp_stmt(node_t*node,int *depth,int *label);
+void print_ir_stmtlist(node_t *node,int *depth,int *label);
+void print_ir_continue_semi();
+void print_ir_break_semi();
+void print_ir_stmt(node_t* node,int* depth,int *label);
+void print_ir(node_t *root);
+#endif

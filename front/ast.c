@@ -253,8 +253,6 @@ void print_ast(node_t *root) {
 	}
 #endif
 	printf("\n");
-
-
 	/* recursively print ast */
 	stack[tree_depth] = !!root->sibling;
 	tree_depth ++;	print_ast(root->child);	tree_depth --;

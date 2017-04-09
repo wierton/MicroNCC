@@ -6,6 +6,7 @@ enum {
 	CmdPrintReduceStep,
 	CmdPreprocessOnly,
 	CmdNoSemanticAnalysis,
+	CmdPrintIR,
 /* declare your own opt here
  */
 	CmdHelp,

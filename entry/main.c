@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-
+#include "../common.h"
 int init_library();
 void init_front();
 
@@ -24,7 +24,7 @@ static struct {
 	[CmdPrintReduceStep] = {NULL, "print-reduce-step"},
 	[CmdPreprocessOnly]  = {"E", NULL},
 	[CmdNoSemanticAnalysis]= {NULL, "no-semantic-analysis"},
-
+	[CmdPrintIR]={NULL,"print-intermediate-code"},
 	/*----------*/
 	[CmdHelp] = {"h", "help"},
 };
@@ -66,6 +66,7 @@ void print_help_information() {
 	" --no-semantic-analysis Forbidden syntax analysis\n"
 	" --print-syntax-tree    Print the syntax tree of source code\n"
 	" --print-reduce-step    Print reduce step while reducing\n"
+	" --print-intermediate-code    Print intermediate code"
 	"\n"	
 	"This program built for nanos\n"
 	"Report bugs to <https://github.com/Wierton/MicroNCC>\n";
@@ -128,7 +129,6 @@ void load_opt(int argc, char *argv[]) {
 		}
 	}
 }
-
 void parse_arguments(int argc, char *argv[]) {
 	logd("parse arguments={%d, %s}.\n", argc - 1, dumps_argv(argc, argv));
 	vector_init(&cmd_files, sizeof(char *));
@@ -136,7 +136,6 @@ void parse_arguments(int argc, char *argv[]) {
 	if(get_cmd_onoff(CmdHelp))
 		print_help_information();
 }
-
 int main(int argc, char *argv[])
 {
 	/*dont't move it*/
@@ -146,7 +145,7 @@ int main(int argc, char *argv[])
 	init_library();
 
 	/*int front module*/
-	//init_front();
+	init_front();
 
 	/*init your own module*/
 

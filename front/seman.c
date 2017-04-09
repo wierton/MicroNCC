@@ -1,5 +1,5 @@
 #include "front-com.h"
-
+ 
 bool is_syntax_error = false;
 bool is_print_inter_code = false;
 int last_error;
@@ -867,7 +867,7 @@ size_t register_member_to_uos(type_t *dt, node_t *compdecln) {
 
 void analyse_compspec_is_comptype_id(node_t *root) {
 	// TODO: transmit type by ID
-	assert(0);
+	//assert(0);
 	printf("line %d: warning:\n", root->lineno);
 }
 

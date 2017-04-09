@@ -3,13 +3,13 @@
 // some function declarations
 int semantic_analysis(void *root);
 void print_ast(node_t *), yyrestart(FILE *), preprocessor();
-int yyparse(), init_ast(), init_spec(), init_seman();
+int yyparse(), init_ast(), init_spec(), init_seman(),init_ir();
 int init_lexical(), init_macro();
 
 /*global declaration*/
 FILE *fp = NULL;
 
-// root of syntax tree
+// root of syntax tree 
 extern node_t *astroot;
 
 // option: preprocess only
@@ -25,6 +25,7 @@ extern char *yylineptr, *yytext;
 bool is_print_ast = false;
 bool is_print_reduce_step = false;
 bool is_file = false;
+bool is_print_ir=false;
 
 void init_front_global_variables() {
 	extern vec_t cmd_files;
@@ -36,6 +37,8 @@ void init_front_global_variables() {
 		is_only_preprocessor = true;
 	if(get_cmd_onoff(CmdNoSemanticAnalysis))
 		is_no_semantic_analysis = true;
+	if(get_cmd_onoff(CmdPrintIR))
+		is_print_ir=true;
 
 	char **files = vector_ptr(&cmd_files);
 	if(vector_size(&cmd_files) == 0)
@@ -66,7 +69,8 @@ int init_front() {
 
 	/*init semantic module*/
 	init_seman();
-
+	/*init intermediate code*/
+	//init_ir();
 	/*restart parser*/
 	yyrestart(fp);
 	// set line header
@@ -81,6 +85,8 @@ int init_front() {
 		/*print ast structure*/
 		if(is_print_ast)
 			print_ast(astroot);
+		if(is_print_ir)
+			print_ir(astroot);
 	}
 
 	/*close file descriptor*/

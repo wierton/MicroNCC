@@ -37,6 +37,7 @@ typedef unsigned char bool;
 #include "lib/strop.h"
 #include "lib/hash.h"
 #include "lib/queue.h"
+#include "lib/stack.h"
 #include "entry/opt.h"
 
 #define MAKE_WORD(a, b) ((a) << 8 | b)

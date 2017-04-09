@@ -145,6 +145,13 @@ typedef struct extra_node_info_t {
 		};                  // IdList, ParaList
 
 		struct {
+			int label_index; //record the label index od id
+			int record_label; //record or not  
+			int depth_index;	//record the temp var index
+			int record_depth; 
+		};
+
+		struct {
 			int et;         // exp extra type info
 			union {
 				char *str;
@@ -216,6 +223,14 @@ typedef struct type_t {
 
 
 typedef struct node_t {
+
+	
+	int label_index; //record the label index od id
+	int record_label; //record or not  
+	int depth_index;	//record the temp var index
+	int record_depth; 
+
+
 	struct node_t *sibling;
 	struct node_t *child;
 	struct node_t *parent; // for reverse-travel
