@@ -192,15 +192,12 @@ char *type_format(type_t *type) {
 		pop_bpool_state();
 		fs_len += sprintf(format_string + fs_len, "%s (", ret_format);
 
-		logd("return value:%s\n", ret_format);
-
 		func_arg_t *fa = type->fa;
 		while(fa) {
 			push_bpool_state(fs_len);
 			char *arg_format = type_format(fa->dt);
 			pop_bpool_state();
 
-			logd("arg[]:%s\n", arg_format);
 
 			if(fa->next)
 				fs_len += sprintf(format_string + fs_len, "%s, ", arg_format);
@@ -208,15 +205,16 @@ char *type_format(type_t *type) {
 				fs_len += sprintf(format_string + fs_len, "%s)", arg_format);
 			fa = fa->next;
 		}
-		logd("format end\n");
 	} else if(type->bt == SpecTypePointer) {
 		push_bpool_state(fs_len + 1);
 		char *dt_format = type_format(type->dt);
 		pop_bpool_state();
 
-		logd("ptr[]:%s\n", dt_format);
-
-		fs_len += sprintf(format_string + fs_len, "*->%s", dt_format);
+		if(type->dt && type->dt->bt == SpecTypeFunction) {
+			fs_len += sprintf(format_string + fs_len, "*->@ %s", dt_format);
+		} else {
+			fs_len += sprintf(format_string + fs_len, "*->%s", dt_format);
+		}
 	} else if(type->bt == SpecTypeArray) {
 		push_bpool_state(fs_len + 1);
 		char *dt_format = type_format(type->dt);

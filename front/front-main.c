@@ -19,7 +19,7 @@ extern bool is_only_preprocessor;
 extern bool is_syntax_error;
 
 // option to forbid syntax analysis
-bool is_no_semantic_analysis = true;
+bool is_no_semantic_analysis = false;
 
 // line header
 extern char *yylineptr, *yytext;
