@@ -238,7 +238,7 @@ char *uos_format(type_t *type) {
 		char *buf = get_memory_pointer();
 		bool is_union = (type->bt == SpecTypeUnion);
 		buf_len += sprintf(buf + buf_len, "%s%s:%d {\n",
-					tab, is_union ? "struct" : "union", type->w);
+					tab, is_union ? "union" : "struct", type->w);
 		call_depth ++;
 		type_t *old_type = NULL;
 		uos_field_t *uf = type->uf;
