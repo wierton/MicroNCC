@@ -713,52 +713,22 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 }
 
 void analyse_compspec_is_compdeclnlist(node_t *root) {
-	int off = 0, max_w = 0, decln_w;
-	type_t *stdt = new_spec();
-	/*set root->dt*/
-	root->dt = stdt;
-
-	/* get CompType */
-	node_t *comptype = get_child_node_w(root, CompType);
-
 	/* flag of union */
+	node_t *comptype = get_child_node_w(root, CompType);
 	bool is_union = (comptype->child->token == UNION);
 
 	/* set bt */
-	stdt->bt = (is_union) ? SpecTypeUnion : SpecTypeStruct;
+	type_t *dt = new_spec();
+	dt->bt = (is_union) ? SpecTypeUnion : SpecTypeStruct;
 
 	/* get CompDeclnList child node */
 	node_t *compdeclnlist = get_child_node_w(root, CompDeclnList);
 
-	/*record number of member variable*/
-	int memid_n = compdeclnlist->eni.cnt;
+	dt->uf = compdeclnlist->eni.ufh;
 
-	/* alloc memory for type `stdt->uos.argv` */
-	stdt->uos.argv = malloc(sizeof(uos_member_t) * memid_n);
+	root->dt = dt;
 
-	// FIXME: round address to times of 4
-	while(compdeclnlist) {
-		node_t *compdecln = get_child_node_w(compdeclnlist, CompDecln);
-		decln_w = register_member_to_uos(stdt, compdecln);
-		logd2("decln_w=%d\n", decln_w);
-		compdeclnlist = get_child_node(compdeclnlist, CompDeclnList);
-		stdt->uos.size += compdecln->eni.cnt;
-		if(is_union) {
-			// for union
-			if(decln_w > max_w)
-				max_w = decln_w;
-		}else{
-			off += decln_w;
-		}
-		logd2("off=%d\n", off);
-	}
-	off = ((is_union) ? max_w : off);
-	logd2("max_w=%d, decln_w=%d, off=%d\n", max_w, decln_w, off);
-	stdt->w = ((off + 7) >> 3);
-	node_t *idnode = get_child_node(root, ID);
-	if(idnode) stdt->uos.id = idnode->id;
-	logd2("uos.size=%lu, cv.cnt=%d\n", stdt->uos.size, memid_n);
-	assert(stdt->uos.size == memid_n);
+	// TODO: push id into symtab
 }
 
 /* compdeclnlist, compdecln, compdeclrlist, compdeclr
@@ -766,47 +736,33 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
  */
 void analyse_compdeclnlist_is_compdecln(node_t *root) {
 	node_t *compdecln = get_child_node_w(root, CompDecln);
-	root->eni.cnt = compdecln->eni.cnt;
+
+	root->eni.ufh = compdecln->eni.ufh;
+	root->eni.uft = compdecln->eni.uft;
 }
 
-void analyse_compdeclnlist_is_compdeclnlist_compdecln(node_t *root) {
-	node_t *compdeclnlist = get_child_node_w(root, CompDeclnList);
+void analyse_compdeclnlist_is_compdecln_compdeclnlist(node_t *root) {
 	node_t *compdecln = get_child_node_w(root, CompDecln);
-	root->eni.cnt = compdeclnlist->eni.cnt + compdecln->eni.cnt;
+	node_t *compdeclnlist = get_child_node_w(root, CompDeclnList);
+
+	compdecln->eni.uft->next = compdeclnlist->eni.ufh;
+
+	root->eni.ufh = compdecln->eni.ufh;
+	root->eni.uft = compdeclnlist->eni.uft;
 }
 
 void analyse_compdecln_is_declnspec(node_t *root) {
 	// count anonymous struct/union
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
-	node_t *typespec = find_child_node_w(declnspec, TypeSpec);
-	root->dt = declnspec->dt;// transmit dt
-	if(typespec->production != AST_TypeSpec_is_CompSpec) {
+
+	if(declnspec->dt->bt != SpecTypeStruct
+	&& declnspec->dt->bt != SpecTypeUnion) {
 		// report warning
-		printf("line %d: warning:\n", root->lineno);
+		report_warning("meaningless specifier in struct or union");
 		return;
 	}
-	
-	node_t *compspec = get_child_node_w(typespec, CompSpec);
-	node_t *comptype = get_child_node_w(compspec, CompType);
-	uint32_t csprod = compspec->production;
-	if(csprod == AST_CompSpec_is_CompType_ID_LC_CompDeclnList_RC){
-		char *uos = NULL;
-		if(comptype->production == AST_CompType_is_STRUCT)
-			uos = "struct";
-		else
-			uos = "union";
-		node_t *idnode = get_child_node_w(compspec, ID);
-		// inner struct declaration
-		push_variable(sformat("%s.%s", uos, idnode->id),
-				compspec->dt, compspec);
-	}else if(csprod == AST_CompSpec_is_CompType_LC_CompDeclnList_RC){
-		// anonymous inner struct
-		node_t *compdeclnlist = get_child_node_w(compspec, CompDeclnList);
-		root->eni.cnt = compdeclnlist->eni.cnt;
-	}else{
-		// struct ID;
-		printf("line %d: warning:\n", root->lineno);
-	}
+
+	root->dt = declnspec->dt;
 }
 
 /* CompDecln -> DeclnSpec CompDeclrList SEMI
@@ -824,44 +780,78 @@ void analyse_compdecln_is_declnspec(node_t *root) {
 void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 	node_t *compdeclrlist = get_child_node_w(root, CompDeclrList);
-	root->eni.cnt = compdeclrlist->eni.cnt;
+
 	// backfill
 	while(compdeclrlist) {
 		node_t *compdeclr = get_child_node_w(compdeclrlist, CompDeclr);
 		// omit case: COLON Exp
-		backfill_declr_datatype(declnspec, compdeclr);
+		*(compdeclr->eni.bkt) = declnspec->dt;
 		compdeclrlist = get_child_node(compdeclrlist, CompDeclrList);
 	}
+
+	root->dt = declnspec->dt;
+	root->eni.ufh = compdeclrlist->eni.ufh;
+	root->eni.uft = compdeclrlist->eni.uft;
 }
 
 void analyse_compdeclrlist_is_compdeclr(node_t *root) {
 	node_t *compdeclr = get_child_node_w(root, CompDeclr);
-	root->eni.cnt = compdeclr->eni.cnt;// in case of `COLON Exp`
+
+	root->eni.ufh = compdeclr->dt->uf;
+	root->eni.uft = compdeclr->dt->uf;
 }
 
 void analyse_compdeclrlist_is_compdeclr_compdeclrlist(node_t *root) {
+	// CompDeclr CompDeclrList
+	node_t *compdeclr = get_child_node_w(root, CompDeclr);
 	node_t *compdeclrlist = get_child_node_w(root, CompDeclrList);
-	root->eni.cnt = compdeclrlist->eni.cnt + 1;
+
+	compdeclr->dt->uf->next = compdeclrlist->eni.ufh;
+
+	root->eni.ufh = compdeclr->dt->uf;
+	root->eni.uft = compdeclrlist->eni.uft;
 }
 
 void analyse_compdeclr_is_declr(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
-	root->id = declr->id;
-	root->eni.cnt = 1;
-	root->dt = declr->dt;
+
+	uos_field_t *uf = malloc(sizeof(uos_field_t));
+
+	uf->id = declr->id;
+	uf->off = 0;
+	uf->bw = declr->dt->w * 8;
+	uf->dt = declr->dt;
+	uf->next = NULL;
+
+	root->eni.bkt = declr->eni.bkt;
 }
 
 void analyse_compdeclr_is_colon_exp(node_t *root) {
-	root->dt = convert_btype_to_pointer(SpecTypeUnknown);
-	root->eni.cnt = 1;
+	node_t *exp = get_child_node_w(root, Exp);
+
+	uos_field_t *uf = malloc(sizeof(uos_field_t));
+
+	// FIXME: if exp->val is not const
+
+	uf->off = 0;
+	uf->bw = exp->eni.i32;
+	uf->dt = convert_btype_to_pointer(SpecTypeInt32);
+	uf->next = NULL;
 }
 
 void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
-	root->id = declr->id;
-	root->eni.cnt = 1;
-	root->dt = declr->dt;
-	/*-----*/
+	node_t *exp = get_child_node_w(root, Exp);
+
+	uos_field_t *uf = malloc(sizeof(uos_field_t));
+
+	uf->id = declr->id;
+	uf->off = 0;
+	uf->bw = exp->eni.i32;
+	uf->dt = declr->dt;
+	uf->next = NULL;
+
+	root->eni.bkt = declr->eni.bkt;
 }
 
 void analyse_exp_is_id(node_t *root) {
@@ -1013,7 +1003,7 @@ static SemanFunc analyse_function[] = {
 	[AST_CompSpec_is_CompType_ID_LC_CompDeclnList_RC] = analyse_compspec_is_compdeclnlist,
 	[AST_CompSpec_is_CompType_LC_CompDeclnList_RC] = analyse_compspec_is_compdeclnlist,
 	[AST_CompSpec_is_CompType_ID] = analyse_compspec_is_comptype_id,
-	[AST_CompDeclnList_is_CompDecln_CompDeclnList] = analyse_compdeclnlist_is_compdeclnlist_compdecln,
+	[AST_CompDeclnList_is_CompDecln_CompDeclnList] = analyse_compdeclnlist_is_compdecln_compdeclnlist,
 	[AST_CompDeclnList_is_CompDecln] = analyse_compdeclnlist_is_compdecln,
 	[AST_CompDecln_is_DeclnSpec_SEMI] = analyse_compdecln_is_declnspec,
 	[AST_CompDecln_is_DeclnSpec_CompDeclrList_SEMI] = analyse_compdecln_is_declnspec_compdeclrlist,

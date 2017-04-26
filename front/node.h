@@ -106,6 +106,7 @@ typedef struct imm_t {
 
 struct type_t;
 struct func_arg_t;
+struct uos_field_t;
 
 typedef struct extra_node_info_t {
 	/*
@@ -149,6 +150,12 @@ typedef struct extra_node_info_t {
 			struct func_arg_t *idh;
 			struct func_arg_t *idt;
 		};                  // IdList, ParaList
+
+		struct {
+			// union of struct member
+			struct uos_field_t *ufh;
+			struct uos_field_t *uft;
+		};
 
 		struct {
 			int et;         // exp extra type info
