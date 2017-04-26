@@ -166,90 +166,59 @@ char *type_format(type_t *type) {
 	if(type->format_string) return type->format_string;
 #endif
 	if(type->bt == SpecTypeStruct) {
-		type->format_string = sformat("struct %s", type->uos.id);
+		type->format_string = sformat("struct %s", type->uos_name);
 		return type->format_string;
 	}else if(type->bt == SpecTypeUnion){
-		type->format_string = sformat("union %s", type->uos.id);
+		type->format_string = sformat("union %s", type->uos_name);
 		return type->format_string;
 	}else if(type->bt < SpecBTSeparator) {
 		type->format_string = (char*)btype_format_string[type->bt];
 		return type->format_string;
 	}
 
-	int total_length = 0;
+	int fs_len = 0;
+	char *format_string = get_memory_pointer();
+
 	if(type->bt == SpecTypeFunction)	{
-		char *retv_type = type_format(type->func.ret);
-		char *func_type = (char *)get_memory_pointer();
-		strcpy(func_type, retv_type);
-		strcat(func_type, " (");
-		for(int i = 0; i < type->func.argc; i++) {
-			total_length = strlen(func_type);
-			push_bpool_state(total_length + 1);
-			char *arg_type = type_format(type->func.argv[i]);
+		push_bpool_state(fs_len + 1);
+		char *ret_format = type_format(type->ret);
+		pop_bpool_state();
+		fs_len += sprintf(format_string + fs_len, "%s (", ret_format);
+
+		logd("return value:%s\n", ret_format);
+
+		func_arg_t *fa = type->fa;
+		while(fa) {
+			push_bpool_state(fs_len);
+			char *arg_format = type_format(fa->dt);
 			pop_bpool_state();
-			strcat(func_type, arg_type);
-			if(i != type->func.argc - 1)
-				strcat(func_type, ", ");
+
+			logd("arg[]:%s\n", arg_format);
+
+			if(fa->next)
+				fs_len += sprintf(format_string + fs_len, "%s, ", arg_format);
 			else
-				strcat(func_type, ")");
+				fs_len += sprintf(format_string + fs_len, "%s)", arg_format);
+			fa = fa->next;
 		}
-		total_length = strlen(func_type);
-		type->format_string = require_memory(total_length + 1);
-	} else if(type->bt == SpecTypePointer
-			||type->bt == SpecTypeArray
-			||type->bt == SpecTypeComplex) {
-		/* some type of comp:
-		 *   1. int **p[2];//dt => int
-		 *   2. int (*func[3])(int a, int b);//dt => int(int, int)
-		 *       ^  \--------/\------------/
-		 *       |      !            \--> argv type
-		 *       |  comp_type
-		 *       +--return type
-		 */
-		type_t *dt = type->comp.dt;
-		char *dt_type = type_format(dt);
-		char *comp_type = get_memory_pointer();
-		if(dt && dt->bt == SpecTypeFunction) {
-			//case function pointer
-			if(dt->func.ret) {
-				strcpy(comp_type, type_format(dt->func.ret));
-			}else{
-				strcpy(comp_type, "<TypeUnknown>");
-			}
-			strcat(comp_type, " (");
-			for(int i = 0; i < type->comp.pl; i++) {
-				strcat(comp_type, "*");
-			}
-			total_length = strlen(comp_type);
-			if(type->comp.nil)
-				total_length += sprintf(comp_type + total_length, "[]");
-			for(int i = 0; i < type->comp.size; i++) {
-				//"[%d]" % (type->comp.dim[i])
-				total_length += sprintf(comp_type + total_length, 
-						"[%lu]", type->comp.dim[i]);
-			}
-			strcat(comp_type, ")");
-			strcat(comp_type, strseek(dt_type, '('));
-			total_length = strlen(comp_type);
-			type->format_string = require_memory(total_length + 1);
-		}else{
-			strcpy(comp_type, dt_type);
-			strcat(comp_type, " ");
-			for(int i = 0; i < type->comp.pl; i++) {
-				strcat(comp_type, "*");
-			}
-			total_length = strlen(comp_type);
-			if(type->comp.nil)
-				total_length += sprintf(comp_type + total_length, "[]");
-			for(int i = 0; i < type->comp.size; i++) {
-				//"[%d]" % (type->comp.dim[i])
-				total_length += sprintf(comp_type + total_length, 
-						"[%lu]", type->comp.dim[i]);
-			}
-			total_length = strlen(comp_type);
-			type->format_string = require_memory(total_length + 1);
-		}
+		logd("format end\n");
+	} else if(type->bt == SpecTypePointer) {
+		push_bpool_state(fs_len + 1);
+		char *dt_format = type_format(type->dt);
+		pop_bpool_state();
+
+		logd("ptr[]:%s\n", dt_format);
+
+		fs_len += sprintf(format_string + fs_len, "*->%s", dt_format);
+	} else if(type->bt == SpecTypeArray) {
+		push_bpool_state(fs_len + 1);
+		char *dt_format = type_format(type->dt);
+		pop_bpool_state();
+
+		fs_len += sprintf(format_string + fs_len, "array(%d, %s)", type->dim, dt_format);
 	}
+
+	type->format_string = require_memory(fs_len + 1);
 
 	return type->format_string;
 }
@@ -260,40 +229,46 @@ char *uos_format(type_t *type) {
 	if(!type) return "<NullType>";
 	if(type->bt == SpecTypeStruct
 	|| type->bt == SpecTypeUnion) {
+		int buf_len = 0;
 		char *buf = get_memory_pointer();
-		bool is_union = (type->bt == SpecTypeStruct);
-		strcpy(buf, tab);
-		sprintf(buf + strlen(buf), "%s:%d {\n",
-				is_union ? "struct" : "union",
-				type->w);
+		bool is_union = (type->bt == SpecTypeUnion);
+		buf_len += sprintf(buf + buf_len, "%s%s:%d {\n",
+					tab, is_union ? "struct" : "union", type->w);
 		call_depth ++;
 		type_t *old_type = NULL;
-		for(int i = 0; i < type->uos.size; i++) {
-			push_bpool_state(strlen(buf) + 1);
-			char *uos_type = uos_format(type->uos.argv[i].dt);
-			pop_bpool_state();
-			if(type->uos.argv[i].dt != old_type) {
-				char *pre_s = ((i == 0) ? "" : ";\n");
-				sprintf(buf + strlen(buf), "%s%s %s:%d:%lu",
-					pre_s, uos_type, type->uos.argv[i].id,
-					type->uos.argv[i].off, type->uos.argv[i].w);
+		uos_field_t *uf = type->uf;
+		while(uf) {
+			if(uf->dt != old_type) {
+				push_bpool_state(strlen(buf) + 1);
+				char *uos_type = uos_format(uf->dt);
+				pop_bpool_state();
+
+				if(uf == type->uf)
+					buf_len += sprintf(buf + buf_len,
+							"%s %s:%d:%lu",
+							uos_type, uf->id, uf->off, uf->bw);
+				else
+					buf_len += sprintf(buf + buf_len,
+							";\n%s %s:%d:%lu",
+							uos_type, uf->id, uf->off, uf->bw);
 			}else{
-				sprintf(buf + strlen(buf), ", %s:%d:%lu",
-					type->uos.argv[i].id,
-					type->uos.argv[i].off, type->uos.argv[i].w);
+				buf_len += sprintf(buf + buf_len,
+						", %s:%d:%lu",
+						uf->id, uf->off, uf->bw);
 			}
-			old_type = type->uos.argv[i].dt;
+			old_type = uf->dt;
+			uf = uf->next;
 		}
 		call_depth --;
-		strcat(buf, ";\n");
-		strcat(buf, tab);
-		strcat(buf, "}");
-		return require_memory(strlen(buf) + 1);
+		buf_len += sprintf(buf + buf_len, ";\n%s}", tab);
+		return require_memory(buf_len + 1);
 	}else{
 		char *type_s = type_format(type);
 		return sformat("%s%s", tab, type_s);
 	}
 	free(tab);
+
+	return NULL;
 }
 
 /* function:
@@ -311,8 +286,7 @@ void reset_spec_state() {
 	}
 	//char*/string
 	specptr[SpecTypeString].bt = SpecTypePointer;
-	specptr[SpecTypeString].comp.dt = &specptr[SpecTypeInt8];
-	specptr[SpecTypeString].comp.pl = 1;
+	specptr[SpecTypeString].dt = &specptr[SpecTypeInt8];
 }
 
 void init_spec() {
@@ -330,77 +304,9 @@ void init_spec() {
 			UNIT_TEST_EQUAL(type->w, btype_width[i]);
 		}else{
 			UNIT_TEST_EQUAL(type->bt, SpecTypePointer);
-			UNIT_TEST_EQUAL(type->comp.pl, 1);
-			UNIT_TEST_EQUAL(type->comp.dt->bt, SpecTypeInt8);
+			UNIT_TEST_EQUAL(type->dt->bt, SpecTypeInt8);
 		}
 	}
-
-	type_t *func_type = new_spec();
-	func_type->bt = SpecTypeFunction;
-	func_type->func.ret = convert_btype_to_pointer(SpecTypeInt32);
-	func_type->func.argc = 3;
-	func_type->func.argv = (type_t **)malloc(sizeof(type_t *) * 3);
-	func_type->func.argv[0] = convert_btype_to_pointer(SpecTypeInt32);
-	func_type->func.argv[1] = convert_btype_to_pointer(SpecTypeInt32);
-	func_type->func.argv[2] = convert_btype_to_pointer(SpecTypeInt32);
-	UNIT_TEST_STR_EQUAL(type_format(func_type), "int32_t (int32_t, int32_t, int32_t)");
-
-	type_t *ptr_type = new_spec();
-	ptr_type->bt = SpecTypePointer;
-	ptr_type->comp.pl = 4;
-	ptr_type->comp.dt = convert_btype_to_pointer(SpecTypeInt32);
-	UNIT_TEST_STR_EQUAL(type_format(ptr_type), "int32_t ****");
-
-#ifndef __DEBUG__
-	free(ptr_type->format_string);
-#endif
-	ptr_type->format_string = NULL;
-	ptr_type->comp.dt = func_type;
-	UNIT_TEST_STR_EQUAL(type_format(ptr_type), "int32_t (****)(int32_t, int32_t, int32_t)");
-
-	type_t *arr_type = new_spec();
-	arr_type->bt = SpecTypeArray;
-	arr_type->comp.dt = convert_btype_to_pointer(SpecTypeInt32);
-	arr_type->comp.size = 4;
-	arr_type->comp.dim = (size_t *)malloc(sizeof(size_t) * 4);
-	arr_type->comp.dim[0] = 1;
-	arr_type->comp.dim[1] = 2;
-	arr_type->comp.dim[2] = 3;
-	arr_type->comp.dim[3] = 4;
-	UNIT_TEST_STR_EQUAL(type_format(arr_type), "int32_t [1][2][3][4]");
-
-	type_t *comp_type = new_spec();
-	comp_type->bt = SpecTypeComplex;
-	comp_type->comp.dt = convert_btype_to_pointer(SpecTypeInt32);
-	comp_type->comp.pl = 1;
-	comp_type->comp.size = 4;
-	comp_type->comp.dim = (size_t *)malloc(sizeof(size_t) * 4);
-	comp_type->comp.dim[0] = 1;
-	comp_type->comp.dim[1] = 2;
-	comp_type->comp.dim[2] = 3;
-	comp_type->comp.dim[3] = 4;
-	UNIT_TEST_STR_EQUAL(type_format(comp_type), "int32_t *[1][2][3][4]");
-
-#ifndef __DEBUG__
-	free(comp_type->format_string);
-#endif
-	comp_type->format_string = NULL;
-	comp_type->comp.dt = func_type;
-	UNIT_TEST_STR_EQUAL(type_format(comp_type), "int32_t (*[1][2][3][4])(int32_t, int32_t, int32_t)");
-
-#ifndef __DEBUG__
-	free(func_type->format_string);
-#endif
-	func_type->format_string = NULL;
-	func_type = new_spec();
-	func_type->bt = SpecTypeFunction;
-	func_type->func.ret = convert_btype_to_pointer(SpecTypeInt32);
-	func_type->func.argc = 3;
-	func_type->func.argv = (type_t **)malloc(sizeof(type_t *) * 3);
-	func_type->func.argv[0] = comp_type;
-	func_type->func.argv[1] = convert_btype_to_pointer(SpecTypeInt32);
-	func_type->func.argv[2] = convert_btype_to_pointer(SpecTypeInt32);
-	UNIT_TEST_STR_EQUAL(type_format(func_type), "int32_t (int32_t (*[1][2][3][4])(int32_t, int32_t, int32_t), int32_t, int32_t)");
 
 	UNIT_TEST_END;
 

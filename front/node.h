@@ -167,50 +167,47 @@ typedef struct uos_member_t {
 	struct type_t *dt;
 } uos_member_t;
 
+struct type_t;
+
+typedef struct uos_field_t {
+	char *id;                      // member id
+	size_t bw;                     // bitwise width
+	uint32_t off;                  // bitwise offset
+	struct type_t *dt;             // data type
+	struct uos_field_t *next;      // next member
+} uos_field_t;
+
+typedef struct func_arg_t {
+	char *id;
+	struct type_t *dt;
+	struct func_arg_t *next;
+} func_arg_t;
+
 typedef struct type_t {
 	int bt;
 	int w;
-	char *format_string;       // format_string
+	char *format_string;                   // format_string
+
 	union {
-		// ex. int **a[10][20]
+		// for union or structure
 		struct {
-			struct type_t *dt; // actual spec,such as `struct A`
-			size_t *dim;       // dimension: a[2][3][4]=>[2,3,4]
-			size_t size;       // length of(dim)
-			                   // works if bt == SpecTypeArray
-							   // or bt == SpecTypeComp
-			int nil;           // eg. int a[]; int a[][2][3];
-		} arr;                 // array variable,
+			struct uos_field_t *uf;
+			char *uos_name;
+		};
 
-		struct {
-			struct type_t *dt; // actual spec,such as `struct A`
-			int pl;            // pointer level,
-		} ptr;
-
-		// deprecated member
-		struct {
-			struct type_t *dt; // actual spec,such as `struct A`
-			size_t *dim;       // dimension: a[2][3][4]=>[2,3,4]
-			size_t size;       // length of(dim)
-			                   // works if bt == SpecTypeArray
-							   // or bt == SpecTypeComp
-			int nil;           // eg. int a[]; int a[][2][3];
-			int pl;            // pointer level,
-		} comp;
-
+		// for function
 		struct {
 			struct type_t *ret;
-			struct type_t **argv;
-			char **pid;
-			int ellipsis;      // int func(int a, int b, ...)
-			size_t argc;
-		} func;                // function type
+			struct func_arg_t *fa;
+		};
 
+		// for array, pointer
 		struct {
-			char *id;          // struct name
-			uos_member_t *argv;
-			size_t size;
-		} uos;                 // union or struct
+			struct type_t *dt;
+
+			int dim;                       // dimension of array
+			                               // -1 means []
+		};
 	};
 } type_t;
 
