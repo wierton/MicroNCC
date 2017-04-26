@@ -261,7 +261,7 @@ ParaDecln
 
 IdList
 	:ID {$$ = build_subast(AST_IdList_is_ID, &@$, $1);}
-	|IdList COMMA ID {$$ = build_subast(AST_IdList_is_IdList_COMMA_ID, &@$, $1, $2, $3);}
+	|ID COMMA IdList {$$ = build_subast(AST_IdList_is_ID_COMMA_IdList, &@$, $1, $2, $3);}
 ;
 
 TypeName

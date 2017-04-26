@@ -104,6 +104,9 @@ typedef struct imm_t {
 	size_t nr_var;
 } imm_t;
 
+struct type_t;
+struct func_arg_t;
+
 typedef struct extra_node_info_t {
 	/*
 	 *    Enumor->_32 and Enumor->t
@@ -132,7 +135,10 @@ typedef struct extra_node_info_t {
 	 *      by dt.
 	 *    Exp->t(const or not), Exp->_32(value), Exp->str
 	 */
+	struct type_t **bkt; // data type need to be backfilled
+
 	union {
+
 		struct {
 			int ct;
 			int qulfr;
@@ -140,8 +146,8 @@ typedef struct extra_node_info_t {
 		                    // StarList, TypeQulfrList, TypeQulfr
 
 		struct {
-			size_t cnt;     // CompDecln, CompDeclr
-			queue_t *idq;
+			struct func_arg_t *idh;
+			struct func_arg_t *idt;
 		};                  // IdList, ParaList
 
 		struct {
@@ -167,7 +173,6 @@ typedef struct uos_member_t {
 	struct type_t *dt;
 } uos_member_t;
 
-struct type_t;
 
 typedef struct uos_field_t {
 	char *id;                      // member id
@@ -178,7 +183,7 @@ typedef struct uos_field_t {
 } uos_field_t;
 
 typedef struct func_arg_t {
-	char *id;
+	char *id;                      // NULL for ellipsis
 	struct type_t *dt;
 	struct func_arg_t *next;
 } func_arg_t;
@@ -197,6 +202,7 @@ typedef struct type_t {
 
 		// for function
 		struct {
+			int ellipsis;
 			struct type_t *ret;
 			struct func_arg_t *fa;
 		};
@@ -233,6 +239,9 @@ typedef struct node_t {
 
 /* function alloc a new type descriptor */
 type_t *new_spec();
+
+/* function alloc a new basic type descriptor */
+type_t *new_btype(int bt);
 
 /* function return a string formating the type descriptor*/
 char *type_format(type_t *type);
