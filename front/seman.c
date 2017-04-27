@@ -34,6 +34,11 @@ void push_variable_into_scope(int level, char *id, type_t *type, node_t *node) {
 	ident_info_t *ve = mempool_new(&idinfopool);
 	vi_t *vi = mempool_new(&vipool);
 	hash_table_t *ht = asv.p;
+
+	if(hash_get(&ht[level], (void*)id, strlen(id))) {
+		report_error("redefinition of '%s'", id);
+	}
+
 	ve->id = id;
 	ve->dt = type;
 	ve->vi = vi;
@@ -932,7 +937,7 @@ void analyse_exp_is_id(node_t *root) {
 	if(!ve) {
 		report_error("undeclared identifier '%s'", id);
 		root->dt = convert_btype_to_pointer(SpecTypeInt32);
-		// push_variable(id, convert_btype_to_pointer(SpecTypeInt32), root);
+		push_variable(id, convert_btype_to_pointer(SpecTypeBad), root);
 	}else{
 		root->dt = ve->dt;
 		if(ve->vi->qulfr & ClassConst) {
@@ -986,23 +991,28 @@ void analyse_exp_is_lp_exp_rp(node_t *root) {
 	root->eni = exp->eni;
 }
 
+// function pointer or function
+type_t *callable_object(type_t *dt) {
+	if(dt->bt == SpecTypeFunction) {
+		return dt;
+	} else if(dt->bt == SpecTypePointer) {
+		if(dt->dt->bt == SpecTypeFunction) {
+			return dt->dt;
+		} else {
+			return NULL;
+		}
+	} else {
+		return NULL;
+	}
+}
+
 void analyse_exp_is_exp_lp_rp(node_t *root) {
-	node_t *exp = get_child_node_w(root, exp);
+	node_t *exp = get_child_node_w(root, Exp);
 
 	type_t *dt = exp->dt;
 
-	if(dt->bt == SpecTypePointer) {
-		if(dt->dt->bt == SpecTypeFunction) {
-			dt = dt->dt;
-		} else {
-			report_error("called object type is not a function or function pointer");
-			root->dt = convert_btype_to_pointer(SpecTypeBad);
-			return;
-		}
-	} else if (dt->bt != SpecTypeFunction) {
+	if((dt = callable_object(dt)) == NULL) {
 		report_error("called object type is not a function or function pointer");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		return;
 	}
 
 	if(dt->fa) {
@@ -1013,36 +1023,234 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 }
 
 void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	type_t *dt = exp->dt;
+
+	if((dt = callable_object(dt)) == NULL) {
+		report_error("called object type is not a function or function pointer");
+	}
+
+	func_arg_t *fa = dt->fa;
+	node_t *explist = get_child_node_w(root, ExpList);
+	while(fa && explist) {
+		node_t *exp = get_child_node_w(explist, Exp);
+
+		if(compare_type(fa->dt, exp->dt)) {
+		}
+
+		fa = fa->next;
+		explist = get_child_node(explist, ExpList);
+	}
 }
 
 void analyse_exp_is_dot_member(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	if(exp->dt->bt != SpecTypeStruct
+	&& exp->dt->bt != SpecTypeUnion) {
+		report_error("member reference target base type is not a structure or union");
+		return;
+	}
+
+	node_t *idnode = get_child_node_w(root, ID);
+
+	uos_field_t *uf = find_member(exp->dt, idnode->id);
+
+	if(!uf) {
+		report_error("no member named '%s' target expression", idnode->id);
+	} else {
+		root->dt = uf->dt;
+	}
 }
 
 void analyse_exp_is_ptr_member(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	if(exp->dt->bt != SpecTypePointer) {
+		report_error("member reference target type is not a pointer");
+		return;
+	}
+
+	type_t *dt = exp->dt->dt;
+
+	if(dt->bt != SpecTypeStruct
+	&& dt->bt != SpecTypeUnion) {
+		report_error("member reference target base type is not a structure or union");
+		return;
+	}
+
+	node_t *idnode = get_child_node_w(root, ID);
+
+	uos_field_t *uf = find_member(dt, idnode->id);
+
+	if(!uf) {
+		report_error("no member named '%s' target expression", idnode->id);
+	} else {
+		root->dt = uf->dt;
+	}
 }
 
+// ++a is left value
 void analyse_exp_is_inc_or_dec_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et = ExpTypeLeftValue;
+
+	if(rel & CAddSub) {
+		root->dt = exp->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
 }
 
+// a++ is right value
 void analyse_exp_is_exp_inc_or_dec(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CAddSub) {
+		root->dt = exp->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
 }
 
 void analyse_exp_is_take_addr(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(exp->eni.et == ExpTypeRightValue) {
+		report_error("cannot take the address of an rvalue of target type");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
+	}
+
+	type_t *dt = new_spec();
+	dt->bt = SpecTypePointer;
+	dt->dt = exp->dt;
+
+	root->dt = dt;
 }
 
 void analyse_exp_is_indirection(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	root->eni.et = ExpTypeLeftValue;
+
+	if(exp->dt->bt != SpecTypePointer) {
+		report_error("indirection requires pointer operand");
+		return;
+	}
+
+	root->dt = exp->dt->dt;
 }
 
 void analyse_exp_is_minus_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CAddSub) {
+		root->dt = exp->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
 }
 
 void analyse_exp_is_plus_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CAddSub) {
+		root->dt = exp->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
 }
 
 void analyse_exp_is_logic_not(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CLogic) {
+		root->dt = exp->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
 }
 
 void analyse_exp_is_arithmetic_not(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CBitop) {
+		root->dt = exp->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CMultDiv) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CAddSub) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_shift(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CBitop) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
 }
 
 void analyse_exp_is_relop(node_t *root) {
@@ -1054,6 +1262,21 @@ void analyse_exp_is_relop(node_t *root) {
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
 	if(!(rel & CRelop)) {
 		assert(0);
+	}
+}
+
+void analyse_exp_is_or_and_shift(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CBitop) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 	}
 }
 

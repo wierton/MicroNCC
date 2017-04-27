@@ -42,6 +42,7 @@ enum {
 	CLogic = 32,         // a && b, a || b, !a
 	CMoreAccurate = 64,  // both 1 means eq
 	CLessAccurate = 128, // both 0 means unable to compare
+	CEqualAccurate = CMoreAccurate | CLessAccurate,
 };
 
 enum {
@@ -74,7 +75,7 @@ enum {
 enum {
 	ExpTypeLeftValue = 0,
 	ExpTypeRightValue = 1,
-	ExpTypeLRV = 0x1,
+	ExpTypeLRV = 0x1, // wtf?
 	ExpTypeConstId,
 	ExpTypeVariableId,
 	ExpTypeConstValue = 2,
@@ -254,6 +255,12 @@ type_t *new_btype(int bt);
 char *type_format(type_t *type);
 /* similar to `type_format`, plus the function format struct */
 char *uos_format(type_t *type);
+
+/* find member id in structure or union */
+uos_field_t *find_member(type_t *dt, char *id);
+
+/* compare two type pointer */
+int compare_type(type_t *dtA, type_t *dtB);
 
 /* return type relation of given two types */
 int get_type_relation(int btA, int btB);

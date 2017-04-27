@@ -161,6 +161,42 @@ void free_spec() {
 	mempool_free(&specpool);
 }
 
+uos_field_t *find_member(type_t *dt, char *id) {
+	uos_field_t *uf = dt->uf;
+
+	while(uf) {
+		if(strcmp(uf->id, id) == 0) {
+			return uf;
+		}
+
+		uf = uf->next;
+	}
+
+	return NULL;
+}
+
+/* @dtA: type A
+ * @dtB: type B
+ * @return:
+ *   -1 means un equal
+ *   0 means equal
+ *   CLessAccurate
+ *   CMoreAccurate
+ *
+ */
+int compare_type(type_t *dtA, type_t *dtB) {
+	if(!dtA || !dtB) {
+		logw("check here\n");
+		return -1;
+	}
+
+	int rel = get_type_relation(dtA->bt, dtB->bt);
+	if(rel == 0) {
+		return -1;
+	} else {
+		return rel;
+	}
+}
 
 /* IN[0]: struct tagtype_t *
  *   type pointer
