@@ -6,7 +6,7 @@ int last_error;
 
 typedef struct ident_info_t {
 	char *id;
-	type_t *type;// type system
+	type_t *dt;// type system
 	vi_t *vi;// vi->qulfr & QulfrConst == true for constant
 	extra_node_info_t *cv;
 } ident_info_t;
@@ -32,7 +32,7 @@ void push_variable(char *id, type_t *type, node_t *node) {
 	vi_t *vi = mempool_new(&vipool);
 	hash_table_t *ht = asv.p;
 	ve->id = id;
-	ve->type = type;
+	ve->dt = type;
 	ve->vi = vi;
 	ve->cv = &(node->eni);
 	hash_push(&ht[actionlevel - 1], (void*)id, strlen(id), ve);
@@ -92,6 +92,8 @@ int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
  *     the type width need to be backfilled
  */
 int backfill_type_size(type_t *dt) {
+	if(!dt) return 0;
+
 	if(dt->bt ==  SpecTypePointer) {
 		dt->w = get_width_of_btype(SpecTypePointer);
 		backfill_type_size(dt->dt);
@@ -632,8 +634,14 @@ void analyse_paradecln_is_declnspec(node_t *root) {
 
 void analyse_compspec_is_comptype_id(node_t *root) {
 	// TODO: transmit type by ID
-	assert(0);
-	printf("line %d: warning:\n", root->lineno);
+	node_t *idnode = get_child_node_w(root, ID);
+	char *id = idnode->id;
+	ident_info_t *ii = find_variable(sformat_t("struct.%s", id));
+	if(ii) {
+		root->dt = ii->dt;
+	} else {
+		report_error("struct identifier '%s' has not been declared\n", id);
+	}
 }
 
 void analyse_compspec_is_compdeclnlist(node_t *root) {
@@ -729,7 +737,12 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 		rdt->w = offset / 8;
 
 
-	// TODO: push id into symtab
+	// [PSH ID]: push id into symtab
+	node_t *idnode = get_child_node(root, ID);
+	if(idnode) {
+		char *id = idnode->id;
+		push_variable(sformat("struct.%s", id), rdt, root);
+	}
 }
 
 /* compdeclnlist, compdecln, compdeclrlist, compdeclr
@@ -889,7 +902,7 @@ void analyse_exp_is_id(node_t *root) {
 		root->dt = convert_btype_to_pointer(SpecTypeInt32);
 		// push_variable(id, convert_btype_to_pointer(SpecTypeInt32), root);
 	}else{
-		root->dt = ve->type;
+		root->dt = ve->dt;
 		if(ve->vi->qulfr & ClassConst) {
 		}
 	}
@@ -1170,7 +1183,6 @@ int init_seman() {
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
-		logw("test at %d@%s\n", i, test_case[i].sample);
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, test_case[i].token);
 		char *sol = uos_format(target->dt);
