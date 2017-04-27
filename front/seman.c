@@ -1091,6 +1091,21 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	}
 }
 
+// a++ is right value
+void analyse_exp_is_exp_inc_or_dec(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CAddSub) {
+		root->dt = exp->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
 // ++a is left value
 void analyse_exp_is_inc_or_dec_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
@@ -1106,20 +1121,6 @@ void analyse_exp_is_inc_or_dec_exp(node_t *root) {
 	}
 }
 
-// a++ is right value
-void analyse_exp_is_exp_inc_or_dec(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-
-	root->eni.et = ExpTypeRightValue;
-
-	if(rel & CAddSub) {
-		root->dt = exp->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
-}
 
 void analyse_exp_is_take_addr(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
@@ -1338,6 +1339,28 @@ static SemanFunc analyse_function[] = {
 	
 	[AST_Exp_is_ID] = analyse_exp_is_id,
 	[AST_Exp_is_NUM] = analyse_exp_is_num,
+	[AST_Exp_is_LP_Exp_RP] = analyse_exp_is_lp_exp_rp,
+	[AST_Exp_is_Exp_LP_RP] = analyse_exp_is_exp_lp_rp,
+	[AST_Exp_is_Exp_LP_ExpList_RP] = analyse_exp_is_exp_lp_explist_rp,
+	[AST_Exp_is_Exp_DOT_ID] = analyse_exp_is_dot_member,
+	[AST_Exp_is_Exp_PTR_ID] = analyse_exp_is_ptr_member,
+	[AST_Exp_is_Exp_INC] = analyse_exp_is_exp_inc_or_dec,
+	[AST_Exp_is_Exp_DEC] = analyse_exp_is_exp_inc_or_dec,
+	[AST_Exp_is_INC_Exp] = analyse_exp_is_inc_or_dec_exp,
+	[AST_Exp_is_DEC_Exp] = analyse_exp_is_inc_or_dec_exp,
+	[AST_Exp_is_AND_Exp] = analyse_exp_is_take_addr,
+	[AST_Exp_is_MULT_Exp] = analyse_exp_is_indirection,
+	[AST_Exp_is_ADD_Exp] = analyse_exp_is_plus_exp,
+	[AST_Exp_is_SUB_Exp] = analyse_exp_is_minus_exp,
+	[AST_Exp_is_NOT_Exp] = analyse_exp_is_arithmetic_not,
+	[AST_Exp_is_LNOT_Exp] = analyse_exp_is_logic_not,
+	[AST_Exp_is_Exp_MULT_Exp] = analyse_exp_is_exp_mult_or_div_exp,
+	[AST_Exp_is_Exp_DIV_Exp] = analyse_exp_is_exp_mult_or_div_exp,
+	[AST_Exp_is_Exp_MOD_Exp] = analyse_exp_is_exp_mult_or_div_exp,
+	[AST_Exp_is_Exp_ADD_Exp] = analyse_exp_is_exp_add_or_sub_exp,
+	[AST_Exp_is_Exp_SUB_Exp] = analyse_exp_is_exp_add_or_sub_exp,
+	[AST_Exp_is_Exp_LSHIFT_Exp] = analyse_exp_is_shift,
+	[AST_Exp_is_Exp_RSHIFT_Exp] = analyse_exp_is_shift,
 	[AST_Exp_is_Exp_RELOP_Exp] = analyse_exp_is_relop,
 };
 
