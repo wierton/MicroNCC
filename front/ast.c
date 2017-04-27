@@ -36,9 +36,9 @@ void __attribute__((noinline)) make_node(node_t *root, int production, int token
 		prev_child = post_child;
 	}
 
-	if(!syntax_rules[production].nr_child)
+	if(!syntax_rules[production].nr_child) {
 		first_child = NULL;
-	else {
+	} else {
 		prev_child->sibling = NULL;
 		prev_child->parent = root;
 	}
@@ -86,9 +86,9 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 		prev_child = post_child;
 	}
 
-	if(!syntax_rules[nodetype].nr_child)
+	if(!syntax_rules[nodetype].nr_child) {
 		first_child = NULL;
-	else {
+	} else {
 		prev_child->sibling = NULL;
 		prev_child->parent = parent_node;
 	}
@@ -96,9 +96,10 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	va_end(vlist);
 
 	if(!is_no_semantic_analysis) {
-		syntax_analysis(parent_node);
 		if(get_child_node(parent_node, RC))
 			decrease_actionlevel();
+
+		syntax_analysis(parent_node);
 	}
 
 	return parent_node;

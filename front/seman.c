@@ -11,7 +11,7 @@ typedef struct ident_info_t {
 	extra_node_info_t *cv;
 } ident_info_t;
 
-static int actionlevel = 0;
+static int actionlevel = -1;
 static mem_pool_t vipool;
 static mem_pool_t idinfopool;
 vec_t asv;// hash table vector
@@ -27,7 +27,10 @@ vec_t asv;// hash table vector
  * other influence:
  *    node->vi will be bound to a new vi.
  */
-void push_variable(char *id, type_t *type, node_t *node) {
+
+void push_variable_into_scope(int level, char *id, type_t *type, node_t *node) {
+	logd2("push variable @%d'%s':%s\n", level, id, uos_format(type));
+
 	ident_info_t *ve = mempool_new(&idinfopool);
 	vi_t *vi = mempool_new(&vipool);
 	hash_table_t *ht = asv.p;
@@ -35,7 +38,11 @@ void push_variable(char *id, type_t *type, node_t *node) {
 	ve->dt = type;
 	ve->vi = vi;
 	ve->cv = &(node->eni);
-	hash_push(&ht[actionlevel - 1], (void*)id, strlen(id), ve);
+	hash_push(&ht[level], (void*)id, strlen(id), ve);
+}
+
+void push_variable(char *id, type_t *type, node_t *node) {
+	push_variable_into_scope(actionlevel, id, type, node);
 }
 
 void increase_actionlevel() {
@@ -52,7 +59,7 @@ void decrease_actionlevel() {
 
 bool check_dup(char *id) {
 	if(!id) return false;
-	int i = actionlevel - 1;
+	int i = actionlevel;
 	hash_table_t *ht = asv.p;
 	ident_info_t *ve = hash_get(&ht[i], (void*)id, strlen(id));
 	if(ve) return true;
@@ -64,11 +71,18 @@ ident_info_t *find_variable(char *id) {
 	 * for actionlevel info, line@id
 	 * combine: line@struct.id
 	 */
+
+	logd2("find variable @%d'%s'\n", actionlevel, id);
+
 	hash_table_t *ht = asv.p;
-	for(int i = actionlevel - 1; i >= 0; i--) {
+	for(int i = actionlevel; i >= 0; i--) {
 		ident_info_t *ve = hash_get(&ht[i], (void*)id, strlen(id));
-		if(ve) return ve;
+		if(ve) {
+			logd2("==> found %s\n", uos_format(ve->dt));
+			return ve;
+		}
 	}
+	logd2("==> not found\n");
 	return NULL;
 }
 
@@ -116,6 +130,15 @@ int backfill_type_size(type_t *dt) {
 }
 
 // TODO: add funcdef
+
+void push_function_arguments(node_t *declr) {
+	func_arg_t *fa = declr->dt->fa;
+	while(fa) {
+		push_variable(fa->id, fa->dt, declr);
+		fa = fa->next;
+	}
+}
+
 void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *declr, node_t *declnlist) {
 	assert(0);
 }
@@ -123,19 +146,22 @@ void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *decl
 void register_function_declnspec_declr(node_t *declnspec, node_t *declr) {
 	*(declr->eni.bkt) = declnspec->dt;
 
-	push_variable(declr->id, declr->dt, declr);
+	push_variable_into_scope(actionlevel - 1, declr->id, declr->dt, declr);
+	push_function_arguments(declr);
 }
 
 void register_function_declr_declnlist(node_t *declr, node_t *declnlist) {
 	*(declr->eni.bkt) = convert_btype_to_pointer(SpecTypeInt32);
 
-	push_variable(declr->id, declr->dt, declr);
+	push_variable_into_scope(actionlevel - 1, declr->id, declr->dt, declr);
+	push_function_arguments(declr);
 }
 
 void register_function_declr(node_t *declr) {
 	*(declr->eni.bkt) = convert_btype_to_pointer(SpecTypeInt32);
 
-	push_variable(declr->id, declr->dt, declr);
+	push_variable_into_scope(actionlevel - 1, declr->id, declr->dt, declr);
+	push_function_arguments(declr);
 }
 
 
@@ -741,6 +767,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 	node_t *idnode = get_child_node(root, ID);
 	if(idnode) {
 		char *id = idnode->id;
+		rdt->uos_name = id;
 		push_variable(sformat("struct.%s", id), rdt, root);
 	}
 }
@@ -1093,7 +1120,7 @@ void scan_from_string(const char *string) {
 }
 
 void reset_action_scope() {
-	while(actionlevel > 0) {
+	while(actionlevel >= 0) {
 		decrease_actionlevel();
 	}
 	increase_actionlevel();
@@ -1202,6 +1229,8 @@ int init_seman() {
 
 		reset_action_scope();
 	}
+
+	logd2("action level: %d\n", actionlevel);
 	UNIT_TEST_END;
 #endif
 	return 0;
