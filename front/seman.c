@@ -95,15 +95,17 @@ int backfill_type_size(type_t *dt) {
 	if(dt->bt ==  SpecTypePointer) {
 		dt->w = get_width_of_btype(SpecTypePointer);
 		backfill_type_size(dt->dt);
-	} else if(dt->bt == SpecTypeFunction) {
-		dt->w = get_width_of_btype(SpecTypePointer);
-		backfill_type_size(dt->ret);
 	} else if(dt->bt == SpecTypeArray) {
 		int w = backfill_type_size(dt->dt);
 		if(dt->dim > 0)
 			dt->w = w * dt->dim;
 		else
 			dt->w = get_width_of_btype(SpecTypePointer);
+	} else if(dt->bt == SpecTypeFunction) {
+		dt->w = get_width_of_btype(SpecTypePointer);
+		backfill_type_size(dt->ret);
+	} else if(dt->bt == SpecTypeStruct) {
+	} else if(dt->bt == SpecTypeUnion) {
 	} else {
 		dt->w = get_width_of_btype(dt->bt);
 	}
@@ -640,24 +642,22 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 	bool is_union = (comptype->child->token == UNION);
 
 	/* set bt */
-	type_t *dt = new_spec();
-	dt->bt = (is_union) ? SpecTypeUnion : SpecTypeStruct;
+	type_t *rdt = new_spec();
+	rdt->bt = (is_union) ? SpecTypeUnion : SpecTypeStruct;
 
 	/* get CompDeclnList child node */
 	node_t *compdeclnlist = get_child_node_w(root, CompDeclnList);
 
-	dt->uf = compdeclnlist->eni.ufh;
+	rdt->uf = compdeclnlist->eni.ufh;
 
-	root->dt = dt;
+	root->dt = rdt;
 
 	uos_field_t *uft = NULL;
 
 	// backfill offset and bitwise width
-	int offset = 0;
-	logw("enter size calculation\n");
+	int offset = 0, union_w = 0;
 	node_t *iter_cdl = compdeclnlist;
 	while(iter_cdl) {
-		logw("offset=%d\n", offset);
 		node_t *compdecln = get_child_node_w(iter_cdl, CompDecln);
 
 		if(uft) {
@@ -665,7 +665,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 		}
 
 		if(compdecln->production == AST_CompDecln_is_DeclnSpec_SEMI)  {
-			int uos_w = 0;
+			int uos_w = 0; // uos width of child struct/union
 			type_t *dt = compdecln->dt;
 			if(dt->bt == SpecTypeUnion) {
 				// anonymous union
@@ -680,12 +680,13 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 					uft = uf;
 					uf = uf->next;
 				}
+
 			} else if(dt->bt == SpecTypeStruct) {
 				// anonymous struct
 				uos_field_t *uf = dt->uf;
 
 				while(uf) {
-					uf->off = offset + uf->bw;
+					uf->off = offset + uos_w;
 					uos_w += uf->bw;
 
 					uft = uf;
@@ -693,7 +694,12 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 				}
 			}
 
-			offset += uos_w;
+			if(is_union){
+				if(uos_w > union_w)
+					union_w = uos_w;
+			}else{
+				offset += uos_w;
+			}
 
 		} else{
 			// CompDeclrList
@@ -701,7 +707,13 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 			while(uf) {
 				uf->off = offset;
-				offset += uf->bw;
+
+				if(is_union){
+					if(uf->bw > union_w)
+						union_w = uf->bw;
+				}else{
+					offset += uf->bw;
+				}
 
 				uft = uf;
 				uf = uf->next;
@@ -711,7 +723,11 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 		iter_cdl = get_child_node(iter_cdl, CompDeclnList);
 	}
 
-	dt->w = offset / 8;
+	if(is_union)
+		rdt->w = (union_w + 7) / 8;
+	else
+		rdt->w = offset / 8;
+
 
 	// TODO: push id into symtab
 }
@@ -723,17 +739,14 @@ void analyse_compdeclnlist_is_compdecln(node_t *root) {
 	node_t *compdecln = get_child_node_w(root, CompDecln);
 
 	root->eni.ufh = compdecln->eni.ufh;
-	root->eni.uft = compdecln->eni.uft;
 }
 
 void analyse_compdeclnlist_is_compdecln_compdeclnlist(node_t *root) {
 	node_t *compdecln = get_child_node_w(root, CompDecln);
-	node_t *compdeclnlist = get_child_node_w(root, CompDeclnList);
 
 	// compdecln->eni.uft->next = compdeclnlist->eni.ufh;
 
 	root->eni.ufh = compdecln->eni.ufh;
-	root->eni.uft = compdeclnlist->eni.uft;
 }
 
 void analyse_compdecln_is_declnspec(node_t *root) {
@@ -749,6 +762,7 @@ void analyse_compdecln_is_declnspec(node_t *root) {
 
 	root->dt = declnspec->dt;
 
+	root->eni.ufh = declnspec->dt->uf;
 }
 
 /* CompDecln -> DeclnSpec CompDeclrList SEMI
@@ -836,6 +850,7 @@ void analyse_compdeclr_is_colon_exp(node_t *root) {
 
 	// FIXME: if exp->val is not const
 
+	uf->id = NULL;
 	uf->off = 0;
 	uf->bw = exp->eni.i32;
 	uf->dt = convert_btype_to_pointer(SpecTypeInt32);
@@ -1146,8 +1161,8 @@ int init_seman() {
 		{CompSpec, "union {int a;int b;};", "union:4 {\n  int32_t a:0:32, b:0:32;\n}"},
 		{CompSpec, "union {int a, b;};", "union:4 {\n  int32_t a:0:32, b:0:32;\n}"},
 		{CompSpec, "union {int a, b:8, c; int d, e;};", "union:4 {\n  int32_t a:0:32, b:0:8, c:0:32, d:0:32, e:0:32;\n}"},
-		{CompSpec, "struct {union {int a, b;}; int y;}x;", "struct:5 {\n  int32_t a:0:32, b:0:32, y:32:32;\n}"},
-		{CompSpec, "struct {union {int a; int b;}; int y;}x;", "struct:5 {\n  int32_t a:0:32, b:0:32, y:32:32;\n}"},
+		{CompSpec, "struct {union {int a, b;}; int y;}x;", "struct:8 {\n  int32_t a:0:32, b:0:32, y:32:32;\n}"},
+		{CompSpec, "struct {union {int a; int b;}; int y;}x;", "struct:8 {\n  int32_t a:0:32, b:0:32, y:32:32;\n}"},
 		{CompSpec, "struct {struct {int a, b;} x, p; int y;}x;", "struct:20 {\n  struct:8 {\n    int32_t a:0:32, b:32:32;\n  } x:0:64, p:64:64;\n  int32_t y:128:32;\n}"},
 		{CompSpec, "struct {union {int a, b;} x; int y;}x;", "struct:8 {\n  union:4 {\n    int32_t a:0:32, b:0:32;\n  } x:0:32;\n  int32_t y:32:32;\n}"},
 		{CompSpec, "struct A {int a:8, :8;union{struct{int8_t x:8;} b;int8_t y;} y; int b;};", "struct:7 {\n  int32_t a:0:8, (null):8:8;\n  union:1 {\n    struct:1 {\n      int8_t x:0:8;\n    } b:0:8;\n    int8_t y:0:8;\n  } y:16:8;\n  int32_t b:24:32;\n}"},
@@ -1155,7 +1170,7 @@ int init_seman() {
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
-		// logw("test at %d@%s\n", i, test_case[i].sample);
+		logw("test at %d@%s\n", i, test_case[i].sample);
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, test_case[i].token);
 		char *sol = uos_format(target->dt);
