@@ -123,7 +123,8 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 		node_t *initordeclr = get_child_node_w(iter_idl, InitorDeclr);
 
 		if(initordeclr->dt->bt == SpecTypeUnknown) {
-			initordeclr->dt = convert_btype_to_pointer(SpecTypeInt32);
+			logw("here?\n");
+			initordeclr->dt = declnspec->dt;
 		} else {
 			*(initordeclr->eni.bkt) = declnspec->dt;
 		}
@@ -226,14 +227,18 @@ void analyse_declnspec_is_typespec_declnspec(node_t *root) {
 	 *   0 means invalid to combine,
 	 *   1 means can be combine again
 	 */
-	if((typespec->eni.ct & 1) && (declnspec->eni.ct & 1)) {
-		root->eni.ct = typespec->eni.ct | declnspec->eni.ct; // ct records combine type
-		if((DWORD2_PART1(typespec->eni.ct) & CombineTypeLong)
-		&& (DWORD2_PART1(declnspec->eni.ct) & CombineTypeLong)){
+	int ctA = typespec->eni.ct;
+	int ctB = declnspec->eni.ct;
+	if((ctA & 1) && (ctB & 1)) {
+		root->eni.ct = ctA | ctB; // ct records combine type
+		if((DWORD2_PART1(ctA) & CombineTypeLong)
+		&& (DWORD2_PART1(ctB) & CombineTypeLong)){
 			// combine two `long` type into `long long`
 			root->eni.ct |= (CombineTypeLongLong << 16);
 		}
+
 		int bt = convert_ctype2type(DWORD2_PART1(root->eni.ct));
+
 		if(bt == -1) { // invalid combination
 			root->eni.ct &= ~1; // set 0/1 field to zero
 			root->dt = convert_btype_to_pointer(SpecTypeBad);
@@ -1037,15 +1042,30 @@ int init_seman() {
 		const char *format_string;
 	} test_case[] = {
 		{DeclnSpec, "void a;", "void"},
-		{DeclnSpec, "long long a;", "int64_t"},
 		{DeclnSpec, "signed long a;", "int32_t"},
 		{DeclnSpec, "unsigned long a;", "uint32_t"},
 		{DeclnSpec, "signed long long a;", "int64_t"},
 		{DeclnSpec, "unsigned long long a;", "uint64_t"},
+		{DeclnSpec, "signed short a;", "int16_t"},
+		{DeclnSpec, "unsigned short a;", "uint16_t"},
+		{DeclnSpec, "signed char a;", "int8_t"},
+		{DeclnSpec, "unsigned char a;", "uint8_t"},
+		{DeclnSpec, "signed int a;", "int32_t"},
+		{DeclnSpec, "unsigned int a;", "uint32_t"},
+		{DeclnSpec, "signed long long int a;", "int64_t"},
+		{DeclnSpec, "unsigned long long int a;", "uint64_t"},
+		{DeclnSpec, "long long a;", "int64_t"},
+		{DeclnSpec, "long long int a;", "int64_t"},
+		{DeclnSpec, "long double a;", "double"},
 
 		{DeclnSpec, "size_t a;", "uint32_t"},
 		{DeclnSpec, "off_t a;", "int32_t"},
 		{DeclnSpec, "uint32_t a;", "uint32_t"},
+
+		{InitorDeclr, "int b;", "int32_t"},
+		{InitorDeclr, "unsigned b;", "uint32_t"},
+		{InitorDeclr, "long long b;", "int64_t"},
+		{InitorDeclr, "signed long b;", "int32_t"},
 
 		{Declr, "int * b;", "*->int32_t"},
 		{Declr, "int (* b);", "*->int32_t"},

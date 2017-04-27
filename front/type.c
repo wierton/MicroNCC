@@ -19,35 +19,37 @@ int convert_ctype2type(int ct) {
 	if(ct & CombineTypeLongLong)
 		ct &= ~CombineTypeLong;
 	switch(ct) {
-		case CombineTypeSigned|CombineTypeLong:
+		case CombineTypeSigned | CombineTypeLong:
 			return SpecTypeInt32;
-		case CombineTypeUnsigned|CombineTypeLong:
+		case CombineTypeUnsigned | CombineTypeLong:
 			return SpecTypeUint32;
-		case CombineTypeSigned|CombineTypeLongLong:
+		case CombineTypeSigned | CombineTypeLongLong:
 			return SpecTypeInt64;
-		case CombineTypeUnsigned|CombineTypeLongLong:
+		case CombineTypeUnsigned | CombineTypeLongLong:
 			return SpecTypeUint64;
-		case CombineTypeSigned|CombineTypeShort:
+		case CombineTypeSigned | CombineTypeShort:
 			return SpecTypeInt16;
-		case CombineTypeUnsigned|CombineTypeShort:
+		case CombineTypeUnsigned | CombineTypeShort:
 			return SpecTypeUint16;
-		case CombineTypeSigned|CombineTypeChar:
+		case CombineTypeSigned | CombineTypeChar:
 			return SpecTypeInt8;
-		case CombineTypeUnsigned|CombineTypeChar:
+		case CombineTypeUnsigned | CombineTypeChar:
 			return SpecTypeUint8;
-		case CombineTypeSigned|CombineTypeInt:
+		case CombineTypeSigned | CombineTypeInt:
 			return SpecTypeInt32;
-		case CombineTypeUnsigned|CombineTypeInt:
+		case CombineTypeUnsigned | CombineTypeInt:
 			return SpecTypeUint32;
-		case CombineTypeSigned|CombineTypeLongLong|CombineTypeInt:
+		case CombineTypeSigned | CombineTypeLongLong | CombineTypeInt:
 			return SpecTypeInt64;
-		case CombineTypeUnsigned|CombineTypeLongLong|CombineTypeInt:
+		case CombineTypeUnsigned | CombineTypeLongLong | CombineTypeInt:
 			return SpecTypeUint64;
+		case CombineTypeLong | CombineTypeInt:
+			return SpecTypeInt32;
 		case CombineTypeLongLong:
 			return SpecTypeInt64;
-		case CombineTypeLongLong|CombineTypeInt:
+		case CombineTypeLongLong | CombineTypeInt:
 			return SpecTypeInt64;
-		case CombineTypeLong|CombineTypeDouble:
+		case CombineTypeLong | CombineTypeDouble:
 			return SpecTypeFloat64;
 	}
 	return -1;
