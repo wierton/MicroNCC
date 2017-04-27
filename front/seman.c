@@ -86,6 +86,31 @@ int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
 	}
 }
 
+// TODO: ???
+/*
+ * Decln -> DeclnSpec Declr
+ *     the type width need to be backfilled
+ */
+int backfill_type_size(type_t *dt) {
+	if(dt->bt ==  SpecTypePointer) {
+		dt->w = get_width_of_btype(SpecTypePointer);
+		backfill_type_size(dt->dt);
+	} else if(dt->bt == SpecTypeFunction) {
+		dt->w = get_width_of_btype(SpecTypePointer);
+		backfill_type_size(dt->ret);
+	} else if(dt->bt == SpecTypeArray) {
+		int w = backfill_type_size(dt->dt);
+		if(dt->dim > 0)
+			dt->w = w * dt->dim;
+		else
+			dt->w = get_width_of_btype(SpecTypePointer);
+	} else {
+		dt->w = get_width_of_btype(dt->bt);
+	}
+
+	return dt->w;
+}
+
 // TODO: add funcdef
 void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *declr, node_t *declnlist) {
 	assert(0);
@@ -123,11 +148,12 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 		node_t *initordeclr = get_child_node_w(iter_idl, InitorDeclr);
 
 		if(initordeclr->dt->bt == SpecTypeUnknown) {
-			logw("here?\n");
 			initordeclr->dt = declnspec->dt;
 		} else {
 			*(initordeclr->eni.bkt) = declnspec->dt;
 		}
+
+		backfill_type_size(initordeclr->dt);
 
 		push_variable(initordeclr->id, initordeclr->dt, initordeclr);
 
@@ -466,7 +492,7 @@ void analyse_directdeclr_is_self_index(node_t *root) {
 
 		node_t *expnode = get_child_node_w(root, Exp);
 		dt->dim = expnode->eni.i32;
-	} else{
+	} else {
 		if(directdeclr->production == AST_DirectDeclr_is_DirectDeclr_LB_RB
 		|| directdeclr->production == AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB) {
 			report_error("array type cannot followed by incomplete element type");
@@ -475,7 +501,6 @@ void analyse_directdeclr_is_self_index(node_t *root) {
 			dt->dim = -1; // nil index
 		}
 	}
-	logw("%s\n", type_format(dt));
 
 	*(directdeclr->eni.bkt) = dt;
 
@@ -484,7 +509,6 @@ void analyse_directdeclr_is_self_index(node_t *root) {
 	root->dt = directdeclr->dt;
 	root->eni.bkt = &(dt->dt);
 
-	logw("%s\n", type_format(root->dt));
 }
 
 void analyse_directdeclr_is_self_func_argslist(node_t *root) {
@@ -506,10 +530,8 @@ void analyse_directdeclr_is_self_func_argslist(node_t *root) {
 	}
 
 	*(directdeclr->eni.bkt) = argslist->dt;
-	logw("%s\n", type_format(argslist->dt));
 	root->id = directdeclr->id; // transmit id
 	root->dt = directdeclr->dt;
-	logw("%s\n", type_format(root->dt));
 
 	root->eni.bkt = &(argslist->dt->ret);
 }
@@ -585,6 +607,8 @@ void analyse_paradecln_is_declnspec_declr(node_t *root) {
 		*(declr->eni.bkt) = declnspec->dt;
 	}
 
+	backfill_type_size(declr->dt);
+
 	root->dt = declr->dt;
 }
 
@@ -593,6 +617,8 @@ void analyse_paradecln_is_declnspec_abstdeclr(node_t *root) {
 	node_t *abstdeclr = get_child_node_w(root, AbstDeclr);
 
 	*(abstdeclr->eni.bkt) = declnspec->dt;
+
+	backfill_type_size(root->dt);
 
 	root->dt = abstdeclr->dt;
 }
@@ -628,11 +654,15 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 	// backfill offset and bitwise width
 	int offset = 0;
+	logw("enter size calculation\n");
 	node_t *iter_cdl = compdeclnlist;
 	while(iter_cdl) {
+		logw("offset=%d\n", offset);
 		node_t *compdecln = get_child_node_w(iter_cdl, CompDecln);
 
-		if(uft) uft->next = compdecln->dt->uf;
+		if(uft) {
+			uft->next = compdecln->eni.ufh;
+		}
 
 		if(compdecln->production == AST_CompDecln_is_DeclnSpec_SEMI)  {
 			int uos_w = 0;
@@ -664,6 +694,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 			}
 
 			offset += uos_w;
+
 		} else{
 			// CompDeclrList
 			uos_field_t *uf = compdecln->eni.ufh;
@@ -679,6 +710,8 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 		iter_cdl = get_child_node(iter_cdl, CompDeclnList);
 	}
+
+	dt->w = offset / 8;
 
 	// TODO: push id into symtab
 }
@@ -697,7 +730,7 @@ void analyse_compdeclnlist_is_compdecln_compdeclnlist(node_t *root) {
 	node_t *compdecln = get_child_node_w(root, CompDecln);
 	node_t *compdeclnlist = get_child_node_w(root, CompDeclnList);
 
-	compdecln->eni.uft->next = compdeclnlist->eni.ufh;
+	// compdecln->eni.uft->next = compdeclnlist->eni.ufh;
 
 	root->eni.ufh = compdecln->eni.ufh;
 	root->eni.uft = compdeclnlist->eni.uft;
@@ -746,6 +779,13 @@ void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 		} else {
 			*(compdeclr->eni.bkt) = dt;
 		}
+
+		backfill_type_size(compdeclr->eni.ufh->dt);
+
+		if(compdeclr->production == AST_CompDeclr_is_Declr) {
+			compdeclr->eni.ufh->bw = 8 * compdeclr->eni.ufh->dt->w;
+		}
+
 		iter_cdl = get_child_node(iter_cdl, CompDeclrList);
 	}
 
@@ -779,7 +819,6 @@ void analyse_compdeclr_is_declr(node_t *root) {
 
 	uf->id = declr->id;
 	uf->off = 0;
-	uf->bw = declr->dt->w * 8;
 	uf->dt = declr->dt;
 	uf->next = NULL;
 
@@ -788,9 +827,6 @@ void analyse_compdeclr_is_declr(node_t *root) {
 	root->eni.ufh = uf;
 
 	root->eni.bkt = declr->eni.bkt;
-
-	logd("%s\n", type_format(declr->dt));
-	logd("%s\n", type_format(root->dt));
 }
 
 void analyse_compdeclr_is_colon_exp(node_t *root) {
@@ -1028,6 +1064,13 @@ void scan_from_string(const char *string) {
 	yylex_destroy();
 }
 
+void reset_action_scope() {
+	while(actionlevel > 0) {
+		decrease_actionlevel();
+	}
+	increase_actionlevel();
+}
+
 int init_seman() {
 	mempool_init(&vipool, sizeof(vi_t));
 	mempool_init(&idinfopool, sizeof(ident_info_t));
@@ -1040,62 +1083,64 @@ int init_seman() {
 		int token;
 		const char *sample;
 		const char *format_string;
+		int width;
 	} test_case[] = {
 		{DeclnSpec, "void a;", "void"},
-		{DeclnSpec, "signed long a;", "int32_t"},
-		{DeclnSpec, "unsigned long a;", "uint32_t"},
-		{DeclnSpec, "signed long long a;", "int64_t"},
-		{DeclnSpec, "unsigned long long a;", "uint64_t"},
-		{DeclnSpec, "signed short a;", "int16_t"},
-		{DeclnSpec, "unsigned short a;", "uint16_t"},
-		{DeclnSpec, "signed char a;", "int8_t"},
-		{DeclnSpec, "unsigned char a;", "uint8_t"},
-		{DeclnSpec, "signed int a;", "int32_t"},
-		{DeclnSpec, "unsigned int a;", "uint32_t"},
-		{DeclnSpec, "signed long long int a;", "int64_t"},
-		{DeclnSpec, "unsigned long long int a;", "uint64_t"},
-		{DeclnSpec, "long long a;", "int64_t"},
-		{DeclnSpec, "long long int a;", "int64_t"},
-		{DeclnSpec, "long double a;", "double"},
+		{DeclnSpec, "signed long a;", "int32_t", 4},
+		{DeclnSpec, "unsigned long a;", "uint32_t", 4},
+		{DeclnSpec, "signed long long a;", "int64_t", 8},
+		{DeclnSpec, "unsigned long long a;", "uint64_t", 8},
+		{DeclnSpec, "signed short a;", "int16_t", 2},
+		{DeclnSpec, "unsigned short a;", "uint16_t", 2},
+		{DeclnSpec, "signed char a;", "int8_t", 1},
+		{DeclnSpec, "unsigned char a;", "uint8_t", 1},
+		{DeclnSpec, "signed int a;", "int32_t", 4},
+		{DeclnSpec, "unsigned int a;", "uint32_t", 4},
+		{DeclnSpec, "signed long long int a;", "int64_t", 8},
+		{DeclnSpec, "unsigned long long int a;", "uint64_t", 8},
+		{DeclnSpec, "long int a;", "int32_t", 4},
+		{DeclnSpec, "long long a;", "int64_t", 8},
+		{DeclnSpec, "long long int a;", "int64_t", 8},
+		{DeclnSpec, "long double a;", "double", 8},
 
-		{DeclnSpec, "size_t a;", "uint32_t"},
-		{DeclnSpec, "off_t a;", "int32_t"},
-		{DeclnSpec, "uint32_t a;", "uint32_t"},
+		{DeclnSpec, "size_t a;", "uint32_t", 4},
+		{DeclnSpec, "off_t a;", "int32_t", 4},
+		{DeclnSpec, "uint32_t a;", "uint32_t", 4},
 
-		{InitorDeclr, "int b;", "int32_t"},
-		{InitorDeclr, "unsigned b;", "uint32_t"},
-		{InitorDeclr, "long long b;", "int64_t"},
-		{InitorDeclr, "signed long b;", "int32_t"},
+		{InitorDeclr, "int b;", "int32_t", 4},
+		{InitorDeclr, "unsigned b;", "uint32_t", 4},
+		{InitorDeclr, "long long b;", "int64_t", 8},
+		{InitorDeclr, "signed long b;", "int32_t", 4},
 
-		{Declr, "int * b;", "*->int32_t"},
-		{Declr, "int (* b);", "*->int32_t"},
-		{Declr, "int ** b;", "*->*->int32_t"},
-		{Declr, "int *(* b);", "*->*->int32_t"},
-		{Declr, "int ** b[];", "array(-1, *->*->int32_t)"},
-		{Declr, "int *(* b[]);", "array(-1, *->*->int32_t)"},
-		{Declr, "int ** b[2];", "array(2, *->*->int32_t)"},
-		{Declr, "int *(* b[2]);", "array(2, *->*->int32_t)"},
-		{Declr, "int ** b[][2];", "array(-1, array(2, *->*->int32_t))"},
-		{Declr, "int ** b[1][2];", "array(1, array(2, *->*->int32_t))"},
-		{Declr, "int ** b[][2][3];", "array(-1, array(2, array(3, *->*->int32_t)))"},
-		{Declr, "int func[];", "array(-1, int32_t)"},
-		{Declr, "int *func[];", "array(-1, *->int32_t)"},
-		{Declr, "int *func[][2];", "array(-1, array(2, *->int32_t))"},
-		{Declr, "int func[2];", "array(2, int32_t)"},
+		{Declr, "int * b;", "*->int32_t", 4},
+		{Declr, "int (* b);", "*->int32_t", 4},
+		{Declr, "int ** b;", "*->*->int32_t", 4},
+		{Declr, "int *(* b);", "*->*->int32_t", 4},
+		{Declr, "int ** b[];", "array(-1, *->*->int32_t)", 4},
+		{Declr, "int *(* b[]);", "array(-1, *->*->int32_t)", 4},
+		{Declr, "int ** b[2];", "array(2, *->*->int32_t)", 8},
+		{Declr, "int *(* b[2]);", "array(2, *->*->int32_t)", 8},
+		{Declr, "int ** b[][2];", "array(-1, array(2, *->*->int32_t))", 4},
+		{Declr, "int ** b[1][2];", "array(1, array(2, *->*->int32_t))", 8},
+		{Declr, "int ** b[][2][3];", "array(-1, array(2, array(3, *->*->int32_t)))", 4},
+		{Declr, "int func[];", "array(-1, int32_t)", 4},
+		{Declr, "int *func[];", "array(-1, *->int32_t)", 4},
+		{Declr, "int *func[][2];", "array(-1, array(2, *->int32_t))", 4},
+		{Declr, "int func[2];", "array(2, int32_t)", 8},
 
-		{Declr, "int (*a)[2];", "*->array(2, int32_t)"},
-		{Declr, "int (**a)[2];", "*->*->array(2, int32_t)"},
-		{Declr, "int (*a)[2][3];", "*->array(2, array(3, int32_t))"},
+		{Declr, "int (*a)[2];", "*->array(2, int32_t)", 4},
+		{Declr, "int (**a)[2];", "*->*->array(2, int32_t)", 4},
+		{Declr, "int (*a)[2][3];", "*->array(2, array(3, int32_t))", 4},
 
-		{Declr, "int * extern *const *p;", "*->*->*->int32_t"},
+		{Declr, "int * extern *const *p;", "*->*->*->int32_t", 4},
 		{Declr, "int func(int, int);", "int32_t (int32_t, int32_t)"},
-		{Declr, "int (*func)(int, float);", "*->@ int32_t (int32_t, float)"},
-		{Declr, "int (*func)(int(*p)(float,short), char);", "*->@ int32_t (*->@ int32_t (float, int16_t), int8_t)"},
-		{Declr, "int (**func[2])(int, float);", "array(2, *->*->@ int32_t (int32_t, float))"},
+		{Declr, "int (*func)(int, float);", "*->@ int32_t (int32_t, float)", 4},
+		{Declr, "int (*func)(int(*p)(float,short), char);", "*->@ int32_t (*->@ int32_t (float, int16_t), int8_t)", 4},
+		{Declr, "int (**func[2])(int, float);", "array(2, *->*->@ int32_t (int32_t, float))", 8},
 		{Declr, "int check_dupset(char *dupformat, void *set, size_t len, size_t unitsize, off_t off){}", "int32_t (*->int8_t, *->void, uint32_t, uint32_t, int32_t)"},
 
 
-		{DeclnSpec, "struct{int (*func)(int, int);int b;};", "struct:8 {\n  int32_t (*)(int32_t, int32_t) func:0:32;\n  int32_t b:32:32;\n}"},
+		{DeclnSpec, "struct{int (*func)(int, int);int b;};", "struct:8 {\n  *->@ int32_t (int32_t, int32_t) func:0:32;\n  int32_t b:32:32;\n}"},
 
 		{CompSpec, "struct A {int a, b;};", "struct:8 {\n  int32_t a:0:32, b:32:32;\n}"},
 		{CompSpec, "union {int a;int b;};", "union:4 {\n  int32_t a:0:32, b:0:32;\n}"},
@@ -1110,15 +1155,25 @@ int init_seman() {
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
-		logw("test at %d@%s\n", i, test_case[i].sample);
+		// logw("test at %d@%s\n", i, test_case[i].sample);
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, test_case[i].token);
 		char *sol = uos_format(target->dt);
 
 		if(strcmp(test_case[i].format_string, sol) != 0) {
-			logw("fail at %d\n", i);
+			logw("fail at %d@%s\n", i, test_case[i].sample);
 		}
+
+		if(test_case[i].width != 0
+		&& test_case[i].width != target->dt->w) {
+			logw("fail at %d@%s\n", i, test_case[i].sample);
+		}
+
 		UNIT_TEST_STR_EQUAL(test_case[i].format_string, sol);
+		if(test_case[i].width != 0)
+			UNIT_TEST_EQUAL(test_case[i].width, target->dt->w);
+
+		reset_action_scope();
 	}
 	UNIT_TEST_END;
 #endif

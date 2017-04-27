@@ -111,7 +111,7 @@ int __attribute__((noinline)) set_break();
 #define __TEST_EQUAL__(info, a, b) \
 	if((a) != (b)) {\
 		logR("FAIL\n"); \
-		logw(#a " <> " #b ", test failed!\n"); \
+		logw(#a "=%d <> %d=" #b ", test failed!\n", (int)(a), (int)(b)); \
 		exit(0); \
 	}
 
