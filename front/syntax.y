@@ -121,10 +121,10 @@ ExtDecln
 ;
 
 FuncDef
-	:DeclnSpec Declr DeclnList CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_DeclnList_CompSt, &@$, $1, $2, $3, $4);}
-	|DeclnSpec Declr CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_CompSt, &@$, $1, $2, $3);}
-	|Declr DeclnList CompSt {$$ = build_subast(AST_FuncDef_is_Declr_DeclnList_CompSt, &@$, $1, $2, $3);}
-	|Declr CompSt {$$ = build_subast(AST_FuncDef_is_Declr_CompSt, &@$, $1, $2);}
+	:DeclnSpec Declr DeclnList {} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_DeclnList_CompSt, &@$, $1, $2, $3, $5);}
+	|DeclnSpec Declr {} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_CompSt, &@$, $1, $2, $4);}
+	|Declr DeclnList {} CompSt {$$ = build_subast(AST_FuncDef_is_Declr_DeclnList_CompSt, &@$, $1, $2, $4);}
+	|Declr {} CompSt {$$ = build_subast(AST_FuncDef_is_Declr_CompSt, &@$, $1, $3);}
 ;
 
 ExpList

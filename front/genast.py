@@ -61,7 +61,8 @@ def delcompst(stream):
 
 def get_rules(stream):
     collection=[(0, "AST_NONTERMINALBEGIN", "NONTERMINALBEGIN")]
-    stream = re.sub('(\s+(%[^\n]*?)?{.*?}\s+)|(^\s+)', '', delcompst(stream), flags=re.S|re.M)
+    stream = re.sub('(\s+(%[^\n]*?)?{[^}]*}\s*\n)|(^\s+)', '', delcompst(stream), flags=re.S|re.M)
+    stream = re.sub('\s+{.*?}\s+', ' ', stream, flags=re.S | re.M)
     pa=re.compile(r'^(\w+)\n:(.*?);', re.S|re.M)
     result=pa.findall(stream)
     for items in result:
