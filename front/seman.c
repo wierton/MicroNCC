@@ -662,7 +662,12 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 	// TODO: transmit type by ID
 	node_t *idnode = get_child_node_w(root, ID);
 	char *id = idnode->id;
-	ident_info_t *ii = find_variable(sformat_t("struct.%s", id));
+
+	node_t *comptype = get_child_node_w(root, CompType);
+	int is_union = (comptype->child->token == UNION);
+
+
+	ident_info_t *ii = find_variable(sformat_t("%s.%s", is_union ? "union" : "struct", id));
 	if(ii) {
 		root->dt = ii->dt;
 	} else {
@@ -768,7 +773,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 	if(idnode) {
 		char *id = idnode->id;
 		rdt->uos_name = id;
-		push_variable(sformat("struct.%s", id), rdt, root);
+		push_variable(sformat("%s.%s", is_union ? "union" : "struct", id), rdt, root);
 	}
 }
 
@@ -981,7 +986,33 @@ void analyse_exp_is_lp_exp_rp(node_t *root) {
 	root->eni = exp->eni;
 }
 
-void analyse_exp_is_function_call(node_t *root) {
+void analyse_exp_is_exp_lp_rp(node_t *root) {
+	node_t *exp = get_child_node_w(root, exp);
+
+	type_t *dt = exp->dt;
+
+	if(dt->bt == SpecTypePointer) {
+		if(dt->dt->bt == SpecTypeFunction) {
+			dt = dt->dt;
+		} else {
+			report_error("called object type is not a function or function pointer");
+			root->dt = convert_btype_to_pointer(SpecTypeBad);
+			return;
+		}
+	} else if (dt->bt != SpecTypeFunction) {
+		report_error("called object type is not a function or function pointer");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
+	}
+
+	if(dt->fa) {
+		report_error("candidate function not viable, requires no arguments, but more than one arguments is given");
+	}
+
+	root->dt = exp->dt->ret;
+}
+
+void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 }
 
 void analyse_exp_is_dot_member(node_t *root) {
@@ -1084,7 +1115,7 @@ static SemanFunc analyse_function[] = {
 	
 	[AST_Exp_is_ID] = analyse_exp_is_id,
 	[AST_Exp_is_NUM] = analyse_exp_is_num,
-	// [AST_Exp_is_Exp_RELOP_Exp] = analyse_exp_is_relop,
+	[AST_Exp_is_Exp_RELOP_Exp] = analyse_exp_is_relop,
 };
 
 SemanFunc get_safe_seman_func(int production) {
