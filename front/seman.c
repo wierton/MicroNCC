@@ -122,9 +122,11 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 	while(iter_idl) {
 		node_t *initordeclr = get_child_node_w(iter_idl, InitorDeclr);
 
-		logw("%s\n", type_format(initordeclr->dt));
-		
-		*(initordeclr->eni.bkt) = declnspec->dt;
+		if(initordeclr->dt->bt == SpecTypeUnknown) {
+			initordeclr->dt = convert_btype_to_pointer(SpecTypeInt32);
+		} else {
+			*(initordeclr->eni.bkt) = declnspec->dt;
+		}
 
 		push_variable(initordeclr->id, initordeclr->dt, initordeclr);
 
@@ -357,8 +359,6 @@ void analyse_declr_is_directdeclr(node_t *root) {
 	root->eni.bkt = directdeclr->eni.bkt;
 
 	root->id = directdeclr->id;// variable name
-
-	logw("%s\n", type_format(root->dt));
 }
 
 
@@ -573,7 +573,12 @@ void analyse_paradecln_is_declnspec_declr(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
 
 	root->id = declr->id;
-	*(declr->eni.bkt) = declnspec->dt;
+
+	if(declr->dt->bt == SpecTypeUnknown) {
+		declr->dt = declnspec->dt;
+	} else {
+		*(declr->eni.bkt) = declnspec->dt;
+	}
 
 	root->dt = declr->dt;
 }
@@ -731,7 +736,11 @@ void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 	while(iter_cdl) {
 		node_t *compdeclr = get_child_node_w(iter_cdl, CompDeclr);
 		// omit case: COLON Exp
-		*(compdeclr->eni.bkt) = dt;
+		if(!compdeclr->dt || compdeclr->dt->bt == SpecTypeUnknown) {
+			compdeclr->eni.ufh->dt = dt;
+		} else {
+			*(compdeclr->eni.bkt) = dt;
+		}
 		iter_cdl = get_child_node(iter_cdl, CompDeclrList);
 	}
 
@@ -769,9 +778,14 @@ void analyse_compdeclr_is_declr(node_t *root) {
 	uf->dt = declr->dt;
 	uf->next = NULL;
 
+	root->dt = declr->dt;
+
 	root->eni.ufh = uf;
 
 	root->eni.bkt = declr->eni.bkt;
+
+	logd("%s\n", type_format(declr->dt));
+	logd("%s\n", type_format(root->dt));
 }
 
 void analyse_compdeclr_is_colon_exp(node_t *root) {
@@ -802,6 +816,8 @@ void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 	uf->bw = exp->eni.i32;
 	uf->dt = declr->dt;
 	uf->next = NULL;
+
+	root->dt = declr->dt;
 
 	root->eni.ufh = uf;
 
@@ -1056,7 +1072,7 @@ int init_seman() {
 		{Declr, "int (*func)(int, float);", "*->@ int32_t (int32_t, float)"},
 		{Declr, "int (*func)(int(*p)(float,short), char);", "*->@ int32_t (*->@ int32_t (float, int16_t), int8_t)"},
 		{Declr, "int (**func[2])(int, float);", "array(2, *->*->@ int32_t (int32_t, float))"},
-		{Declr, "int check_dupset(char *dupformat, void *set, size_t len, size_t unitsize, off_t off){}", "int32_t (*->int8_t, *->void, <TypeUnknown>, <TypeUnknown>, <TypeUnknown>)"},
+		{Declr, "int check_dupset(char *dupformat, void *set, size_t len, size_t unitsize, off_t off){}", "int32_t (*->int8_t, *->void, uint32_t, uint32_t, int32_t)"},
 
 
 		{DeclnSpec, "struct{int (*func)(int, int);int b;};", "struct:8 {\n  int32_t (*)(int32_t, int32_t) func:0:32;\n  int32_t b:32:32;\n}"},
