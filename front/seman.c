@@ -87,8 +87,28 @@ int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
 }
 
 // TODO: add funcdef
-void analyse_funcdef_is_declnspec_declr_compst(node_t *root) {
+void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *declr, node_t *declnlist) {
+	assert(0);
 }
+
+void register_function_declnspec_declr(node_t *declnspec, node_t *declr) {
+	*(declr->eni.bkt) = declnspec->dt;
+
+	push_variable(declr->id, declr->dt, declr);
+}
+
+void register_function_declr_declnlist(node_t *declr, node_t *declnlist) {
+	*(declr->eni.bkt) = convert_btype_to_pointer(SpecTypeInt32);
+
+	push_variable(declr->id, declr->dt, declr);
+}
+
+void register_function_declr(node_t *declr) {
+	*(declr->eni.bkt) = convert_btype_to_pointer(SpecTypeInt32);
+
+	push_variable(declr->id, declr->dt, declr);
+}
+
 
 /* syntax analysis related function*/
 /* typedef extern static auto register const volatile */

@@ -8,6 +8,14 @@ extern node_t *astroot;
 
 extern char *yytext;
 
+void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *declr, node_t *declnlist);
+
+void register_function_declnspec_declr(node_t *declnspec, node_t *declr);
+
+void register_function_declr_declnlist(node_t *declr, node_t *declnlist);
+
+void register_function_declr(node_t *declr);
+
 #define report_error error_type_b
 
 %}
@@ -121,10 +129,10 @@ ExtDecln
 ;
 
 FuncDef
-	:DeclnSpec Declr DeclnList {} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_DeclnList_CompSt, &@$, $1, $2, $3, $5);}
-	|DeclnSpec Declr {} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_CompSt, &@$, $1, $2, $4);}
-	|Declr DeclnList {} CompSt {$$ = build_subast(AST_FuncDef_is_Declr_DeclnList_CompSt, &@$, $1, $2, $4);}
-	|Declr {} CompSt {$$ = build_subast(AST_FuncDef_is_Declr_CompSt, &@$, $1, $3);}
+	:DeclnSpec Declr DeclnList {register_function_declnspec_declr_declnlist($1, $2, $3);} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_DeclnList_CompSt, &@$, $1, $2, $3, $5);}
+	|DeclnSpec Declr {register_function_declnspec_declr($1, $2);} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_CompSt, &@$, $1, $2, $4);}
+	|Declr DeclnList {register_function_declr_declnlist($1, $2);} CompSt {$$ = build_subast(AST_FuncDef_is_Declr_DeclnList_CompSt, &@$, $1, $2, $4);}
+	|Declr {register_function_declr($1);} CompSt {$$ = build_subast(AST_FuncDef_is_Declr_CompSt, &@$, $1, $3);}
 ;
 
 ExpList
