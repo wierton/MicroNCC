@@ -354,7 +354,6 @@ STRING_LIST
 Exp
 	:ID {$$ = build_subast(AST_Exp_is_ID, &@$, $1);}
 	|NUM {$$ = build_subast(AST_Exp_is_NUM, &@$, $1);}
-	|NIL {$$ = build_subast(AST_Exp_is_NIL, &@$, $1);}
 	|STRING_LIST {$$ = build_subast(AST_Exp_is_STRING_LIST, &@$, $1);}
 	|LITERAL {$$ = build_subast(AST_Exp_is_LITERAL, &@$, $1);}
 	|LP Exp RP {$$ = $2;}

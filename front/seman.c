@@ -952,24 +952,6 @@ void analyse_exp_is_num(node_t *root) {
 	root->eni.i32 = numnode->eni.i32;
 }
 
-void analyse_exp_is_nil(node_t *root) {
-	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->eni.i32 = 0;
-}
-
-void analyse_exp_is_false(node_t *root) {
-	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->eni.i32 = 0;
-}
-
-void analyse_exp_is_true(node_t *root) {
-	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->eni.i32 = 1;
-}
-
 void analyse_exp_is_string(node_t *root) {
 	// FIXME:
 	node_t *strnode = get_child_node_w(root, STRING);
@@ -1004,6 +986,23 @@ type_t *callable_object(type_t *dt) {
 	} else {
 		return NULL;
 	}
+}
+
+void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
+	// FIXME:
+	node_t *exp = get_child_node_w(root, Exp);
+
+	type_t *dt = exp->dt;
+
+	if((dt = callable_object(dt)) == NULL) {
+		report_error("called object type is not a function or function pointer");
+	}
+
+	if(dt->fa) {
+		report_error("candidate function not viable, requires no arguments, but more than one arguments is given");
+	}
+
+	root->dt = exp->dt->ret;
 }
 
 void analyse_exp_is_exp_lp_rp(node_t *root) {
@@ -1153,20 +1152,6 @@ void analyse_exp_is_indirection(node_t *root) {
 	root->dt = exp->dt->dt;
 }
 
-void analyse_exp_is_minus_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-
-	root->eni.et = ExpTypeRightValue;
-
-	if(rel & CAddSub) {
-		root->dt = exp->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
-}
-
 void analyse_exp_is_plus_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
@@ -1181,14 +1166,14 @@ void analyse_exp_is_plus_exp(node_t *root) {
 	}
 }
 
-void analyse_exp_is_logic_not(node_t *root) {
+void analyse_exp_is_minus_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
 	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
 
 	root->eni.et = ExpTypeRightValue;
 
-	if(rel & CLogic) {
+	if(rel & CAddSub) {
 		root->dt = exp->dt;
 	} else {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
@@ -1209,7 +1194,39 @@ void analyse_exp_is_arithmetic_not(node_t *root) {
 	}
 }
 
+void analyse_exp_is_logic_not(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CLogic) {
+		root->dt = exp->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_sizeof_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	root->dt = convert_btype_to_pointer(SpecTypeUint32);
+	root->eni.u32 = exp->dt->w;
+}
+
+void analyse_exp_is_sizeof_typename(node_t *root) {
+	// FIXME:
+	// node_t *exp = get_child_node_w(root, Exp);
+}
+
+void analyse_exp_is_cast_exp(node_t *root) {
+	// FIXME:
+	// node_t *exp = get_child_node_w(root, Exp);
+}
+
 void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
+	// a * b, a / b, a % b
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
@@ -1266,7 +1283,19 @@ void analyse_exp_is_relop(node_t *root) {
 	}
 }
 
-void analyse_exp_is_or_and_shift(node_t *root) {
+void analyse_exp_is_eq_or_ne(node_t *root) {
+	// FIXME
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+	root->eni.et = ExpTypeRightValue;
+	root->dt = convert_btype_to_pointer(SpecTypeInt32);
+	if(!(rel & CRelop)) {
+		assert(0);
+	}
+}
+
+void analyse_exp_is_and_or_xor(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
@@ -1280,6 +1309,86 @@ void analyse_exp_is_or_and_shift(node_t *root) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 	}
 }
+
+void analyse_exp_is_logic_and_or(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CBitop) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_qop(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CBitop) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_assignop(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CBitop) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_equop(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CBitop) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_comma(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	root->eni.et = ExpTypeRightValue;
+
+	if(rel & CBitop) {
+		root->dt = exp1->dt;
+	} else {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_exp_is_badnode(node_t *root) {
+	root->dt = convert_btype_to_pointer(SpecTypeBad);
+}
+
 
 static SemanFunc analyse_function[] = {
 	[AST_Decln_is_DeclnSpec_SEMI] = analyse_decln_is_declnspec,
@@ -1339,7 +1448,10 @@ static SemanFunc analyse_function[] = {
 	
 	[AST_Exp_is_ID] = analyse_exp_is_id,
 	[AST_Exp_is_NUM] = analyse_exp_is_num,
+	[AST_Exp_is_STRING_LIST] = analyse_exp_is_string,
+	[AST_Exp_is_LITERAL] = analyse_exp_is_literal,
 	[AST_Exp_is_LP_Exp_RP] = analyse_exp_is_lp_exp_rp,
+	[AST_Exp_is_Exp_LB_Exp_RB] = analyse_exp_is_exp_lb_exp_rb,
 	[AST_Exp_is_Exp_LP_RP] = analyse_exp_is_exp_lp_rp,
 	[AST_Exp_is_Exp_LP_ExpList_RP] = analyse_exp_is_exp_lp_explist_rp,
 	[AST_Exp_is_Exp_DOT_ID] = analyse_exp_is_dot_member,
@@ -1354,6 +1466,9 @@ static SemanFunc analyse_function[] = {
 	[AST_Exp_is_SUB_Exp] = analyse_exp_is_minus_exp,
 	[AST_Exp_is_NOT_Exp] = analyse_exp_is_arithmetic_not,
 	[AST_Exp_is_LNOT_Exp] = analyse_exp_is_logic_not,
+	[AST_Exp_is_SIZEOF_Exp] = analyse_exp_is_sizeof_exp,
+	[AST_Exp_is_SIZEOF_LP_TypeName_RP] = analyse_exp_is_sizeof_typename,
+	[AST_Exp_is_LP_TypeName_RP_Exp] = analyse_exp_is_cast_exp,
 	[AST_Exp_is_Exp_MULT_Exp] = analyse_exp_is_exp_mult_or_div_exp,
 	[AST_Exp_is_Exp_DIV_Exp] = analyse_exp_is_exp_mult_or_div_exp,
 	[AST_Exp_is_Exp_MOD_Exp] = analyse_exp_is_exp_mult_or_div_exp,
@@ -1362,6 +1477,17 @@ static SemanFunc analyse_function[] = {
 	[AST_Exp_is_Exp_LSHIFT_Exp] = analyse_exp_is_shift,
 	[AST_Exp_is_Exp_RSHIFT_Exp] = analyse_exp_is_shift,
 	[AST_Exp_is_Exp_RELOP_Exp] = analyse_exp_is_relop,
+	[AST_Exp_is_Exp_EQ_Exp] = analyse_exp_is_eq_or_ne,
+	[AST_Exp_is_Exp_AND_Exp] = analyse_exp_is_and_or_xor,
+	[AST_Exp_is_Exp_XOR_Exp] = analyse_exp_is_and_or_xor,
+	[AST_Exp_is_Exp_OR_Exp] = analyse_exp_is_and_or_xor,
+	[AST_Exp_is_Exp_LAND_Exp] = analyse_exp_is_logic_and_or,
+	[AST_Exp_is_Exp_LOR_Exp] = analyse_exp_is_logic_and_or,
+	[AST_Exp_is_Exp_QOP_Exp_COLON_Exp] = analyse_exp_is_qop,
+	[AST_Exp_is_Exp_ASSIGNOP_Exp] = analyse_exp_is_assignop,
+	[AST_Exp_is_Exp_EQUOP_Exp] = analyse_exp_is_equop,
+	[AST_Exp_is_Exp_COMMA_Exp] = analyse_exp_is_comma,
+	[AST_Exp_is_BAD_NODE] = analyse_exp_is_badnode,
 };
 
 SemanFunc get_safe_seman_func(int production) {

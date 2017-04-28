@@ -166,6 +166,7 @@ typedef struct extra_node_info_t {
 					int8_t i8;
 					uint8_t u8;
 					int32_t i32;
+					uint32_t u32;
 					float f32;
 				};
 			};
