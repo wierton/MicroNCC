@@ -77,13 +77,12 @@ static char *op_s[] = {
 
 
 int match_const_macro_exp() {
-	// FIXME:unary operator
 	// +, -, *, /, %, <<, >>,
 	// <, >, ==
 	// &, |, ~, ^, &&, ||, !
 	// defined(), ','
 	// warning: no floating, no zero division
-	// invoke macro: #if MACRO(1, 2)
+	// FIXME: invoke macro: #if MACRO(1, 2)
 
 	int ret = 0, cur_num;
 	int last_token = -1;

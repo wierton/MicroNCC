@@ -1225,8 +1225,10 @@ void analyse_exp_is_cast_exp(node_t *root) {
 	// node_t *exp = get_child_node_w(root, Exp);
 }
 
-void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
-	// a * b, a / b, a % b
+/* binocular_operator
+ */
+
+int analyse_binocular_operator(node_t *root, int vrel) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
@@ -1234,68 +1236,49 @@ void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 
 	root->eni.et = ExpTypeRightValue;
 
-	if(rel & CMultDiv) {
+	if(rel & vrel) {
 		root->dt = exp1->dt;
+		return 0;
 	} else {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return -1;
 	}
+}
+
+void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
+	// a * b, a / b, a % b
+	analyse_binocular_operator(root, CMultDiv);
 }
 
 void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-
-	root->eni.et = ExpTypeRightValue;
-
-	if(rel & CAddSub) {
-		root->dt = exp1->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
+	analyse_binocular_operator(root, CAddSub);
 }
 
 void analyse_exp_is_shift(node_t *root) {
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-
-	root->eni.et = ExpTypeRightValue;
-
-	if(rel & CBitop) {
-		root->dt = exp1->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
+	analyse_binocular_operator(root, CBitop);
 }
 
 void analyse_exp_is_relop(node_t *root) {
-	// FIXME
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-	root->eni.et = ExpTypeRightValue;
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	if(!(rel & CRelop)) {
-		assert(0);
-	}
+	analyse_binocular_operator(root, CRelop);
 }
 
 void analyse_exp_is_eq_or_ne(node_t *root) {
-	// FIXME
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-	root->eni.et = ExpTypeRightValue;
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	if(!(rel & CRelop)) {
-		assert(0);
-	}
+	// a == b, a != b
+	analyse_binocular_operator(root, CRelop);
 }
 
 void analyse_exp_is_and_or_xor(node_t *root) {
+	// a & b, a | b, a ^ b
+	analyse_binocular_operator(root, CBitop);
+}
+
+void analyse_exp_is_logic_and_or(node_t *root) {
+	// a && b, a || b
+	analyse_binocular_operator(root, CLogic);
+}
+
+void analyse_exp_is_assignop(node_t *root) {
+	// a = b
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
@@ -1310,19 +1293,25 @@ void analyse_exp_is_and_or_xor(node_t *root) {
 	}
 }
 
-void analyse_exp_is_logic_and_or(node_t *root) {
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-
-	root->eni.et = ExpTypeRightValue;
-
-	if(rel & CBitop) {
-		root->dt = exp1->dt;
+void analyse_exp_is_equop(node_t *root) {
+	// a += b, a -= b
+	// a *= b, a /= b
+	// a &= b, a |= b, a ^= b
+	node_t *equop = get_child_node_w(root, EQUOP);
+	if(equop->production == ADDE
+	|| equop->production == SUBE) {
+		analyse_binocular_operator(root, CAddSub);
+	} else if(equop->production == MULTE
+		   || equop->production == DIVE
+		   || equop->production == MODE) {
+		analyse_binocular_operator(root, CMultDiv);
 	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		analyse_binocular_operator(root, CBitop);
 	}
+}
+
+void analyse_exp_is_comma(node_t *root) {
+	analyse_binocular_operator(root, 0xFFFF);
 }
 
 void analyse_exp_is_qop(node_t *root) {
@@ -1340,50 +1329,6 @@ void analyse_exp_is_qop(node_t *root) {
 	}
 }
 
-void analyse_exp_is_assignop(node_t *root) {
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-
-	root->eni.et = ExpTypeRightValue;
-
-	if(rel & CBitop) {
-		root->dt = exp1->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
-}
-
-void analyse_exp_is_equop(node_t *root) {
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-
-	root->eni.et = ExpTypeRightValue;
-
-	if(rel & CBitop) {
-		root->dt = exp1->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
-}
-
-void analyse_exp_is_comma(node_t *root) {
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-
-	root->eni.et = ExpTypeRightValue;
-
-	if(rel & CBitop) {
-		root->dt = exp1->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
-}
 
 void analyse_exp_is_badnode(node_t *root) {
 	root->dt = convert_btype_to_pointer(SpecTypeBad);
