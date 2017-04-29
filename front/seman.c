@@ -992,6 +992,22 @@ void analyse_exp_is_lp_exp_rp(node_t *root) {
 	root->eni = exp->eni;
 }
 
+// Exp [ Exp ]
+void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
+	// FIXME:
+	node_t *exp = get_child_node_w(root, Exp);
+	node_t *index = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(index->dt->bt, index->dt->bt);
+	if(!(rel & CBitop)) {
+		report_error("array subscript is not an integer");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
+	}
+
+	root->dt = exp->dt->dt;
+}
+
 // function pointer or function
 // return function type or NULL
 type_t *callable_object(type_t *dt) {
@@ -1006,23 +1022,6 @@ type_t *callable_object(type_t *dt) {
 	} else {
 		return NULL;
 	}
-}
-
-void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
-	// FIXME:
-	node_t *exp = get_child_node_w(root, Exp);
-
-	type_t *dt = exp->dt;
-
-	if((dt = callable_object(dt)) == NULL) {
-		report_error("called object type is not a function or function pointer");
-	}
-
-	if(dt->fa) {
-		report_error("candidate function not viable, requires no arguments, but more than one arguments is given");
-	}
-
-	root->dt = exp->dt->ret;
 }
 
 void analyse_exp_is_exp_lp_rp(node_t *root) {
@@ -1077,9 +1076,11 @@ void analyse_exp_is_dot_member(node_t *root) {
 	uos_field_t *uf = find_member(exp->dt, idnode->id);
 
 	if(!uf) {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		report_error("no member named '%s' target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
+		root->eni.uf = uf; // bind uf
 	}
 }
 
@@ -1107,6 +1108,7 @@ void analyse_exp_is_ptr_member(node_t *root) {
 		report_error("no member named '%s' target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
+		root->eni.uf = uf; // bind uf
 	}
 }
 
@@ -1147,8 +1149,8 @@ void analyse_exp_is_take_addr(node_t *root) {
 	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(exp->eni.et.lrv == ExpTypeRightValue) {
-		report_error("cannot take the address of an rvalue of target type");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		report_error("cannot take the address of an rvalue of target type");
 		return;
 	}
 
@@ -1165,6 +1167,7 @@ void analyse_exp_is_indirection(node_t *root) {
 	root->eni.et.lrv = ExpTypeLeftValue;
 
 	if(exp->dt->bt != SpecTypePointer) {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		report_error("indirection requires pointer operand");
 		return;
 	}
@@ -1245,10 +1248,10 @@ void analyse_exp_is_cast_exp(node_t *root) {
 	// node_t *exp = get_child_node_w(root, Exp);
 }
 
-/* binocular_operator
+/* binary_operator
  */
 
-int analyse_binocular_operator(node_t *root, int vrel) {
+int analyse_binary_operator(node_t *root, int vrel) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
@@ -1334,27 +1337,27 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 
 void analyse_exp_is_shift(node_t *root) {
 	// a << b, a >> b
-	analyse_binocular_operator(root, CBitop);
+	analyse_binary_operator(root, CBitop);
 }
 
 void analyse_exp_is_relop(node_t *root) {
 	// a > b, a < b, a >= b, a <= b
-	analyse_binocular_operator(root, CRelop);
+	analyse_binary_operator(root, CRelop);
 }
 
 void analyse_exp_is_eq_or_ne(node_t *root) {
 	// a == b, a != b
-	analyse_binocular_operator(root, CRelop);
+	analyse_binary_operator(root, CRelop);
 }
 
 void analyse_exp_is_and_or_xor(node_t *root) {
 	// a & b, a | b, a ^ b
-	analyse_binocular_operator(root, CBitop);
+	analyse_binary_operator(root, CBitop);
 }
 
 void analyse_exp_is_logic_and_or(node_t *root) {
 	// a && b, a || b
-	analyse_binocular_operator(root, CLogic);
+	analyse_binary_operator(root, CLogic);
 }
 
 void analyse_exp_is_assignop(node_t *root) {
@@ -1364,7 +1367,7 @@ void analyse_exp_is_assignop(node_t *root) {
 
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
-	root->eni.et.lrv = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeLeftValue;
 
 	if(rel & CBitop) {
 		root->dt = exp1->dt;
@@ -1380,33 +1383,22 @@ void analyse_exp_is_equop(node_t *root) {
 	node_t *equop = get_child_node_w(root, EQUOP);
 	if(equop->production == ADDE
 	|| equop->production == SUBE) {
-		analyse_binocular_operator(root, CAddSub);
+		analyse_binary_operator(root, CAddSub);
 	} else if(equop->production == MULTE
 		   || equop->production == DIVE
 		   || equop->production == MODE) {
-		analyse_binocular_operator(root, CMultDiv);
+		analyse_binary_operator(root, CMultDiv);
 	} else {
-		analyse_binocular_operator(root, CBitop);
+		analyse_binary_operator(root, CBitop);
 	}
 }
 
 void analyse_exp_is_comma(node_t *root) {
-	analyse_binocular_operator(root, 0xFFFF);
+	analyse_binary_operator(root, 0xFFFF);
 }
 
 void analyse_exp_is_qop(node_t *root) {
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-
-	root->eni.et.lrv = ExpTypeRightValue;
-
-	if(rel & CBitop) {
-		root->dt = exp1->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
+	// TODO:
 }
 
 

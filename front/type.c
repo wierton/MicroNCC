@@ -163,15 +163,18 @@ void free_spec() {
 
 uos_field_t *find_member(type_t *dt, char *id) {
 	uos_field_t *uf = dt->uf;
+	logd("find member '%s' in dt %s\n", id, uos_format(dt));
 
 	while(uf) {
 		if(strcmp(uf->id, id) == 0) {
+			logd("==> found %s\n", uos_format(uf->dt));
 			return uf;
 		}
 
 		uf = uf->next;
 	}
 
+	logd("==> not found\n");
 	return NULL;
 }
 

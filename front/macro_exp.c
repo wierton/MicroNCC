@@ -47,7 +47,7 @@ static int is_unary_op[] = {
 	[MacroOpPLUS] = 1, [MacroOpMINUS] = 1,
 	/* end of file */
 	[MacroOpEOF] = 0,
-	/* binocular operator */
+	/* binary operator */
 	[MacroOpLP] = 0, [MacroOpRP] = 0,
 	[MacroOpMULT] = 0, [MacroOpDIV] = 0, [MacroOpMOD] = 0,
 	[MacroOpADD] = 0, [MacroOpSUB] = 0,
@@ -222,7 +222,7 @@ int match_const_macro_exp() {
 			}
 		}
 
-#define macro_binocular_op(_op) do{ \
+#define macro_binary_op(_op) do{ \
 	op2 = vector_pop(&outstack); \
 	op1 = vector_top(&outstack); \
 	if(!op1) { \
@@ -280,22 +280,22 @@ int match_const_macro_exp() {
 					break;
 				case MacroOpDIV:    macro_div_op(/);       break;
 				case MacroOpMOD:    macro_div_op(%);       break;
-				case MacroOpMULT:	macro_binocular_op(*); break;
-				case MacroOpADD:	macro_binocular_op(+); break;
-				case MacroOpSUB:	macro_binocular_op(-); break;
-				case MacroOpLSHIFT:	macro_binocular_op(<<);break;
-				case MacroOpRSHIFT:	macro_binocular_op(>>);break;
-				case MacroOpLT:		macro_binocular_op(<); break;
-				case MacroOpLE:		macro_binocular_op(<=);break;
-				case MacroOpGE:		macro_binocular_op(>=);break;
-				case MacroOpGT:		macro_binocular_op(>); break;
-				case MacroOpEQ:		macro_binocular_op(==);break;
-				case MacroOpNE:		macro_binocular_op(!=);break;
-				case MacroOpAND:	macro_binocular_op(&); break;
-				case MacroOpXOR:	macro_binocular_op(^); break;
-				case MacroOpOR:		macro_binocular_op(|); break;
-				case MacroOpLAND:	macro_binocular_op(&&);break;
-				case MacroOpLOR:	macro_binocular_op(||);break;
+				case MacroOpMULT:	macro_binary_op(*); break;
+				case MacroOpADD:	macro_binary_op(+); break;
+				case MacroOpSUB:	macro_binary_op(-); break;
+				case MacroOpLSHIFT:	macro_binary_op(<<);break;
+				case MacroOpRSHIFT:	macro_binary_op(>>);break;
+				case MacroOpLT:		macro_binary_op(<); break;
+				case MacroOpLE:		macro_binary_op(<=);break;
+				case MacroOpGE:		macro_binary_op(>=);break;
+				case MacroOpGT:		macro_binary_op(>); break;
+				case MacroOpEQ:		macro_binary_op(==);break;
+				case MacroOpNE:		macro_binary_op(!=);break;
+				case MacroOpAND:	macro_binary_op(&); break;
+				case MacroOpXOR:	macro_binary_op(^); break;
+				case MacroOpOR:		macro_binary_op(|); break;
+				case MacroOpLAND:	macro_binary_op(&&);break;
+				case MacroOpLOR:	macro_binary_op(||);break;
 				case MacroOpCOMMA:
 					op2 = vector_pop(&outstack);
 					op1 = vector_top(&outstack);

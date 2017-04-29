@@ -42,6 +42,40 @@ enum {
  *   pointer + integer --> pointer
  *
  * unary op: ! ~ & ++ -- +a -a
+ *
+ * valid combinations
+ * ==================
+ *
+ * type<T>
+ * operator<OP>
+ *
+ * [=]
+ * T = T; // assign operator can be applied to any two same type
+ *
+ * [+ -]=?
+ * integer OP integer
+ * integer OP float
+ * float   OP integer
+ * float   OP float
+ * integer OP pointer
+ * pointer OP integer
+ *
+ * [* % /]=?
+ * integer OP integer
+ * integer OP float
+ * float   OP integer
+ * float   OP float
+ *
+ * [<< >> & | ^]=?
+ * integer OP integer
+ *
+ * [~]
+ * OP integer
+ *
+ * [&& ||] and !
+ * integer \      / integer
+ * float   |--OP--| float
+ * pointer /      \ pointer
  */
 enum {
 	CAssign = 1,         // a=b
@@ -98,7 +132,7 @@ enum {
 	/*------------------*/
 	ExpTypeVariableValue = 0,  // basic type: int, float, stirng
 	ExpTypeConstantValue = 1,  // same as the above
-	ExpTypeComplex = 2,
+	ExpTypeComplexValue = 2,
 };
 
 typedef struct vi_t {
@@ -183,7 +217,7 @@ typedef struct extra_node_info_t {
 	 *      by dt.
 	 *    Exp->t(const or not), Exp->_32(value), Exp->str
 	 */
-	struct type_t **bkt; // data type need to be backfilled
+	struct type_t **bkt;    // data type need to be backfilled
 
 	union {
 
@@ -198,10 +232,18 @@ typedef struct extra_node_info_t {
 			struct func_arg_t *idt;
 		};                  // IdList, ParaList
 
+		struct uos_field_t *uf;
+		                    // used in `exp.id` and `exp->id`
+							// node to record field info,
+							// so that back end can use directly
+
 		struct {
 			// union of struct member
 			struct uos_field_t *ufh;
 			struct uos_field_t *uft;
+			                // used in CompDecln, CompDeclnList
+							//   CompDeclr, CompDeclrList
+							//   CompDeclnSpec
 		};
 
 		struct {
@@ -289,7 +331,7 @@ typedef struct node_t {
 
 	char *id;              // identifier
 	type_t *dt;            // data type
-	extra_node_info_t eni;  // extra node info
+	extra_node_info_t eni; // extra node info
 
 	/* for debugging */
 	int error;
