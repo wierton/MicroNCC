@@ -5,7 +5,7 @@ bool is_print_inter_code = false;
 int last_error;
 
 
-static int actionlevel = -1;
+static int scope_depth = -1;
 static mem_pool_t idinfopool;
 vec_t asv;      // hash table vector
 
@@ -39,24 +39,24 @@ ident_info_t *push_variable_into_scope(int level, char *id, type_t *type, node_t
 }
 
 ident_info_t *push_variable(char *id, type_t *type, node_t *node) {
-	return push_variable_into_scope(actionlevel, id, type, node);
+	return push_variable_into_scope(scope_depth, id, type, node);
 }
 
-void increase_actionlevel() {
-	actionlevel ++;
+void increase_scope_depth() {
+	scope_depth ++;
 	hash_table_t *ht = vector_new(&asv);
 	vector_init(&(ht->full), sizeof(int));
 }
 
-void decrease_actionlevel() {
-	actionlevel --;
+void decrease_scope_depth() {
+	scope_depth --;
 	hash_table_t *ht = vector_pop(&asv);
 	hash_destroy_element(ht);
 }
 
 bool check_dup(char *id) {
 	if(!id) return false;
-	int i = actionlevel;
+	int i = scope_depth;
 	hash_table_t *ht = asv.p;
 	ident_info_t *ve = hash_get(&ht[i], (void*)id, strlen(id));
 	if(ve) return true;
@@ -65,14 +65,14 @@ bool check_dup(char *id) {
 
 ident_info_t *find_variable(char *id) {
 	/* for struct and union: struct.id, union.id
-	 * for actionlevel info, line@id
+	 * for scope_depth info, line@id
 	 * combine: line@struct.id
 	 */
 
-	logd2("find variable @%d'%s'\n", actionlevel, id);
+	logd2("find variable @%d'%s'\n", scope_depth, id);
 
 	hash_table_t *ht = asv.p;
-	for(int i = actionlevel; i >= 0; i--) {
+	for(int i = scope_depth; i >= 0; i--) {
 		ident_info_t *ve = hash_get(&ht[i], (void*)id, strlen(id));
 		if(ve) {
 			ve->vi.ref ++;
@@ -144,21 +144,21 @@ void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *decl
 void register_function_declnspec_declr(node_t *declnspec, node_t *declr) {
 	*(declr->eni.bkt) = declnspec->dt;
 
-	push_variable_into_scope(actionlevel - 1, declr->id, declr->dt, declr);
+	push_variable_into_scope(scope_depth - 1, declr->id, declr->dt, declr);
 	push_function_arguments(declr);
 }
 
 void register_function_declr_declnlist(node_t *declr, node_t *declnlist) {
 	*(declr->eni.bkt) = convert_btype_to_pointer(SpecTypeInt32);
 
-	push_variable_into_scope(actionlevel - 1, declr->id, declr->dt, declr);
+	push_variable_into_scope(scope_depth - 1, declr->id, declr->dt, declr);
 	push_function_arguments(declr);
 }
 
 void register_function_declr(node_t *declr) {
 	*(declr->eni.bkt) = convert_btype_to_pointer(SpecTypeInt32);
 
-	push_variable_into_scope(actionlevel - 1, declr->id, declr->dt, declr);
+	push_variable_into_scope(scope_depth - 1, declr->id, declr->dt, declr);
 	push_function_arguments(declr);
 }
 
@@ -1560,16 +1560,16 @@ void scan_from_string(const char *string) {
 }
 
 void reset_action_scope() {
-	while(actionlevel >= 0) {
-		decrease_actionlevel();
+	while(scope_depth >= 0) {
+		decrease_scope_depth();
 	}
-	increase_actionlevel();
+	increase_scope_depth();
 }
 
 int init_seman() {
 	mempool_init(&idinfopool, sizeof(ident_info_t));
 	vector_init(&asv, sizeof(hash_table_t));
-	increase_actionlevel();
+	increase_scope_depth();
 #ifdef __DEBUG__
 	UNIT_TEST_START;
 	extern node_t *astroot;
@@ -1669,7 +1669,7 @@ int init_seman() {
 		reset_action_scope();
 	}
 
-	logd2("action level: %d\n", actionlevel);
+	logd2("action scope depth: %d\n", scope_depth);
 	UNIT_TEST_END;
 #endif
 	return 0;

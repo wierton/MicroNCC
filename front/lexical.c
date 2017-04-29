@@ -812,9 +812,9 @@ char* register_id(const char *text);
 int fileno(FILE *stream);
 
 // increase current action scope depth
-void increase_actionlevel();
+void increase_scope_depth();
 // decrease current action scope depth
-void decrease_actionlevel();
+void decrease_scope_depth();
 
 // point to current line header
 char *yycurline;
@@ -1446,7 +1446,7 @@ YY_RULE_SETUP
 case 58:
 YY_RULE_SETUP
 #line 159 "front/lexical.l"
-{increase_actionlevel();return node_sym(LC);}
+{increase_scope_depth();return node_sym(LC);}
 	YY_BREAK
 case 59:
 YY_RULE_SETUP

@@ -19,9 +19,9 @@ char* register_id(const char *text);
 int fileno(FILE *stream);
 
 // increase current action scope depth
-void increase_actionlevel();
+void increase_scope_depth();
 // decrease current action scope depth
-void decrease_actionlevel();
+void decrease_scope_depth();
 
 // point to current line header
 char *yycurline;
@@ -156,7 +156,7 @@ invalidcomment   \/\*([^\*]|\*[^\/])*$
 ")"                 {return node_sym(RP);}
 "["                 {return node_sym(LB);}
 "]"                 {return node_sym(RB);}
-"{"                 {increase_actionlevel();return node_sym(LC);}
+"{"                 {increase_scope_depth();return node_sym(LC);}
 "}"                 {return node_sym(RC);}
 "."                 {return node_sym(DOT);}
 "->"                {return node_sym(PTR);}

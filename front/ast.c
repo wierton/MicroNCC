@@ -9,7 +9,7 @@ node_t *astroot = NULL;
 extern bool is_print_reduce_step;
 extern bool is_no_semantic_analysis;
 
-void decrease_actionlevel();
+void decrease_scope_depth();
 
 node_t* new_node() {
 	return (node_t*)mempool_new(&ndpool);
@@ -62,7 +62,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 
 	if(!is_no_semantic_analysis) {
 		if(get_child_node(parent_node, RC))
-			decrease_actionlevel();
+			decrease_scope_depth();
 
 		syntax_analysis(parent_node);
 	}

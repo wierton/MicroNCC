@@ -135,6 +135,14 @@ enum {
 	ExpTypeComplexValue = 2,
 };
 
+
+/* =========================================================== */
+
+struct node_t;
+struct type_t;
+struct func_arg_t;
+struct uos_field_t;
+
 typedef struct vi_t {
 	// for variable
 	int bt;       // 0 for code area
@@ -144,14 +152,8 @@ typedef struct vi_t {
 				  // 4 for const
 	uintptr_t ba; // base addr
 	uint32_t ref;
-	off_t off;
 	int qulfr;
 } vi_t;
-
-struct node_t;
-struct type_t;
-struct func_arg_t;
-struct uos_field_t;
 
 typedef struct ident_info_t {
 	char *id;
