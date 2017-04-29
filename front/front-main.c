@@ -28,7 +28,7 @@ extern char *yycurline, *yytext;
 char *global_current_filename;
 
 /*global onoff*/
-bool is_print_ast = true;
+bool is_print_ast = false;
 bool is_print_reduce_step = false;
 bool is_file = false;
 
@@ -83,6 +83,8 @@ int init_front() {
 		preprocessor();
 	}else{
 		/*lalr*/
+		is_syntax_error = false;
+
 		yyparse();
 
 		/*print ast structure*/

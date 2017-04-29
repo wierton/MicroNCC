@@ -188,6 +188,8 @@ void print_ast(node_t *root) {
 	/* print semanval or lexval */
 	if(root->token == ID) {
 		printf("ID:%s", root->id);
+	}else if(root->token == TYPE_NAME) {
+		printf("TYPE_NAME:%s", root->id);
 	}else if(root->token == STRING) {
 		printf("STRING:%s", root->eni.str);
 	}else if(root->token == STRING_LIST) {
@@ -204,13 +206,13 @@ void print_ast(node_t *root) {
 				printf("NUM:0");
 				break;
 		}
-	}
-	else if(root->token == TYPE)
+	} else if(root->token == TYPE) {
 		printf("TYPE:%s", str_lexval[root->production]);
-	else if(root->token == TypeQulfr)
+	} else if(root->token == TypeQulfr) {
 		printf("Qulfr:%s", str_lexval[root->production]);
-	else
+	} else {
 		printf("%s", str_lexval[root->token]);
+	}
 #if 0
 	if(root->dt){
 		printf(" {type:");

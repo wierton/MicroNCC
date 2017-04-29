@@ -244,7 +244,7 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 #define RECORD_POSITION(pnd) \
 	pnd->lineno = yylineno; \
 	pnd->column = yycolumn; \
-	pnd->leng = yyleng;
+	pnd->length = yyleng;
 
 #define NODE_SET_VALUE(pnd, _token, _production) \
 	yylval.pnd = pnd; \
@@ -379,8 +379,17 @@ static int node_reg(int token) {
 		pnd->eni.et.lrv = ExpTypeLeftValue;
 		pnd->eni.str = register_string(yytext);
 		break;
-	case ID:
-		pnd->id = copy_string_l(yytext, yyleng);
+	case ID: {
+			pnd->id = copy_string_l(yytext, yyleng);
+
+			ident_info_t *find_variable(char *id);
+			ident_info_t *ii = find_variable(yytext);
+			if(ii && (ii->vi.qulfr & QulfrTypedef)) {
+				pnd->token = TYPE_NAME;
+				token = TYPE_NAME;
+				pnd->dt = ii->dt;
+			}
+		}
 		break;
 	}
 	return token;

@@ -20,8 +20,6 @@ extern int last_error;
 // report_tag
 static char *report_tag;
 
-vec_t yylines;
-
 int report_at(int lineno, int column, int length) {
 	int line_start = 0;
 	int line_end = column - 1;
@@ -104,6 +102,8 @@ int report_error(const char *format, ...) {
 }
 
 int error_at(node_t *node, char *format, ...) {
+	report_tag = "\033[1;31merror\033[0m";
+	report_at(node->lineno, node->column, node->length);
 	return 0;
 }
 

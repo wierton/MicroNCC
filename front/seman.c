@@ -4,15 +4,8 @@ bool is_syntax_error = false;
 bool is_print_inter_code = false;
 int last_error;
 
-typedef struct ident_info_t {
-	char *id;
-	type_t *dt; // type system
-	vi_t *vi;   // vi->qulfr & QulfrConst == true for constant
-	imm_t *imm; // memmap
-} ident_info_t;
 
 static int actionlevel = -1;
-static mem_pool_t vipool;
 static mem_pool_t idinfopool;
 vec_t asv;      // hash table vector
 
@@ -28,11 +21,10 @@ vec_t asv;      // hash table vector
  *    node->vi will be bound to a new vi.
  */
 
-void push_variable_into_scope(int level, char *id, type_t *type, node_t *node) {
+ident_info_t *push_variable_into_scope(int level, char *id, type_t *type, node_t *node) {
 	logd2("push variable @%d'%s':%s\n", level, id, uos_format(type));
 
 	ident_info_t *ve = mempool_new(&idinfopool);
-	vi_t *vi = mempool_new(&vipool);
 	hash_table_t *ht = asv.p;
 
 	if(hash_get(&ht[level], (void*)id, strlen(id))) {
@@ -41,12 +33,13 @@ void push_variable_into_scope(int level, char *id, type_t *type, node_t *node) {
 
 	ve->id = id;
 	ve->dt = type;
-	ve->vi = vi;
 	hash_push(&ht[level], (void*)id, strlen(id), ve);
+
+	return ve;
 }
 
-void push_variable(char *id, type_t *type, node_t *node) {
-	push_variable_into_scope(actionlevel, id, type, node);
+ident_info_t *push_variable(char *id, type_t *type, node_t *node) {
+	return push_variable_into_scope(actionlevel, id, type, node);
 }
 
 void increase_actionlevel() {
@@ -82,6 +75,7 @@ ident_info_t *find_variable(char *id) {
 	for(int i = actionlevel; i >= 0; i--) {
 		ident_info_t *ve = hash_get(&ht[i], (void*)id, strlen(id));
 		if(ve) {
+			ve->vi.ref ++;
 			logd2("==> found %s\n", uos_format(ve->dt));
 			return ve;
 		}
@@ -175,21 +169,38 @@ void analyse_decln_is_declnspec(node_t *root) {
 	// do nothing
 }
 
+/* typedef struct {} a, b, c; // no '=' 
+ *
+ */
 void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 	node_t *iter_idl = get_child_node_w(root, InitorDeclrList);
+
+	int qualifier = declnspec->eni.qulfr;
+
 	while(iter_idl) {
 		node_t *initordeclr = get_child_node_w(iter_idl, InitorDeclr);
 
-		if(initordeclr->dt->bt == SpecTypeUnknown) {
-			initordeclr->dt = declnspec->dt;
+		if(qualifier & QulfrTypedef) {
+			// FIXME:
+			if(initordeclr->production != AST_InitorDeclr_is_Declr) {
+				report_error("illegal initilizer for typedef statement (only variables can be initilzied)");
+			} else {
+				ident_info_t *ii = push_variable(initordeclr->id,
+					   declnspec->dt, initordeclr);
+				ii->vi.qulfr = QulfrTypedef;
+			}
 		} else {
-			*(initordeclr->eni.bkt) = declnspec->dt;
+			if(initordeclr->dt->bt == SpecTypeUnknown) {
+				initordeclr->dt = declnspec->dt;
+			} else {
+				*(initordeclr->eni.bkt) = declnspec->dt;
+			}
+
+			backfill_type_size(initordeclr->dt);
+
+			push_variable(initordeclr->id, initordeclr->dt, initordeclr);
 		}
-
-		backfill_type_size(initordeclr->dt);
-
-		push_variable(initordeclr->id, initordeclr->dt, initordeclr);
 
 		// TODO: Initor
 		// if(initordeclr->production == xxx)
@@ -957,7 +968,7 @@ void analyse_exp_is_id(node_t *root) {
 		push_variable(id, convert_btype_to_pointer(SpecTypeBad), root);
 	}else{
 		root->dt = ve->dt;
-		if(ve->vi->qulfr & ClassConst) {
+		if(ve->vi.qulfr & ClassConst) {
 		}
 	}
 }
@@ -1031,10 +1042,14 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 
 	if((dt = callable_object(dt)) == NULL) {
 		report_error("called object type is not a function or function pointer");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
 	}
 
 	if(dt->fa) {
 		report_error("candidate function not viable, requires no arguments, but more than one arguments is given");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
 	}
 
 	root->dt = exp->dt->ret;
@@ -1045,8 +1060,12 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 	type_t *dt = exp->dt;
 
+	set_break();
+
 	if((dt = callable_object(dt)) == NULL) {
 		report_error("called object type is not a function or function pointer");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
 	}
 
 	func_arg_t *fa = dt->fa;
@@ -1060,6 +1079,8 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 		fa = fa->next;
 		explist = get_child_node(explist, ExpList);
 	}
+
+	root->dt = exp->dt->ret;
 }
 
 void analyse_exp_is_dot_member(node_t *root) {
@@ -1524,7 +1545,6 @@ void syntax_analysis(node_t *root) {
 }
 
 void free_seman() {
-	mempool_free(&vipool);
 	mempool_free(&idinfopool);
 	vector_free(&asv);
 }
@@ -1547,7 +1567,6 @@ void reset_action_scope() {
 }
 
 int init_seman() {
-	mempool_init(&vipool, sizeof(vi_t));
 	mempool_init(&idinfopool, sizeof(ident_info_t));
 	vector_init(&asv, sizeof(hash_table_t));
 	increase_actionlevel();

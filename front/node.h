@@ -153,6 +153,12 @@ struct type_t;
 struct func_arg_t;
 struct uos_field_t;
 
+typedef struct ident_info_t {
+	char *id;
+	struct type_t *dt; // type system
+	vi_t vi;
+} ident_info_t;
+
 enum {
 	ImmEleTypeExp,
 	ImmEleTypeChild,
@@ -337,7 +343,7 @@ typedef struct node_t {
 
 	/* for debugging */
 	int error;
-	uint32_t lineno, column, leng;
+	uint32_t lineno, column, length;
 } node_t;
 
 /* function alloc a new type descriptor */
