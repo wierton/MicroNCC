@@ -595,7 +595,7 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 	pnd->token = STRING;
 	pnd->lineno = yylineno;
 	pnd->column = yycolumn;
-	pnd->eni.et = ExpTypeLeftValue;
+	pnd->eni.et.lrv = ExpTypeLeftValue;
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	pnd->eni.str = new_s;
 

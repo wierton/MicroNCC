@@ -4,8 +4,8 @@
 // basic data type
 enum {
 	/*number*/
-	SpecTypeInt8 = 0,  // also SpecTypeChar
-	SpecTypeUint8 = 1, // also SpecTypeBool
+	SpecTypeInt8 = 0,     // also SpecTypeChar
+	SpecTypeUint8 = 1,    // also SpecTypeBool
 	SpecTypeInt16 = 2,
 	SpecTypeUint16 = 3,
 	SpecTypeInt32 = 4,
@@ -31,11 +31,22 @@ enum {
 	SpecTypeEnd,
 };
 
-// unary op:! ~ & ++ -- +a -a
+/* implicit type conversion:
+ *   occurs in +, -, *, /, %
+ *
+ *   [RULES]
+ *   int --> long --> float --> double
+ *   byte --> short --> int
+ *   char --> int
+ *
+ *   pointer + integer --> pointer
+ *
+ * unary op: ! ~ & ++ -- +a -a
+ */
 enum {
 	CAssign = 1,         // a=b
 	CAddSub = 2,         // a+b,a-b,a++,a--,++a,--a,a+=b,a-=b
-	CMultDiv = 4,        // a*b,a/b,a*=b,a/=b
+	CMultDiv = 4,        // a*b,a/b,a%b,a*=b,a/=b,a%=b
 	CBitop = 8,          // a&b,a|b,a^b,~a,a&=b,a|=b,a^=b,
 	                     // a<<b,a>>b,a<<=b,a>>=b
 	CRelop = 16,         // a<b,a>b,a<=b,a>=b,a==b,a!=b
@@ -72,15 +83,22 @@ enum {
 	CombineInvalid = 256,
 };
 
+/* eni.et
+ * ======
+ * rules:
+ *   ExpTypeConstant + ExpTypeConstant --> ExpTypeConstant
+ *   ExpTypeConstant + ExpTypeVariable --> ExpTypeVariable
+ *
+ *   for struct or union:
+ *   ExpTypeConstant + ExpTypeVariable --> ExpTypeHalfConst
+ * */
 enum {
 	ExpTypeLeftValue = 0,
 	ExpTypeRightValue = 1,
-	ExpTypeLRV = 0x1, // wtf?
-	ExpTypeConstId,
-	ExpTypeVariableId,
-	ExpTypeConstValue = 2,
-	ExpTypeRunTimeConst,
-	ExpTypeHalfConst,
+	/*------------------*/
+	ExpTypeVariableValue = 0,  // basic type: int, float, stirng
+	ExpTypeConstantValue = 1,  // same as the above
+	ExpTypeComplex = 2,
 };
 
 typedef struct vi_t {
@@ -96,18 +114,46 @@ typedef struct vi_t {
 	int qulfr;
 } vi_t;
 
-typedef struct imm_t {
-	//FIXME
-	void *buf;
-	size_t bufsize;
-	off_t *offarr;
-	size_t *sizearr;
-	size_t nr_var;
-} imm_t;
-
+struct node_t;
 struct type_t;
 struct func_arg_t;
 struct uos_field_t;
+
+enum {
+	ImmEleTypeExp,
+	ImmEleTypeChild,
+};
+
+enum {
+	ImmTypeCommon,   // {0, 1}
+	ImmTypeIndex,    // {[0] = 12, [1] = 27}
+	ImmTypeMember,   // {.field = 27}
+};
+
+typedef struct imm_ele_t {
+	int bt;
+
+	union {
+		struct node_t *exp;  // {1 + 5 * floor(a), parse("3+7")}
+
+		struct imm_t *child; // {{0, 1}, ...}
+	};
+
+	struct imm_t *next;
+} imm_ele_t;
+
+typedef struct imm_t {
+	int bt;
+
+	union {
+		int index;
+		char *member;
+	};
+
+	imm_ele_t *imme;
+
+	struct imm_t *next;
+} imm_t;
 
 typedef struct extra_node_info_t {
 	/*
@@ -159,7 +205,11 @@ typedef struct extra_node_info_t {
 		};
 
 		struct {
-			int et;         // exp extra type info
+			struct {
+				int lrv  :1;  // left or right value
+				int cont :2;  // constant
+			} et;
+
 			union {
 				char *str;
 				union {

@@ -6,15 +6,15 @@ int last_error;
 
 typedef struct ident_info_t {
 	char *id;
-	type_t *dt;// type system
-	vi_t *vi;// vi->qulfr & QulfrConst == true for constant
-	extra_node_info_t *cv;
+	type_t *dt; // type system
+	vi_t *vi;   // vi->qulfr & QulfrConst == true for constant
+	imm_t *imm; // memmap
 } ident_info_t;
 
 static int actionlevel = -1;
 static mem_pool_t vipool;
 static mem_pool_t idinfopool;
-vec_t asv;// hash table vector
+vec_t asv;      // hash table vector
 
 /* push variable into current hash table
  * IN[0]: char *
@@ -42,7 +42,6 @@ void push_variable_into_scope(int level, char *id, type_t *type, node_t *node) {
 	ve->id = id;
 	ve->dt = type;
 	ve->vi = vi;
-	ve->cv = &(node->eni);
 	hash_push(&ht[level], (void*)id, strlen(id), ve);
 }
 
@@ -192,6 +191,10 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 
 		push_variable(initordeclr->id, initordeclr->dt, initordeclr);
 
+		// TODO: Initor
+		// if(initordeclr->production == xxx)
+		// backfill_initor();
+
 		iter_idl = get_child_node(iter_idl, InitorDeclrList);
 	}
 }
@@ -205,7 +208,21 @@ void analyse_initordeclr_is_declr(node_t *root) {
 }
 
 void analyse_initordeclr_is_declr_assign_initor(node_t *root) {
-	assert(0);
+	node_t *declr = get_child_node_w(root, Declr);
+
+	root->id = declr->id;
+	root->dt = declr->dt;
+	root->eni.bkt = declr->eni.bkt;
+}
+
+// SEMI HERE!
+void analyse_initor_is_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	imm_ele_t *imme = malloc(sizeof(imm_ele_t));
+	imme->bt = ImmEleTypeExp;
+	imme->exp = exp;
+	imme->next = NULL;
 }
 
 int assign_value_of_enumorlist(node_t *enumorlist, int st) {
@@ -254,7 +271,7 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 	char *id = idnode->id;
 	int rel = get_type_relation(exp->dt->bt, exp->dt->bt);
 	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
-	if(exp->eni.et & ExpTypeConstValue) {
+	if(exp->eni.et.cont == ExpTypeConstantValue) {
 		if(rel & CBitop) {
 			// valid case, register constant
 			root->eni = exp->eni;
@@ -947,7 +964,8 @@ void analyse_exp_is_id(node_t *root) {
 
 void analyse_exp_is_num(node_t *root) {
 	node_t *numnode = get_child_node_w(root, NUM);
-	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
+	root->eni.et.lrv = ExpTypeRightValue;
+	root->eni.et.cont = ExpTypeConstantValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
 	root->eni.i32 = numnode->eni.i32;
 }
@@ -955,14 +973,15 @@ void analyse_exp_is_num(node_t *root) {
 void analyse_exp_is_string(node_t *root) {
 	// FIXME:
 	node_t *strnode = get_child_node_w(root, STRING);
-	root->eni.et = ExpTypeLeftValue;
+	root->eni.et.lrv = ExpTypeLeftValue;
 	root->dt = convert_btype_to_pointer(SpecTypeString);
 	root->eni.str = strnode->eni.str;
 }
 
 void analyse_exp_is_literal(node_t *root) {
 	node_t *charnode = get_child_node_w(root, LITERAL);
-	root->eni.et = ExpTypeRightValue | ExpTypeConstValue;
+	root->eni.et.lrv = ExpTypeRightValue;
+	root->eni.et.cont = ExpTypeConstantValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt8);
 	root->eni.i8 = charnode->eni.i8;
 }
@@ -974,6 +993,7 @@ void analyse_exp_is_lp_exp_rp(node_t *root) {
 }
 
 // function pointer or function
+// return function type or NULL
 type_t *callable_object(type_t *dt) {
 	if(dt->bt == SpecTypeFunction) {
 		return dt;
@@ -1096,7 +1116,7 @@ void analyse_exp_is_exp_inc_or_dec(node_t *root) {
 
 	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(rel & CAddSub) {
 		root->dt = exp->dt;
@@ -1111,7 +1131,7 @@ void analyse_exp_is_inc_or_dec_exp(node_t *root) {
 
 	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
 
-	root->eni.et = ExpTypeLeftValue;
+	root->eni.et.lrv = ExpTypeLeftValue;
 
 	if(rel & CAddSub) {
 		root->dt = exp->dt;
@@ -1124,9 +1144,9 @@ void analyse_exp_is_inc_or_dec_exp(node_t *root) {
 void analyse_exp_is_take_addr(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
-	if(exp->eni.et == ExpTypeRightValue) {
+	if(exp->eni.et.lrv == ExpTypeRightValue) {
 		report_error("cannot take the address of an rvalue of target type");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
@@ -1142,7 +1162,7 @@ void analyse_exp_is_take_addr(node_t *root) {
 void analyse_exp_is_indirection(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	root->eni.et = ExpTypeLeftValue;
+	root->eni.et.lrv = ExpTypeLeftValue;
 
 	if(exp->dt->bt != SpecTypePointer) {
 		report_error("indirection requires pointer operand");
@@ -1157,7 +1177,7 @@ void analyse_exp_is_plus_exp(node_t *root) {
 
 	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(rel & CAddSub) {
 		root->dt = exp->dt;
@@ -1171,7 +1191,7 @@ void analyse_exp_is_minus_exp(node_t *root) {
 
 	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(rel & CAddSub) {
 		root->dt = exp->dt;
@@ -1185,7 +1205,7 @@ void analyse_exp_is_arithmetic_not(node_t *root) {
 
 	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(rel & CBitop) {
 		root->dt = exp->dt;
@@ -1199,7 +1219,7 @@ void analyse_exp_is_logic_not(node_t *root) {
 
 	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(rel & CLogic) {
 		root->dt = exp->dt;
@@ -1234,7 +1254,7 @@ int analyse_binocular_operator(node_t *root, int vrel) {
 
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(rel & vrel) {
 		root->dt = exp1->dt;
@@ -1245,20 +1265,80 @@ int analyse_binocular_operator(node_t *root, int vrel) {
 	}
 }
 
+type_t *implicit_type_conversion(type_t *dt1, type_t *dt2) {
+	int rel = get_type_relation(dt1->bt, dt2->bt);
+
+	if((rel & CMoreAccurate) && (rel & CLessAccurate)) {
+		return dt1;
+	} else if(rel & CMoreAccurate) {
+		rel = get_type_relation(dt1->bt, SpecTypeInt32);
+		if(rel & CLessAccurate)
+			return convert_btype_to_pointer(SpecTypeInt32);
+		else
+			return dt1;
+	} else if(rel & CLessAccurate) {
+		rel = get_type_relation(dt2->bt, SpecTypeInt32);
+		if(rel & CLessAccurate)
+			return convert_btype_to_pointer(SpecTypeInt32);
+		else
+			return dt2;
+	} else {
+		// return convert_btype_to_pointer(SpecTypeBad);
+		// return NULL can expose bugs as early as possible
+		return NULL;
+	}
+}
+
 void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 	// a * b, a / b, a % b
-	analyse_binocular_operator(root, CMultDiv);
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	if(!(rel & CMultDiv)) {
+		report_error("invalid operands to binary expression");
+		return;
+	}
+
+	root->dt = implicit_type_conversion(exp1->dt, exp2->dt);
+	assert(root->dt);
 }
 
 void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
-	analyse_binocular_operator(root, CAddSub);
+	// a + b, a - b
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
+
+	if(!(rel & CAddSub)) {
+		report_error("invalid operands to binary expression");
+		return;
+	}
+
+	if((rel & CEqualAccurate) == 0) {
+		// pointer + integer
+		if(exp1->dt->bt == SpecTypePointer) {
+			root->dt = exp1->dt;
+		} else if(exp2->dt->bt == SpecTypePointer) {
+			root->dt = exp2->dt;
+		} else {
+			logw("check here\n");
+		}
+	} else {
+		root->dt = implicit_type_conversion(exp1->dt, exp2->dt);
+		assert(root->dt);
+	}
 }
 
 void analyse_exp_is_shift(node_t *root) {
+	// a << b, a >> b
 	analyse_binocular_operator(root, CBitop);
 }
 
 void analyse_exp_is_relop(node_t *root) {
+	// a > b, a < b, a >= b, a <= b
 	analyse_binocular_operator(root, CRelop);
 }
 
@@ -1284,7 +1364,7 @@ void analyse_exp_is_assignop(node_t *root) {
 
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(rel & CBitop) {
 		root->dt = exp1->dt;
@@ -1320,7 +1400,7 @@ void analyse_exp_is_qop(node_t *root) {
 
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
-	root->eni.et = ExpTypeRightValue;
+	root->eni.et.lrv = ExpTypeRightValue;
 
 	if(rel & CBitop) {
 		root->dt = exp1->dt;

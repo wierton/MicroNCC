@@ -2953,13 +2953,13 @@ static int node_reg(int lexval) {
 	{
 	case LITERAL:
 		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
-		pnd->eni.et = ExpTypeRightValue;
+		pnd->eni.et.lrv = ExpTypeRightValue;
 		pnd->eni.str = copy_string_l(yytext, yyleng);
 		pnd->eni.i32 = register_literal(yytext);
 		break;
 	case STRING:
 		pnd->dt = convert_btype_to_pointer(SpecTypeString);
-		pnd->eni.et = ExpTypeLeftValue;
+		pnd->eni.et.lrv = ExpTypeLeftValue;
 		pnd->eni.str = register_string(yytext);
 		break;
 	case ID:
@@ -2995,7 +2995,7 @@ static int reg_macro_func() {
 
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	pnd->eni.str = "test_func";
-	pnd->eni.et = ExpTypeLeftValue;
+	pnd->eni.et.lrv = ExpTypeLeftValue;
 	return STRING;
 }
 
@@ -3009,7 +3009,7 @@ static int reg_macro_file() {
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	pnd->eni.str = global_current_filename;
 	// yytext = pnd->eni.str;
-	pnd->eni.et = ExpTypeLeftValue;
+	pnd->eni.et.lrv = ExpTypeLeftValue;
 	return STRING;
 }
 
