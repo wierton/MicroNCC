@@ -20,13 +20,16 @@ extern int last_error;
 // last error reason
 char *last_error_reason;
 
-int report_something(char *tag, char *error) {
+vec_t *lines;
+
+
+int report_with_tag(char *tag) {
 	int line_start = 0;
 	int line_end = yycolumn - 1;
 	int token_end = yycolumn - yyleng - 1;
 
 	if(is_report_to_stdout) {
-		eprintf("\033[1;37mline %d:%d: %s:\033[0m %s\n", yylineno, token_end + 1, tag, error);
+		eprintf("\033[1;37mline %d:%d: %s:\033[0m %s\n", yylineno, token_end + 1, tag, error_text);
 	}else{
 		return 0;
 	}
@@ -53,121 +56,94 @@ int report_something(char *tag, char *error) {
 	return 0;
 }
 
+#define FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write) do { \
+	va_list ap; \
+	va_start(ap, format); \
+	nbytes_write = vsprintf(error_text, format, ap); \
+	va_end(ap); \
+	\
+	if(nbytes_write > sizeof(error_text) - 1) { \
+		loge("buffer overflow.\n"); \
+	} \
+} while(0)
+
 int report_warning(const char *format, ...) {
-	int done;
-	va_list ap;
-	va_start(ap, format);
-	done = vsprintf(error_text, format, ap);
-	va_end(ap);
+	int nbytes_write;
+	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
 
-	if(done > sizeof(error_text) - 1) {
-		loge("buffer overflow.\n");
-	}
+	report_with_tag("\033[1;35mwarning");
 
-	report_something("\033[1;35mwarning", error_text);
-
-	return done;
+	return nbytes_write;
 }
 
 int report_sorry(const char *format, ...) {
-	int done;
-	va_list ap;
-	va_start(ap, format);
-	done = vsprintf(error_text, format, ap);
-	va_end(ap);
+	int nbytes_write;
+	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
 
-	if(done > sizeof(error_text) - 1) {
-		loge("buffer overflow.\n");
-	}
+	report_with_tag("\033[1;31msorry");
 
-	report_something("\033[1;31msorry", error_text);
-
-	return done;
+	return nbytes_write;
 }
 
 int report_error(const char *format, ...) {
-	int done;
-	va_list ap;
-	va_start(ap, format);
-	done = vsprintf(error_text, format, ap);
-	va_end(ap);
+	int nbytes_write;
+	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
 
 	is_syntax_error = true;
 
-	if(done > sizeof(error_text) - 1) {
-		loge("buffer overflow.\n");
-	}
+	report_with_tag("\033[1;31merror");
 
-	report_something("\033[1;31merror", error_text);
+	return nbytes_write;
+}
 
-	return done;
+int error_at(node_t *node, char *format, ...) {
+	return 0;
 }
 
 // can't recover from error
 int report_fatal(const char *format, ...) {
-	int done;
-	va_list ap;
-	va_start(ap, format);
-	done = vsprintf(error_text, format, ap);
-	va_end(ap);
+	int nbytes_write;
+	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
 
-	if(done > sizeof(error_text) - 1) {
-		loge("buffer overflow.\n");
-	}
-
-	report_something("\033[1;31merror", error_text);
+	report_with_tag("\033[1;31merror");
 
 	exit(0);
 
-	return done;
+	return nbytes_write;
 }
 
 // for lab requirements
 int error_type_a(const char *format, ...) {
-	int done;
-	va_list ap;
-	va_start(ap, format);
-	done = vsprintf(error_text, format, ap);
-	va_end(ap);
+	int nbytes_write;
+	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
 
 	is_syntax_error = true;
 
-	if(done > sizeof(error_text) - 1) {
-		loge("buffer overflow.\n");
-	}
+	report_with_tag("\033[1;31merror: \033[0mtype A");
 
-	report_something("\033[1;31merror: \033[0mtype A", error_text);
-
-	return done;
+	return nbytes_write;
 }
 
 int error_type_b(const char *format, ...) {
-	int done;
-	va_list ap;
-	va_start(ap, format);
-	done = vsprintf(error_text, format, ap);
-	va_end(ap);
+	int nbytes_write;
+	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
 
 	is_syntax_error = true;
 
-	if(done > sizeof(error_text) - 1) {
-		loge("buffer overflow.\n");
-	}
+	report_with_tag("\033[1;31merror: \033[0mtype B");
 
-	report_something("\033[1;31merror: \033[0mtype B", error_text);
-
-	return done;
+	return nbytes_write;
 }
 
 /*for compatibility*/
 int yyerror(const char *format, ...) {
-	int done;
+	int nbytes_write;
 	va_list ap;
 	va_start(ap, format);
-	done = veprintf(format, ap);
+	nbytes_write = veprintf(format, ap);
 	eprintf("\n");
-	va_end (ap);
-	return done;
+	va_end(ap);
+	return nbytes_write;
 }
 
 int __attribute__((noinline)) set_break(){return 0;}
