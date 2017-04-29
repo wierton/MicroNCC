@@ -11,41 +11,6 @@ extern bool is_no_semantic_analysis;
 
 void decrease_actionlevel();
 
-void __attribute__((noinline)) make_node(node_t *root, int production, int token, ...) {
-	va_list vlist;
-	va_start(vlist, token);
-
-	root->production = production;
-	root->token = token;
-
-	node_t *first_child = va_arg(vlist, node_t*);
-	node_t *prev_child = first_child;
-
-	if(token == AST_NONTERMINALBEGIN) {
-		root->parent = NULL;
-		root->child = NULL;
-		root->sibling = NULL;
-	}
-
-	/*debug info*/
-	for(int i = 1; i < syntax_rules[production].nr_child; i++)
-	{
-		node_t *post_child = va_arg(vlist, node_t*);
-		prev_child->sibling = post_child;
-		prev_child->parent = root;
-		prev_child = post_child;
-	}
-
-	if(!syntax_rules[production].nr_child) {
-		first_child = NULL;
-	} else {
-		prev_child->sibling = NULL;
-		prev_child->parent = root;
-	}
-	root->child = first_child;
-	va_end(vlist);
-}
-
 node_t* new_node() {
 	return (node_t*)mempool_new(&ndpool);
 }

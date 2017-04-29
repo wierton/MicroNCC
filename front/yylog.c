@@ -2,7 +2,7 @@
 
 const int line_width = 60;
 
-char error_text[1024];
+char yy_error_text[1024];
 
 // report syntax error to stdout
 int is_report_to_stdout = true;
@@ -12,24 +12,24 @@ extern int yylineno, yycolumn, yyleng;
 // current token
 extern char *yytext;
 // current line
-extern char *yylineptr;
+extern char *yycurline;
 // global onoff for syntax error
 extern bool is_syntax_error;
 // last syntax error detected
 extern int last_error;
-// last error reason
-char *last_error_reason;
+// report_tag
+static char *report_tag;
 
-vec_t *lines;
+vec_t yylines;
 
-
-int report_with_tag(char *tag) {
+int report_at(int lineno, int column, int length) {
 	int line_start = 0;
-	int line_end = yycolumn - 1;
-	int token_end = yycolumn - yyleng - 1;
+	int line_end = column - 1;
+	int token_end = column - length - 1;
 
 	if(is_report_to_stdout) {
-		eprintf("\033[1;37mline %d:%d: %s:\033[0m %s\n", yylineno, token_end + 1, tag, error_text);
+		eprintf("\033[1;37mline %d:%d:\033[0m %s: %s\n",
+				lineno, token_end + 1, report_tag, yy_error_text);
 	}else{
 		return 0;
 	}
@@ -39,12 +39,12 @@ int report_with_tag(char *tag) {
 	}
 
 	for(int i = line_start; i < line_end; i++) {
-		if(yylineptr[i] == '\t')
+		if(yycurline[i] == '\t')
 			fputc(' ', stderr);
-		else if(yylineptr[i] == '\n' || yylineptr[i] == 0)
+		else if(yycurline[i] == '\n' || yycurline[i] == 0)
 			break;
 		else
-			fputc(yylineptr[i], stderr);
+			fputc(yycurline[i], stderr);
 	}
 	fputc('\n', stderr);
 
@@ -56,15 +56,21 @@ int report_with_tag(char *tag) {
 	return 0;
 }
 
-#define FORMAT_ARGUMENTS_TO_ERROR_TEXT(_fmt) ({ \
+int report_with_tag(char *tag) {
+	report_tag = tag;
+	report_at(yylineno, yycolumn, yyleng);
+	return 0;
+}
+
+#define FORMAT_ARGUMENTS_TO_BUFFER(_fmt) ({ \
 int _nbytes = 0; \
 do { \
-	va_list ap; \
-	va_start(ap, _fmt); \
-	_nbytes = vsprintf(error_text, _fmt, ap); \
-	va_end(ap); \
+	va_list _ap; \
+	va_start(_ap, _fmt); \
+	_nbytes = vsprintf(yy_error_text, _fmt, _ap); \
+	va_end(_ap); \
 	\
-	if(_nbytes > sizeof(error_text) - 1) { \
+	if(_nbytes > sizeof(yy_error_text) - 1) { \
 		loge("buffer overflow.\n"); \
 	} \
 } while(0); \
@@ -72,27 +78,27 @@ _nbytes; \
 })
 
 int report_warning(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
-	report_with_tag("\033[1;35mwarning");
+	report_with_tag("\033[1;35mwarning\033[0m");
 
 	return nbytes_write;
 }
 
 int report_sorry(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
-	report_with_tag("\033[1;31msorry");
+	report_with_tag("\033[1;31msorry\033[0m");
 
 	return nbytes_write;
 }
 
 int report_error(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
 	is_syntax_error = true;
 
-	report_with_tag("\033[1;31merror");
+	report_with_tag("\033[1;31merror\033[0m");
 
 	return nbytes_write;
 }
@@ -103,9 +109,9 @@ int error_at(node_t *node, char *format, ...) {
 
 // can't recover from error
 int report_fatal(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
-	report_with_tag("\033[1;31merror");
+	report_with_tag("\033[1;31merror\033[0m");
 
 	exit(0);
 
@@ -114,21 +120,21 @@ int report_fatal(const char *format, ...) {
 
 // for lab requirements
 int error_type_a(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
 	is_syntax_error = true;
 
-	report_with_tag("\033[1;31merror: \033[0mtype A");
+	report_with_tag("\033[1;31merror\033[0m type A");
 
 	return nbytes_write;
 }
 
 int error_type_b(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
 	is_syntax_error = true;
 
-	report_with_tag("\033[1;31merror: \033[0mtype B");
+	report_with_tag("\033[1;31merror\033[0m type B");
 
 	return nbytes_write;
 }

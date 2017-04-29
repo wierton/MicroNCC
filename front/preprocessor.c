@@ -15,7 +15,7 @@ bool is_only_preprocessor = false;
 extern int is_report_to_stdout;
 
 // line header
-extern char *yylineptr;
+extern char *yycurline;
 
 // function to extract a new token from current stream
 int yylex(), next_token();
@@ -1298,7 +1298,7 @@ int init_macro() {
 		logdw("new case\n");
 		yycolumn = 1;
 		char *string = test_macro_expansion_string[i].sample;
-		yylineptr = string;
+		yycurline = string;
 		void *buffer_state = yy_scan_string(string);
 		yy_switch_to_buffer(buffer_state);
 		for(int j = 0; j < 64; j++) {

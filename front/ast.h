@@ -674,7 +674,6 @@ static char* str_lexval[] = {
 
 #endif
 
-void __attribute__((noinline)) make_node(node_t *root, int production, int token, ...);
 node_t* new_node();
 node_t* new_sym_node(int lexval, YYLTYPE *yyinfo);
 node_t* astnode_join_string(node_t *s1, node_t *s2);

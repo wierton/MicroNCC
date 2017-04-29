@@ -24,7 +24,9 @@ void increase_actionlevel();
 void decrease_actionlevel();
 
 // point to current line header
-char *yylineptr;
+char *yycurline;
+
+vec_t yylines;
 
 #define YY_NO_UNPUT
 #define YY_NO_INPUT
@@ -163,9 +165,9 @@ invalidcomment   \/\*([^\*]|\*[^\/])*$
 ":"                 {return node_sym(COLON);}
 ";"                 {return node_sym(SEMI);}
 "..."               {return node_sym(ELLIPSIS);}
-\\\n                {yylineptr = yytext + 2; yycolumn = 1;}
+\\\n                {yycurline = yytext + 2; yycolumn = 1;}
 \n                  {
-						yylineptr = yytext + 1;
+						yycurline = yytext + 1;
 						yycolumn = 1;
 						return node_sym(NEWLINE);
 					}
@@ -510,6 +512,7 @@ YY_BUFFER_STATE yy_current_buffer() {
 }
 
 int init_lexical() {
+	vector_init(&yylines, sizeof(char *));
 #ifdef __DEBUG__
 	/* unit test of register_string */
 	UNIT_TEST_START;

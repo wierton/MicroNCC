@@ -22,7 +22,7 @@ extern bool is_syntax_error;
 bool is_no_semantic_analysis = false;
 
 // line header
-extern char *yylineptr, *yytext;
+extern char *yycurline, *yytext;
 
 // current file name
 char *global_current_filename;
@@ -77,7 +77,7 @@ int init_front() {
 	/*restart parser*/
 	yyrestart(fp);
 	// set line header
-	yylineptr = yytext;
+	yycurline = yytext;
 
 	if(is_only_preprocessor) {
 		preprocessor();
