@@ -220,6 +220,8 @@ typedef struct extra_node_info_t {
 	struct type_t **bkt;    // data type need to be backfilled
 
 	union {
+		struct node_t *initor;
+                            // InitorDeclr
 
 		struct {
 			int ct;
@@ -335,7 +337,7 @@ typedef struct node_t {
 
 	/* for debugging */
 	int error;
-	int lineno, column;
+	uint32_t lineno, column, leng;
 } node_t;
 
 /* function alloc a new type descriptor */

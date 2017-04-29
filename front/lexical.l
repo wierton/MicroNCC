@@ -239,55 +239,59 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 
 %%
 
+#define RECORD_POSITION(pnd) \
+	pnd->lineno = yylineno; \
+	pnd->column = yycolumn; \
+	pnd->leng = yyleng;
+
+#define NODE_SET_VALUE(pnd, _token, _production) \
+	yylval.pnd = pnd; \
+	pnd->token = _token; \
+	pnd->production = _production; \
+	RECORD_POSITION(pnd);
+
 static int node_qulfr(int token, int qulfr) {
 	node_t *pnd = new_node();
-	pnd->token = TypeQulfr;
-	pnd->production = token;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
+
+	NODE_SET_VALUE(pnd, TypeQulfr, token);
+
 	pnd->eni.qulfr = qulfr;
-	yylval.pnd = pnd;
+
 	return TypeQulfr;
 }
 
 static int node_class(int token, int class_storage) {
 	node_t *pnd = new_node();
-	pnd->token = TypeQulfr;
-	pnd->production = token;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
+
+	NODE_SET_VALUE(pnd, TypeQulfr, token);
+
 	pnd->eni.qulfr = class_storage << 8;
-	yylval.pnd = pnd;
+
 	return TypeQulfr;
 }
 
 static int node_equop(int token) {
 	node_t *pnd = new_node();
-	pnd->token = EQUOP;
-	pnd->production = token;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
+
+	NODE_SET_VALUE(pnd, EQUOP, token);
+
 	return EQUOP;
 }
 
 static int node_relop(int token) {
 	node_t *pnd = new_node();
-	pnd->token = RELOP;
-	pnd->production = token;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
+
+	NODE_SET_VALUE(pnd, RELOP, token);
+
 	return RELOP;
 }
 
-static int node_sym(int lexval) {
+static int node_sym(int token) {
 	node_t *pnd = new_node();
-	pnd->token = lexval;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
-	return lexval;
+
+	NODE_SET_VALUE(pnd, token, 0);
+
+	return token;
 }
 
 static int node_type(int token, int typeinfo) {
@@ -296,23 +300,21 @@ static int node_type(int token, int typeinfo) {
 	 * +----------------+--------+--------+
 	 */
 	node_t *pnd = new_node();
-	pnd->token = TYPE;
-	pnd->production = token;
+
+	NODE_SET_VALUE(pnd, TYPE, token);
+
 	pnd->eni.ct = typeinfo;
 	pnd->dt = convert_btype_to_pointer(WORD_PART1(typeinfo));
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
+
 	return TYPE;
 }
 
 static int node_num(int numtype) {
 	char *pstr = yytext;
+
 	node_t *pnd = new_node();
-	pnd->token = NUM;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
+
+	NODE_SET_VALUE(pnd, NUM, 0);
 
 	switch(numtype) {
 		case 'i':
@@ -340,11 +342,10 @@ static int node_num(int numtype) {
 
 static int node_invalid_num() {
 	node_t *pnd = new_node();
-	pnd->token = NUM;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
+
+	NODE_SET_VALUE(pnd, NUM, 0);
+
 	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
-	yylval.pnd = pnd;
 
 	if(strseek(yytext, '.')) {
 		report_error("invalid digit '%s' in floating constant", yytext);
@@ -360,15 +361,11 @@ static int node_invalid_num() {
 	return NUM;
 }
 
-static int node_reg(int lexval) {
+static int node_reg(int token) {
 	node_t *pnd = new_node();
-	pnd->token = lexval;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
+	NODE_SET_VALUE(pnd, token, 0);
 
-	switch(lexval)
-	{
+	switch(token) {
 	case LITERAL:
 		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
 		pnd->eni.et.lrv = ExpTypeRightValue;
@@ -384,20 +381,14 @@ static int node_reg(int lexval) {
 		pnd->id = copy_string_l(yytext, yyleng);
 		break;
 	}
-	return lexval;
+	return token;
 }
 
 static int reg_macro_line() {
-	static char int_text[20];
 	node_t *pnd = new_node();
-	pnd->token = NUM;
-	pnd->dt = new_spec();//FIXME:overflow of int
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
+	NODE_SET_VALUE(pnd, NUM, 0);
 
-	sprintf(int_text, "%d", yylineno);
-	// yytext = int_text;
+	pnd->dt = new_spec(); // FIXME:overflow of int
 
 	pnd->eni.i32 = yylineno;
 	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
@@ -406,10 +397,7 @@ static int reg_macro_line() {
 
 static int reg_macro_func() {
 	node_t *pnd = new_node();
-	pnd->token = STRING;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
+	NODE_SET_VALUE(pnd, STRING, 0);
 
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	pnd->eni.str = "test_func";
@@ -419,10 +407,7 @@ static int reg_macro_func() {
 
 static int reg_macro_file() {
 	node_t *pnd = new_node();
-	pnd->token = STRING;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
-	yylval.pnd = pnd;
+	NODE_SET_VALUE(pnd, STRING, 0);
 
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	pnd->eni.str = global_current_filename;
