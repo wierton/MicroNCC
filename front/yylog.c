@@ -56,20 +56,23 @@ int report_with_tag(char *tag) {
 	return 0;
 }
 
-#define FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write) do { \
+#define FORMAT_ARGUMENTS_TO_ERROR_TEXT(_fmt) ({ \
+int _nbytes = 0; \
+do { \
 	va_list ap; \
-	va_start(ap, format); \
-	nbytes_write = vsprintf(error_text, format, ap); \
+	va_start(ap, _fmt); \
+	_nbytes = vsprintf(error_text, _fmt, ap); \
 	va_end(ap); \
 	\
-	if(nbytes_write > sizeof(error_text) - 1) { \
+	if(_nbytes > sizeof(error_text) - 1) { \
 		loge("buffer overflow.\n"); \
 	} \
-} while(0)
+} while(0); \
+_nbytes; \
+})
 
 int report_warning(const char *format, ...) {
-	int nbytes_write;
-	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
 
 	report_with_tag("\033[1;35mwarning");
 
@@ -77,8 +80,7 @@ int report_warning(const char *format, ...) {
 }
 
 int report_sorry(const char *format, ...) {
-	int nbytes_write;
-	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
 
 	report_with_tag("\033[1;31msorry");
 
@@ -86,8 +88,7 @@ int report_sorry(const char *format, ...) {
 }
 
 int report_error(const char *format, ...) {
-	int nbytes_write;
-	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
 
 	is_syntax_error = true;
 
@@ -102,8 +103,7 @@ int error_at(node_t *node, char *format, ...) {
 
 // can't recover from error
 int report_fatal(const char *format, ...) {
-	int nbytes_write;
-	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
 
 	report_with_tag("\033[1;31merror");
 
@@ -114,8 +114,7 @@ int report_fatal(const char *format, ...) {
 
 // for lab requirements
 int error_type_a(const char *format, ...) {
-	int nbytes_write;
-	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
 
 	is_syntax_error = true;
 
@@ -125,8 +124,7 @@ int error_type_a(const char *format, ...) {
 }
 
 int error_type_b(const char *format, ...) {
-	int nbytes_write;
-	FORMAT_ARGUMENTS_TO_ERROR_TEXT(nbytes_write);
+	int nbytes_write = FORMAT_ARGUMENTS_TO_ERROR_TEXT(format);
 
 	is_syntax_error = true;
 
