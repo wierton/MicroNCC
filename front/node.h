@@ -135,6 +135,10 @@ enum {
 	ExpTypeComplexValue = 2,
 };
 
+enum {
+	SymbolStrong,
+	SymbolWeak,
+};
 
 /* =========================================================== */
 
@@ -153,6 +157,7 @@ typedef struct vi_t {
 	uintptr_t ba; // base addr
 	uint32_t ref;
 	int qulfr;
+	int symness;
 } vi_t;
 
 typedef struct ident_info_t {

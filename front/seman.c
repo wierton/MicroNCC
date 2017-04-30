@@ -21,24 +21,26 @@ vec_t asv;      // hash table vector
  *    node->vi will be bound to a new vi.
  */
 
-ident_info_t *push_variable_into_scope(int level, char *id, type_t *type, node_t *node) {
-	logd2("push variable @%d'%s':%s\n", level, id, uos_format(type));
+ident_info_t *push_variable_into_scope(int depth, char *id, type_t *type, node_t *node) {
+	logd2("push variable @%d'%s':%s\n", depth, id, uos_format(type));
 
 	ident_info_t *ve = NULL;
 	hash_table_t *ht = asv.p;
 
-	if((ve = hash_get(&ht[level], (void*)id, strlen(id))) != NULL) {
-		error_at(node, "redefinition of '%s'", id);
-		note_at(ve->node, "previous definition here");
-		return ve;
+	if((ve = hash_get(&ht[depth], (void*)id, strlen(id))) != NULL) {
+		if(ve->vi.symness == SymbolStrong) {
+			error_at(node, "redefinition of '%s'", id);
+			note_at(ve->node, "previous definition here");
+			return ve;
+		}
+	} else {
+		ve = mempool_new(&idinfopool);
 	}
-
-	ve = mempool_new(&idinfopool);
 
 	ve->id = id;
 	ve->dt = type;
 	ve->node = node;
-	hash_push(&ht[level], (void*)id, strlen(id), ve);
+	hash_push(&ht[depth], (void*)id, strlen(id), ve);
 
 	return ve;
 }
@@ -1209,6 +1211,7 @@ void analyse_exp_is_dot_member(node_t *root) {
 
 	if(exp->dt->bt != SpecTypeStruct
 	&& exp->dt->bt != SpecTypeUnion) {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		error_at(exp, "member reference target base type is not a structure or union");
 		return;
 	}
@@ -1230,6 +1233,7 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
 	if(exp->dt->bt != SpecTypePointer) {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		error_at(exp, "member reference target type is not a pointer");
 		return;
 	}
@@ -1254,37 +1258,7 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	}
 }
 
-// a++ is right value
-void analyse_exp_is_exp_inc_or_dec(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-
-	root->eni.et.lrv = ExpTypeRightValue;
-
-	if(rel & CAddSub) {
-		root->dt = exp->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
-}
-
-// ++a is left value
-void analyse_exp_is_inc_or_dec_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-
-	root->eni.et.lrv = ExpTypeLeftValue;
-
-	if(rel & CAddSub) {
-		root->dt = exp->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
-}
-
-
+// &a
 void analyse_exp_is_take_addr(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
@@ -1303,6 +1277,7 @@ void analyse_exp_is_take_addr(node_t *root) {
 	root->dt = dt;
 }
 
+// *a
 void analyse_exp_is_indirection(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
@@ -1317,62 +1292,56 @@ void analyse_exp_is_indirection(node_t *root) {
 	root->dt = exp->dt->dt;
 }
 
+
+// unary operator
+int analyse_unary_operator(node_t *root, int vrel) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, exp->dt->bt);
+
+	root->eni.et.lrv = ExpTypeRightValue;
+
+	if(rel & vrel) {
+		root->dt = exp->dt;
+		return 0;
+	} else {
+		error_at(root, "illegal operand to unary expression");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return -1;
+	}
+}
+
+// a++ is right value
+void analyse_exp_is_exp_inc_or_dec(node_t *root) {
+	analyse_unary_operator(root, CAddSub);
+}
+
+// ++a is left value
+void analyse_exp_is_inc_or_dec_exp(node_t *root) {
+	analyse_unary_operator(root, CAddSub);
+}
+
+// +a
 void analyse_exp_is_plus_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-
-	root->eni.et.lrv = ExpTypeRightValue;
-
-	if(rel & CAddSub) {
-		root->dt = exp->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
+	analyse_unary_operator(root, CAddSub);
 }
 
+// -a
 void analyse_exp_is_minus_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-
-	root->eni.et.lrv = ExpTypeRightValue;
-
-	if(rel & CAddSub) {
-		root->dt = exp->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
+	analyse_unary_operator(root, CAddSub);
 }
 
+// ~a
 void analyse_exp_is_arithmetic_not(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-
-	root->eni.et.lrv = ExpTypeRightValue;
-
-	if(rel & CBitop) {
-		root->dt = exp->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
+	analyse_unary_operator(root, CBitop);
 }
 
+// !a
 void analyse_exp_is_logic_not(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-
-	root->eni.et.lrv = ExpTypeRightValue;
-
-	if(rel & CLogic) {
-		root->dt = exp->dt;
-	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-	}
+	analyse_unary_operator(root, CLogic);
 }
 
+// sizeof(a)
 void analyse_exp_is_sizeof_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
@@ -1380,6 +1349,7 @@ void analyse_exp_is_sizeof_exp(node_t *root) {
 	root->eni.u32 = exp->dt->w;
 }
 
+// sizeof(struct A)
 void analyse_exp_is_sizeof_typename(node_t *root) {
 	node_t *type_name = get_child_node_w(root, TypeName);
 
@@ -1387,6 +1357,7 @@ void analyse_exp_is_sizeof_typename(node_t *root) {
 	root->eni.i32 = type_name->dt->w;
 }
 
+// (int)a
 void analyse_exp_is_cast_exp(node_t *root) {
 	node_t *type_name = get_child_node_w(root, TypeName);
 
@@ -1411,6 +1382,7 @@ int analyse_binary_operator(node_t *root, int vrel) {
 		return 0;
 	} else {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		error_at(root, "illegal operands to binary expression");
 		return -1;
 	}
 }
@@ -1620,12 +1592,12 @@ static SemanFunc analyse_function[] = {
 	[AST_Exp_is_Exp_LP_ExpList_RP] = analyse_exp_is_exp_lp_explist_rp,
 	[AST_Exp_is_Exp_DOT_ID] = analyse_exp_is_dot_member,
 	[AST_Exp_is_Exp_PTR_ID] = analyse_exp_is_ptr_member,
+	[AST_Exp_is_AND_Exp] = analyse_exp_is_take_addr,
+	[AST_Exp_is_MULT_Exp] = analyse_exp_is_indirection,
 	[AST_Exp_is_Exp_INC] = analyse_exp_is_exp_inc_or_dec,
 	[AST_Exp_is_Exp_DEC] = analyse_exp_is_exp_inc_or_dec,
 	[AST_Exp_is_INC_Exp] = analyse_exp_is_inc_or_dec_exp,
 	[AST_Exp_is_DEC_Exp] = analyse_exp_is_inc_or_dec_exp,
-	[AST_Exp_is_AND_Exp] = analyse_exp_is_take_addr,
-	[AST_Exp_is_MULT_Exp] = analyse_exp_is_indirection,
 	[AST_Exp_is_ADD_Exp] = analyse_exp_is_plus_exp,
 	[AST_Exp_is_SUB_Exp] = analyse_exp_is_minus_exp,
 	[AST_Exp_is_NOT_Exp] = analyse_exp_is_arithmetic_not,

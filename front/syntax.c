@@ -753,11 +753,11 @@ static const yytype_uint8 yydefact[] =
        0,    40,     0,    42,    44,    34,    39,     0,   129,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
        0,   106,   108,   109,     0,   111,   101,     0,    12,   128,
-     206,     0,   149,   201,   143,   202,   145,   203,   146,   208,
-     144,   199,   141,   200,   142,   205,   148,   204,   147,   197,
+     206,     0,   149,   201,   139,   202,   145,   203,   146,   208,
+     140,   199,   143,   200,   144,   205,   148,   204,   147,   197,
        0,    80,     0,     0,     0,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,   139,   140,     0,    60,     0,     0,     0,
+       0,     0,     0,   141,   142,     0,    60,     0,     0,     0,
        0,     0,     0,    75,    82,    76,    83,    62,     0,    63,
        0,    49,    55,    48,    53,     0,    99,     0,     0,     8,
       33,    45,   177,    41,     0,     0,   191,   183,   113,   192,
@@ -3176,37 +3176,37 @@ yyreduce:
 
   case 139:
 #line 363 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_Exp_INC, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_AND_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3181 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 140:
 #line 364 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_Exp_DEC, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_MULT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3187 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 141:
 #line 365 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_INC_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_Exp_INC, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3193 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 142:
 #line 366 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_DEC_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_Exp_DEC, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3199 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 143:
 #line 367 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_AND_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_INC_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3205 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 144:
 #line 368 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_MULT_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_DEC_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3211 "front/syntax.c" /* yacc.c:1646  */
     break;
 

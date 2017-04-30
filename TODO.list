@@ -3,3 +3,5 @@
 3. unary operator
 4. find character repeated by flex at token end [END]
 5. improve report_error [END]
+6. pointer to self in struct or union
+7. backfill weak symbol

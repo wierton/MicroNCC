@@ -360,12 +360,12 @@ Exp
 	|Exp LP ExpList RP {$$ = build_subast(AST_Exp_is_Exp_LP_ExpList_RP, &@$, $1, $2, $3, $4);}
 	|Exp DOT ID {$$ = build_subast(AST_Exp_is_Exp_DOT_ID, &@$, $1, $2, $3);}
 	|Exp PTR ID {$$ = build_subast(AST_Exp_is_Exp_PTR_ID, &@$, $1, $2, $3);}
+	|AND Exp {$$ = build_subast(AST_Exp_is_AND_Exp, &@$, $1, $2);}
+	|MULT Exp {$$ = build_subast(AST_Exp_is_MULT_Exp, &@$, $1, $2);}
 	|Exp INC {$$ = build_subast(AST_Exp_is_Exp_INC, &@$, $1, $2);}
 	|Exp DEC {$$ = build_subast(AST_Exp_is_Exp_DEC, &@$, $1, $2);}
 	|INC Exp {$$ = build_subast(AST_Exp_is_INC_Exp, &@$, $1, $2);}
 	|DEC Exp {$$ = build_subast(AST_Exp_is_DEC_Exp, &@$, $1, $2);}
-	|AND Exp {$$ = build_subast(AST_Exp_is_AND_Exp, &@$, $1, $2);}
-	|MULT Exp {$$ = build_subast(AST_Exp_is_MULT_Exp, &@$, $1, $2);}
 	|ADD Exp {$$ = build_subast(AST_Exp_is_ADD_Exp, &@$, $1, $2);}
 	|SUB Exp {$$ = build_subast(AST_Exp_is_SUB_Exp, &@$, $1, $2);}
 	|NOT Exp {$$ = build_subast(AST_Exp_is_NOT_Exp, &@$, $1, $2);}
