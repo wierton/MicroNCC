@@ -2,8 +2,8 @@
 #define FRONT_COM_H
 
 #include "error.h"
-#include "node.h"
 #include "syntax.h"
+#include "node.h"
 #include "ast.h"
 
 #endif

@@ -328,6 +328,12 @@ typedef struct type_t {
 	};
 } type_t;
 
+typedef struct location_t {
+	int first_line;
+	int last_line;
+	int first_column;
+	int last_column;
+} location_t;
 
 typedef struct node_t {
 	struct node_t *sibling;
@@ -345,8 +351,8 @@ typedef struct node_t {
 
 	/* for debugging */
 	int error;
-	uint32_t lineno, column, length;
-	uint32_t end_pos;
+
+	location_t location;
 } node_t;
 
 /* function alloc a new type descriptor */

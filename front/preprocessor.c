@@ -593,8 +593,12 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 
 	node_t *pnd = new_node();
 	pnd->token = STRING;
-	pnd->lineno = yylineno;
-	pnd->column = yycolumn;
+
+	pnd->location.first_line = yylineno;
+	pnd->location.last_line = yylineno;
+	pnd->location.first_column = yycolumn;
+	pnd->location.last_column = yycolumn + yyleng - 1;
+
 	pnd->eni.et.lrv = ExpTypeLeftValue;
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	pnd->eni.str = new_s;
@@ -923,8 +927,12 @@ int preprocessor_endif() {
 int preprocessor_va_args() {
 	yylval.pnd = new_node();
 	yylval.pnd->token = ID;
-	yylval.pnd->lineno = yylineno;
-	yylval.pnd->column = yycolumn;
+
+	yylval.pnd->location.first_line = yylineno;
+	yylval.pnd->location.last_line = yylineno;
+	yylval.pnd->location.first_column = yycolumn;
+	yylval.pnd->location.last_column = yycolumn + yyleng - 1;
+
 	yylval.pnd->id = "__VA_ARGS__";
 	return 0;
 }

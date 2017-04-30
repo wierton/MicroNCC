@@ -33,7 +33,6 @@ void store_current_line_head(char *);
 // point to current line header
 char *yycurline;
 
-int yy_nbytes_read = 0;
 
 // store all available line head
 vec_t yylines;
@@ -51,9 +50,8 @@ extern char *global_current_filename;
 #define YY_USER_ACTION do { \
 		yylloc.first_line = yylloc.last_line = yylineno; \
 		yylloc.first_column = yycolumn; \
-		yylloc.last_column = yycolumn+yyleng-1; \
+		yylloc.last_column = yycolumn + yyleng - 1; \
 		yycolumn += yyleng; \
-		yy_nbytes_read += yyleng; \
 	} while(0);
 
 #define YY_DECL int next_token(void)
@@ -259,25 +257,23 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 
 void reset_yylines() {
 	yycolumn = 1;
-	yy_nbytes_read = 0;
 	vector_popall(&yylines);
 }
 
 void store_current_line_head(char *line_head) {
-	char *nullptr = NULL;
 	while(vector_size(&yylines) < yylineno) {
 		// for block comment
-		vector_push(&yylines, &nullptr);
+		vector_push(&yylines, &line_head);
 	}
 
 	vector_push(&yylines, &line_head);
 }
 
 #define RECORD_POSITION(pnd) \
-	pnd->lineno = yylineno; \
-	pnd->column = yycolumn - yyleng; \
-	pnd->length = yyleng; \
-	pnd->end_pos = yy_nbytes_read;
+	pnd->location.first_line = yylloc.first_line; \
+	pnd->location.last_line = yylloc.last_line; \
+	pnd->location.first_column = yylloc.first_column; \
+	pnd->location.last_column = yylloc.last_column;
 
 #define NODE_SET_VALUE(pnd, _token, _production) \
 	yylval.pnd = pnd; \

@@ -92,7 +92,7 @@ int init_front() {
 		yyparse();
 
 		/*print ast structure*/
-		if(is_print_ast && !is_syntax_error)
+		if(is_print_ast)
 			print_ast(astroot);
 	}
 

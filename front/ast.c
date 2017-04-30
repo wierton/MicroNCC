@@ -18,8 +18,10 @@ node_t* new_node() {
 node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
 	node_t *pnd = new_node();
 	pnd->token = lexval;
-	pnd->lineno = yyinfo->first_line;
-	pnd->column = yyinfo->last_column;
+	pnd->location.first_line = yyinfo->first_line;
+	pnd->location.last_line = yyinfo->last_line;
+	pnd->location.first_column = yyinfo->first_column;
+	pnd->location.last_column = yyinfo->last_column;
 	return pnd;
 }
 
@@ -42,8 +44,11 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	/*node info*/
 	parent_node->production = nodetype;
 	parent_node->token = syntax_rules[nodetype].root_type;
-	parent_node->lineno = yyinfo->first_line;
-	parent_node->column = yyinfo->first_column;
+
+	parent_node->location.first_line = yyinfo->first_line;
+	parent_node->location.last_line = yyinfo->last_line;
+	parent_node->location.first_column = yyinfo->first_column;
+	parent_node->location.last_column = yyinfo->last_column;
 
 	for(int i = 1; i < syntax_rules[nodetype].nr_child; i++) {
 		node_t *post_child = va_arg(vlist, node_t*);
@@ -57,9 +62,6 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	} else {
 		prev_child->sibling = NULL;
 		prev_child->parent = parent_node;
-
-		parent_node->end_pos = prev_child->end_pos;
-		parent_node->length = prev_child->end_pos - first_child->end_pos + first_child->length;
 	}
 
 	parent_node->child = first_child;
@@ -224,7 +226,11 @@ void print_ast(node_t *root) {
 		printf(" {type:%s, width:%d}", type_format(root->dt), root->dt->width);
 	}
 #endif
-	// printf(" (%d, %d, %d)", root->lineno, root->column, root->length);
+	printf(" (%d, %d, %d, %d)",
+			root->location.first_line,
+			root->location.last_line,
+			root->location.first_column,
+			root->location.last_column);
 	printf("\n");
 
 
