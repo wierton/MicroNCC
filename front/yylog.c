@@ -7,6 +7,9 @@ char yy_error_text[1024];
 // report syntax error to stdout
 int is_report_to_stdout = true;
 
+// line head
+extern vec_t yylines;
+
 // current location
 extern int yylineno, yycolumn, yyleng;
 // current token
@@ -25,6 +28,12 @@ int report_at(int lineno, int column, int length) {
 	int line_end = column - 1;
 	int token_end = column - length - 1;
 
+	assert(lineno <= vector_size(&yylines));
+
+	char **lps = vector_ptr(&yylines);
+
+	char *lp = lps[lineno];
+
 	if(is_report_to_stdout) {
 		eprintf("\033[1;37mline %d:%d:\033[0m %s: %s\n",
 				lineno, token_end + 1, report_tag, yy_error_text);
@@ -37,12 +46,12 @@ int report_at(int lineno, int column, int length) {
 	}
 
 	for(int i = line_start; i < line_end; i++) {
-		if(yycurline[i] == '\t')
+		if(lp[i] == '\t')
 			fputc(' ', stderr);
-		else if(yycurline[i] == '\n' || yycurline[i] == 0)
+		else if(lp[i] == '\n' || lp[i] == 0)
 			break;
 		else
-			fputc(yycurline[i], stderr);
+			fputc(lp[i], stderr);
 	}
 	fputc('\n', stderr);
 

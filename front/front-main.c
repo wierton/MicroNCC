@@ -6,6 +6,8 @@ void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
 int init_lexical(), init_macro();
 
+void reset_yylines();
+
 /*global declaration*/
 FILE *fp = NULL;
 
@@ -84,6 +86,8 @@ int init_front() {
 	}else{
 		/*lalr*/
 		is_syntax_error = false;
+
+		reset_yylines();
 
 		yyparse();
 

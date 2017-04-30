@@ -455,6 +455,123 @@ void analyse_declr_is_directdeclr(node_t *root) {
 	root->id = directdeclr->id;// variable name
 }
 
+void analyse_abstdeclr_is_starlist(node_t *root) {
+	node_t *starlist = get_child_node_w(root, StarList);
+
+	root->eni.qulfr = starlist->eni.qulfr; // qualifier
+	// transmit bkt
+	root->eni.bkt = starlist->eni.bkt;
+
+	root->dt = starlist->dt;
+}
+
+void analyse_abstdeclr_is_directabstdeclr(node_t *root) {
+	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
+
+	root->eni.qulfr = directabstdeclr->eni.qulfr;
+
+	root->dt = directabstdeclr->dt;// datatype
+	root->eni.bkt = directabstdeclr->eni.bkt;
+}
+
+void analyse_abstdeclr_is_starlist_directabstdeclr(node_t *root) {
+	/* int *(int, int)
+	 *   int * (int, int)
+	 * int *[]
+	 *   [] -> *
+	 *
+	 */
+	node_t *starlist = get_child_node_w(root, StarList);
+	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
+
+	root->eni.qulfr = combine_qualifier(starlist->eni.qulfr, directabstdeclr->eni.qulfr);
+
+	*(directabstdeclr->eni.bkt) = starlist->dt;
+
+	root->dt = directabstdeclr->dt;
+}
+
+void analyse_directabstdeclr_is_lp_abstdeclr_rp(node_t *root) {
+	node_t *abstdeclr = get_child_node_w(root, AbstDeclr);
+
+	root->eni.qulfr = abstdeclr->eni.qulfr;
+
+	root->eni.bkt = abstdeclr->eni.bkt;
+	root->dt = abstdeclr->dt;
+}
+
+void analyse_directabstdeclr_is_lb_rb(node_t *root) {
+	/* int []
+	 */
+	type_t *dt = new_spec();
+	root->dt = dt;
+	
+	dt->bt = SpecTypeArray;
+	dt->dim = -1;
+
+	root->eni.bkt = &(dt->dt);
+}
+
+void analyse_directabstdeclr_is_lb_exp_rb(node_t *root) {
+	/* int []
+	 */
+	node_t *exp = get_child_node_w(root, Exp);
+	type_t *dt = new_spec();
+	root->dt = dt;
+	
+	dt->bt = SpecTypeArray;
+
+	if(exp->eni.et.cont == ExpTypeConstantValue) {
+		int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+		if(rel & CBitop) {
+			dt->dim = exp->eni.i32;
+		} else {
+			report_error("subscripted value is not integer");
+		}
+	} else {
+		dt->dim = 0;
+		report_error("subscripted value is not constant");
+	}
+
+	root->eni.bkt = &(dt->dt);
+}
+
+// FIXME:
+void analyse_directabstdeclr_is_self_lb_rb(node_t *root) {
+	/* int (*)[]
+	 */
+	type_t *dt = new_spec();
+	root->dt = dt;
+	
+	dt->bt = SpecTypeArray;
+	dt->dim = -1;
+
+	root->eni.bkt = &(dt->dt);
+}
+
+void analyse_directabstdeclr_is_self_lb_exp_rb(node_t *root) {
+	/* int []
+	 */
+	node_t *exp = get_child_node_w(root, Exp);
+	type_t *dt = new_spec();
+	root->dt = dt;
+	
+	dt->bt = SpecTypeArray;
+
+	if(exp->eni.et.cont == ExpTypeConstantValue) {
+		int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+		if(rel & CBitop) {
+			dt->dim = exp->eni.i32;
+		} else {
+			report_error("subscripted value is not integer");
+		}
+	} else {
+		dt->dim = 0;
+		report_error("subscripted value is not constant");
+	}
+
+	root->eni.bkt = &(dt->dt);
+}
 
 // IdList
 //   ID IdList  |  ID
@@ -1260,13 +1377,18 @@ void analyse_exp_is_sizeof_exp(node_t *root) {
 }
 
 void analyse_exp_is_sizeof_typename(node_t *root) {
-	// FIXME:
-	// node_t *exp = get_child_node_w(root, Exp);
+	node_t *type_name = get_child_node_w(root, TypeName);
+
+	root->dt = convert_btype_to_pointer(SpecTypeInt32);
+	root->eni.i32 = type_name->dt->w;
 }
 
 void analyse_exp_is_cast_exp(node_t *root) {
-	// FIXME:
-	// node_t *exp = get_child_node_w(root, Exp);
+	node_t *type_name = get_child_node_w(root, TypeName);
+
+	// FIXME: cast struct A to struct B is illegal
+
+	root->dt = type_name->dt;
 }
 
 /* binary_operator
@@ -1550,11 +1672,14 @@ void free_seman() {
 }
 
 void scan_from_string(const char *string) {
+	void reset_yylines();
 	void yylex_destroy();
 	void *yy_scan_string(const char *);
 	void yy_switch_to_buffer(void *);
+
 	void *buffer_state = yy_scan_string(string);
 	yy_switch_to_buffer(buffer_state);
+	reset_yylines();
 	yyparse();
 	yylex_destroy();
 }

@@ -23,6 +23,9 @@ void increase_scope_depth();
 // decrease current action scope depth
 void decrease_scope_depth();
 
+// store line head
+void store_current_line_head(char *);
+
 // point to current line header
 char *yycurline;
 
@@ -165,10 +168,15 @@ invalidcomment   \/\*([^\*]|\*[^\/])*$
 ":"                 {return node_sym(COLON);}
 ";"                 {return node_sym(SEMI);}
 "..."               {return node_sym(ELLIPSIS);}
-\\\n                {yycurline = yytext + 2; yycolumn = 1;}
+\\\n                {
+						yycurline = yytext + 2;
+						yycolumn = 1;
+						store_current_line_head(yycurline);
+					}
 \n                  {
 						yycurline = yytext + 1;
 						yycolumn = 1;
+						store_current_line_head(yycurline);
 						return node_sym(NEWLINE);
 					}
 [ \t\r\f]+          {return node_sym(SPACE);}
@@ -240,6 +248,20 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 }
 
 %%
+
+void reset_yylines() {
+	vector_popall(&yylines);
+}
+
+void store_current_line_head(char *line_head) {
+	char *nullptr = NULL;
+	while(vector_size(&yylines) < yylineno) {
+		// for block comment
+		vector_push(&yylines, &nullptr);
+	}
+
+	vector_push(&yylines, &line_head);
+}
 
 #define RECORD_POSITION(pnd) \
 	pnd->lineno = yylineno; \
