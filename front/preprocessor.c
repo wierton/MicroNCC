@@ -957,7 +957,6 @@ int preprocessor_include() {
 }
 
 int preprocessor_undef() {
-	eprintf("call undef\n");
 	int lexval = swallow_space();
 	if(lexval != ID) {
 		logd2("undef '%s' is not ID", lexval_format(lexval));
@@ -972,9 +971,7 @@ int preprocessor_undef() {
 		lexval = swallow_space();
 		if(lexval != NEWLINE) {
 			logd2("undef id then meet '%s' before newline\n", lexval_format(lexval));
-			eprintf("789456123\n");
 			report_error("unexpected token here");
-			eprintf("789456123\n");
 			lexval = swallow_until_newline();
 		}
 		return lexval;

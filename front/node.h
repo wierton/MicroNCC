@@ -157,8 +157,9 @@ typedef struct vi_t {
 
 typedef struct ident_info_t {
 	char *id;
-	struct type_t *dt; // type system
+	struct type_t *dt;  // type system
 	vi_t vi;
+	struct node_t *node;
 } ident_info_t;
 
 enum {

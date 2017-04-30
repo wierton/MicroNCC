@@ -226,11 +226,13 @@ void print_ast(node_t *root) {
 		printf(" {type:%s, width:%d}", type_format(root->dt), root->dt->width);
 	}
 #endif
+	/*
 	printf(" (%d, %d, %d, %d)",
 			root->location.first_line,
 			root->location.last_line,
 			root->location.first_column,
 			root->location.last_column);
+			*/
 	printf("\n");
 
 

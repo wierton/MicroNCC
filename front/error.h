@@ -17,6 +17,8 @@ int error_type_b(const char *format, ...);
 
 int error_at(node_t *root, const char *format, ...);
 
+int note_at(node_t *root, const char *format, ...);
+
 int yyerr(const char *format, ...);
 
 int yyerror(const char *, ...);//called only by YACC

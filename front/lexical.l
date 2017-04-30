@@ -33,6 +33,8 @@ void store_current_line_head(char *);
 // point to current line header
 char *yycurline;
 
+// point to last_node
+node_t *last_node = NULL;
 
 // store all available line head
 vec_t yylines;
@@ -276,6 +278,7 @@ void store_current_line_head(char *line_head) {
 	pnd->location.last_column = yylloc.last_column;
 
 #define NODE_SET_VALUE(pnd, _token, _production) \
+	last_node = yylval.pnd; \
 	yylval.pnd = pnd; \
 	pnd->token = _token; \
 	pnd->production = _production; \

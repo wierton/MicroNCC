@@ -155,6 +155,22 @@ int report_with_tag(char *tag) {
 	_nbytes; \
 })
 
+int error_at(node_t *node, const char *format, ...) {
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
+
+	report_tag = "\033[1;31merror\033[0m";
+	report_at(&(node->location));
+	return nbytes_write;
+}
+
+int note_at(node_t *node, const char *format, ...) {
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
+
+	report_tag = "\033[1;34mnote\033[0m";
+	report_at(&(node->location));
+	return nbytes_write;
+}
+
 int report_warning(const char *format, ...) {
 	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
@@ -178,14 +194,6 @@ int report_error(const char *format, ...) {
 
 	report_with_tag("\033[1;31merror\033[0m");
 
-	return nbytes_write;
-}
-
-int error_at(node_t *node, const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
-
-	report_tag = "\033[1;31merror\033[0m";
-	report_at(&(node->location));
 	return nbytes_write;
 }
 
