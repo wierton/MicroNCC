@@ -23,20 +23,25 @@ extern int last_error;
 // report_tag
 static char *report_tag;
 
+// lost character at end of yytext
+char yy_end_char();
+
 int report_at(int lineno, int column, int length) {
+	char **lps = vector_ptr(&yylines);
+	char *lp = lps[lineno];
+
 	int line_start = 0;
-	int line_end = column - 1;
-	int token_end = column - length - 1;
+
+	int line_end = 0; // FIXME
+
+	logw("%d, %d, %d\n", lineno, column, length);
 
 	assert(lineno <= vector_size(&yylines));
 
-	char **lps = vector_ptr(&yylines);
-
-	char *lp = lps[lineno];
 
 	if(is_report_to_stdout) {
 		eprintf("\033[1;37mline %d:%d:\033[0m %s: %s\n",
-				lineno, token_end + 1, report_tag, yy_error_text);
+				lineno, column, report_tag, yy_error_text);
 	}else{
 		return 0;
 	}
@@ -48,17 +53,24 @@ int report_at(int lineno, int column, int length) {
 	for(int i = line_start; i < line_end; i++) {
 		if(lp[i] == '\t')
 			fputc(' ', stderr);
-		else if(lp[i] == '\n' || lp[i] == 0)
-			break;
+		else if(lp[i] == 0)
+			fputc(yy_end_char(), stderr);
 		else
 			fputc(lp[i], stderr);
+		line_end ++;
+		if(line_end >= line_width)
+			break;
 	}
 	fputc('\n', stderr);
 
-	for(int i = line_start; i < token_end; i++) {
+	for(int i = line_start + 1; i < column; i++) {
 		fputc(' ', stderr);
 	}
-	eprintf("\033[1;32m^\033[0m\n");
+
+	eprintf("\033[1;32m");
+	for(int i = 0; i < length; i++)
+		eprintf("^");
+	eprintf("\033[0m\n");
 
 	return 0;
 }
@@ -70,8 +82,7 @@ int report_with_tag(char *tag) {
 }
 
 #define FORMAT_ARGUMENTS_TO_BUFFER(_fmt) ({ \
-int _nbytes = 0; \
-do { \
+	int _nbytes = 0; \
 	va_list _ap; \
 	va_start(_ap, _fmt); \
 	_nbytes = vsprintf(yy_error_text, _fmt, _ap); \
@@ -80,8 +91,7 @@ do { \
 	if(_nbytes > sizeof(yy_error_text) - 1) { \
 		loge("buffer overflow.\n"); \
 	} \
-} while(0); \
-_nbytes; \
+	_nbytes; \
 })
 
 int report_warning(const char *format, ...) {
@@ -110,10 +120,13 @@ int report_error(const char *format, ...) {
 	return nbytes_write;
 }
 
-int error_at(node_t *node, char *format, ...) {
+int error_at(node_t *node, const char *format, ...) {
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
+
 	report_tag = "\033[1;31merror\033[0m";
+	logw("%d, %d, %d\n", node->lineno, node->column, node->length);
 	report_at(node->lineno, node->column, node->length);
-	return 0;
+	return nbytes_write;
 }
 
 // can't recover from error

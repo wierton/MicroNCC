@@ -1077,10 +1077,11 @@ void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 
 void analyse_exp_is_id(node_t *root) {
 	// FIXME
-	char *id = get_child_node_w(root, ID)->id;
+	node_t *idnode = get_child_node_w(root, ID);
+	char *id = idnode->id;
 	ident_info_t *ve = find_variable(id);
 	if(!ve) {
-		report_error("undeclared identifier '%s'", id);
+		error_at(idnode, "undeclared identifier '%s'", id);
 		root->dt = convert_btype_to_pointer(SpecTypeInt32);
 		push_variable(id, convert_btype_to_pointer(SpecTypeBad), root);
 	}else{
@@ -1176,8 +1177,6 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
 	type_t *dt = exp->dt;
-
-	set_break();
 
 	if((dt = callable_object(dt)) == NULL) {
 		report_error("called object type is not a function or function pointer");
@@ -1676,10 +1675,12 @@ void scan_from_string(const char *string) {
 	void yylex_destroy();
 	void *yy_scan_string(const char *);
 	void yy_switch_to_buffer(void *);
+	void store_current_line_head(char *);
 
 	void *buffer_state = yy_scan_string(string);
 	yy_switch_to_buffer(buffer_state);
 	reset_yylines();
+	store_current_line_head((char *)string);
 	yyparse();
 	yylex_destroy();
 }

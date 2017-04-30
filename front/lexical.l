@@ -3,6 +3,10 @@
 
 /*function declaration*/
 
+/*
+ * yy_hold_char: the character at the end of token
+ */
+
 // parse number from given string in base `base`
 int next_number(char **str, int base);
 
@@ -29,6 +33,7 @@ void store_current_line_head(char *);
 // point to current line header
 char *yycurline;
 
+// store all available line head
 vec_t yylines;
 
 #define YY_NO_UNPUT
@@ -250,6 +255,7 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 %%
 
 void reset_yylines() {
+	yycolumn = 1;
 	vector_popall(&yylines);
 }
 
@@ -265,7 +271,7 @@ void store_current_line_head(char *line_head) {
 
 #define RECORD_POSITION(pnd) \
 	pnd->lineno = yylineno; \
-	pnd->column = yycolumn; \
+	pnd->column = yycolumn - yyleng; \
 	pnd->length = yyleng;
 
 #define NODE_SET_VALUE(pnd, _token, _production) \
@@ -540,6 +546,13 @@ char* register_string(const char *str) {
 
 YY_BUFFER_STATE yy_current_buffer() {
 	return YY_CURRENT_BUFFER;
+}
+
+#ifndef __DEBUG__
+#warning "replace yy_hold_char by 0 if compile error"
+#endif
+char yy_end_char() {
+	return yy_hold_char;
 }
 
 int init_lexical() {
