@@ -346,6 +346,7 @@ typedef struct node_t {
 	/* for debugging */
 	int error;
 	uint32_t lineno, column, length;
+	uint32_t end_pos;
 } node_t;
 
 /* function alloc a new type descriptor */

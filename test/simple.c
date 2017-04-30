@@ -1,4 +1,9 @@
+int add(int n) {
+	return 0;
+}
+
 int main()
 {
-	00010;
+	addi ( 0
+		);
 }

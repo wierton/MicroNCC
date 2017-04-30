@@ -1159,7 +1159,7 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 	type_t *dt = exp->dt;
 
 	if((dt = callable_object(dt)) == NULL) {
-		report_error("called object type is not a function or function pointer");
+		error_at(root, "called object is not a function or function pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -1179,7 +1179,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	type_t *dt = exp->dt;
 
 	if((dt = callable_object(dt)) == NULL) {
-		report_error("called object type is not a function or function pointer");
+		error_at(root, "called object is not a function or function pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}

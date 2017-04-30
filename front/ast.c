@@ -38,7 +38,8 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	node_t *first_child = va_arg(vlist, node_t*);
 	node_t *prev_child = first_child;
 
-	/*debug info*/
+
+	/*node info*/
 	parent_node->production = nodetype;
 	parent_node->token = syntax_rules[nodetype].root_type;
 	parent_node->lineno = yyinfo->first_line;
@@ -56,8 +57,13 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	} else {
 		prev_child->sibling = NULL;
 		prev_child->parent = parent_node;
+
+		parent_node->end_pos = prev_child->end_pos;
+		parent_node->length = prev_child->end_pos - first_child->end_pos + first_child->length;
 	}
+
 	parent_node->child = first_child;
+
 	va_end(vlist);
 
 	if(!is_no_semantic_analysis) {
@@ -215,11 +221,10 @@ void print_ast(node_t *root) {
 	}
 #if 0
 	if(root->dt){
-		printf(" {type:");
-		print_type(root->dt);
-		printf(", width:%d}", root->dt->width);
+		printf(" {type:%s, width:%d}", type_format(root->dt), root->dt->width);
 	}
 #endif
+	// printf(" (%d, %d, %d)", root->lineno, root->column, root->length);
 	printf("\n");
 
 

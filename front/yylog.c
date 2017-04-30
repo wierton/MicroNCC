@@ -52,36 +52,41 @@ int report_at(int lineno, int column, int length) {
 		line_start = token_end - line_width;
 	}
 
+	int inner_break = 0;
 	char end_char = yy_end_char();
 	int lp_ptr = line_start;
 	int is_output_end_char = 0;
 
-	while(nbyte_put < line_width) {
-		if(lp[lp_ptr] == '\t') {
-			fputc(' ', stderr);
-		} else if(lp[lp_ptr] == '\n') {
-			if(lp_ptr + 1 < token_end)
-				continue;
-			else
+	while(nbyte_put < line_width && !inner_break) {
+		nbyte_put ++;
+		switch(lp[lp_ptr]) {
+			case '\t':
+				fputc(' ', stderr);
 				break;
-		} else if(lp[lp_ptr] == 0) {
-			if(is_curline_newest && !is_output_end_char) {
-				if(end_char == '\t')
+			case '\n':
+				if(lp_ptr + 1 < token_end)
 					fputc(' ', stderr);
-				else if(end_char == '\n')
-					break;
 				else
-					fputc(end_char, stderr);
-
-				is_output_end_char = 1;
-			} else {
+					inner_break = 1;
 				break;
-			}
-		} else {
-			fputc(lp[lp_ptr], stderr);
+			case '\0':
+				if(is_curline_newest && !is_output_end_char) {
+					if(end_char == '\t')
+						fputc(' ', stderr);
+					else if(end_char == '\n')
+						inner_break = 1;
+					else
+						fputc(end_char, stderr);
+
+					is_output_end_char = 1;
+				} else {
+					inner_break = 1;
+				}
+			default:
+				fputc(lp[lp_ptr], stderr);
+				break;
 		}
 
-		nbyte_put ++;
 		lp_ptr ++;
 	}
 	fputc('\n', stderr);
