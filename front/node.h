@@ -264,8 +264,8 @@ typedef struct extra_node_info_t {
 
 		struct {
 			struct {
-				int lrv  :1;  // left or right value
-				int cont :2;  // constant
+				uint32_t lrv  :1;  // left or right value
+				uint32_t cont :2;  // constant
 			} et;
 
 			union {

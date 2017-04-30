@@ -1,7 +1,8 @@
 1. DirectAbstDeclr
 2. vec_t lines [END]
-3. unary operator
+3. unary operator [END]
 4. find character repeated by flex at token end [END]
 5. improve report_error [END]
 6. pointer to self in struct or union
 7. backfill weak symbol
+8. redefinition member in struct or union

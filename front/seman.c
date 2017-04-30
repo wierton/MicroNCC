@@ -1100,10 +1100,16 @@ void analyse_exp_is_id(node_t *root) {
 
 void analyse_exp_is_num(node_t *root) {
 	node_t *numnode = get_child_node_w(root, NUM);
+
 	root->eni.et.lrv = ExpTypeRightValue;
 	root->eni.et.cont = ExpTypeConstantValue;
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->eni.i32 = numnode->eni.i32;
+
+	root->dt = numnode->dt;
+
+	if(numnode->dt->bt == SpecTypeInt32)
+		root->eni.i32 = numnode->eni.i32;
+	else
+		root->eni.f32 = numnode->eni.f32;
 }
 
 void analyse_exp_is_string(node_t *root) {
@@ -1130,13 +1136,18 @@ void analyse_exp_is_lp_exp_rp(node_t *root) {
 
 // Exp [ Exp ]
 void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
-	// FIXME:
 	node_t *exp = get_child_node_w(root, Exp);
 	node_t *index = get_child_node_with_skip_w(root, Exp, 1);
 
+	if(exp->dt->bt != SpecTypeArray && exp->dt->bt != SpecTypePointer) {
+		error_at(exp, "expression subscripted is not an array or a pointer");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
+	}
+
 	int rel = get_type_relation(index->dt->bt, index->dt->bt);
 	if(!(rel & CBitop)) {
-		error_at(exp, "array subscript is not an integer");
+		error_at(index, "array subscript is not an integer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -1196,11 +1207,18 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	while(fa && explist) {
 		node_t *exp = get_child_node_w(explist, Exp);
 
+		// FIXME:
 		if(compare_type(fa->dt, exp->dt)) {
 		}
 
 		fa = fa->next;
 		explist = get_child_node(explist, ExpList);
+
+		if(!fa && explist) {
+			error_at(root, "too much arguments for this function call");
+		} else if(fa && !explist) {
+			error_at(root, "too few arguments for this function call");
+		}
 	}
 
 	root->dt = exp->dt->ret;
@@ -1349,6 +1367,7 @@ void analyse_exp_is_sizeof_exp(node_t *root) {
 	root->eni.u32 = exp->dt->w;
 }
 
+
 // sizeof(struct A)
 void analyse_exp_is_sizeof_typename(node_t *root) {
 	node_t *type_name = get_child_node_w(root, TypeName);
@@ -1365,6 +1384,7 @@ void analyse_exp_is_cast_exp(node_t *root) {
 
 	root->dt = type_name->dt;
 }
+
 
 /* binary_operator
  */
@@ -1387,26 +1407,36 @@ int analyse_binary_operator(node_t *root, int vrel) {
 	}
 }
 
-type_t *implicit_type_conversion(type_t *dt1, type_t *dt2) {
+type_t *implicit_type_conversion(node_t *exp1, node_t *exp2) {
+	type_t *dt1 = exp1->dt;
+	type_t *dt2 = exp2->dt;
 	int rel = get_type_relation(dt1->bt, dt2->bt);
 
 	if((rel & CMoreAccurate) && (rel & CLessAccurate)) {
 		return dt1;
 	} else if(rel & CMoreAccurate) {
 		rel = get_type_relation(dt1->bt, SpecTypeInt32);
-		if(rel & CLessAccurate)
+		if(rel & CLessAccurate) {
+			warning_at(exp2, "implicit conversion from '%s' to 'int'",
+					type_format(dt2));
 			return convert_btype_to_pointer(SpecTypeInt32);
-		else
+		} else {
+			warning_at(exp2, "implicit conversion from '%s' to '%s'",
+					type_format(dt2), type_format(dt1));
 			return dt1;
+		}
 	} else if(rel & CLessAccurate) {
 		rel = get_type_relation(dt2->bt, SpecTypeInt32);
-		if(rel & CLessAccurate)
+		if(rel & CLessAccurate) {
+			warning_at(exp1, "implicit conversion from '%s' to 'int'",
+					type_format(dt1));
 			return convert_btype_to_pointer(SpecTypeInt32);
-		else
+		} else {
+			warning_at(exp1, "implicit conversion from '%s' to '%s'",
+					type_format(dt1), type_format(dt2));
 			return dt2;
+		}
 	} else {
-		// return convert_btype_to_pointer(SpecTypeBad);
-		// return NULL can expose bugs as early as possible
 		return NULL;
 	}
 }
@@ -1420,10 +1450,11 @@ void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 
 	if(!(rel & CMultDiv)) {
 		error_at(root, "invalid operands to binary expression");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
 
-	root->dt = implicit_type_conversion(exp1->dt, exp2->dt);
+	root->dt = implicit_type_conversion(exp1, exp2);
 	assert(root->dt);
 }
 
@@ -1436,6 +1467,7 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 
 	if(!(rel & CAddSub)) {
 		error_at(root, "invalid operands to binary expression");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
 
@@ -1449,48 +1481,63 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 			logw("check here\n");
 		}
 	} else {
-		root->dt = implicit_type_conversion(exp1->dt, exp2->dt);
+		root->dt = implicit_type_conversion(exp1, exp2);
 		assert(root->dt);
 	}
 }
 
+// a << b, a >> b
 void analyse_exp_is_shift(node_t *root) {
-	// a << b, a >> b
 	analyse_binary_operator(root, CBitop);
 }
 
+// a > b, a < b, a >= b, a <= b
 void analyse_exp_is_relop(node_t *root) {
-	// a > b, a < b, a >= b, a <= b
 	analyse_binary_operator(root, CRelop);
 }
 
+// a == b, a != b
 void analyse_exp_is_eq_or_ne(node_t *root) {
-	// a == b, a != b
 	analyse_binary_operator(root, CRelop);
 }
 
+// a & b, a | b, a ^ b
 void analyse_exp_is_and_or_xor(node_t *root) {
-	// a & b, a | b, a ^ b
 	analyse_binary_operator(root, CBitop);
 }
 
+// a && b, a || b
 void analyse_exp_is_logic_and_or(node_t *root) {
-	// a && b, a || b
 	analyse_binary_operator(root, CLogic);
 }
 
+// a = b
+// struct = struct
 void analyse_exp_is_assignop(node_t *root) {
-	// a = b
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
+	if(exp1->eni.et.lrv == ExpTypeRightValue) {
+		error_at(exp1, "rvalue is not assignable");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
+	}
+
 	root->eni.et.lrv = ExpTypeLeftValue;
 
-	if(rel & CBitop) {
+
+	if(exp1->dt == exp2->dt) {
 		root->dt = exp1->dt;
+	} else if(rel & CAssign) {
+		if((rel & CLessAccurate) && (rel & CMoreAccurate)) {
+			root->dt = exp1->dt;
+		} else {
+			warning_at(root, "implicit conversion from '%s' to '%s'", type_format(exp2->dt), type_format(exp1->dt));
+		}
 	} else {
+		error_at(root, "type mismatched for assignment");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 	}
 }

@@ -161,6 +161,14 @@ int error_at(node_t *node, const char *format, ...) {
 	return nbytes_write;
 }
 
+int warning_at(node_t *node, const char *format, ...) {
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
+
+	report_tag = "\033[1;35mwarning\033[0m";
+	report_at(&(node->location));
+	return nbytes_write;
+}
+
 int note_at(node_t *node, const char *format, ...) {
 	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
