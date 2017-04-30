@@ -1675,21 +1675,6 @@ void free_seman() {
 	vector_free(&asv);
 }
 
-void scan_from_string(const char *string) {
-	void reset_yylines();
-	void yylex_destroy();
-	void *yy_scan_string(const char *);
-	void yy_switch_to_buffer(void *);
-	void store_current_line_head(char *);
-
-	void *buffer_state = yy_scan_string(string);
-	yy_switch_to_buffer(buffer_state);
-	reset_yylines();
-	store_current_line_head((char *)string);
-	yyparse();
-	yylex_destroy();
-}
-
 void reset_action_scope() {
 	while(scope_depth >= 0) {
 		decrease_scope_depth();

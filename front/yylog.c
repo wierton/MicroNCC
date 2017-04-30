@@ -208,27 +208,6 @@ int report_fatal(const char *format, ...) {
 	return nbytes_write;
 }
 
-// for lab requirements
-int error_type_a(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
-
-	is_syntax_error = true;
-
-	report_with_tag("\033[1;31merror\033[0m type A");
-
-	return nbytes_write;
-}
-
-int error_type_b(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
-
-	is_syntax_error = true;
-
-	report_with_tag("\033[1;31merror\033[0m type B");
-
-	return nbytes_write;
-}
-
 /*for compatibility*/
 int yyerror(const char *format, ...) {
 	int nbytes_write;

@@ -58,8 +58,6 @@ extern char *global_current_filename;
 
 #define YY_DECL int next_token(void)
 
-#define report_error error_type_a
-
 // __LINE__
 static int reg_macro_line();
 // __func__
@@ -249,27 +247,13 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 {blockcomment}      {/*do nothing*/}
 {linecomment}       {/*do nothing*/}
 {invalidcomment}    {
-	report_error("unterminated comment");
+	report_error("type A: unterminated comment");
 }
 .					{
-	report_error("stray '%s' in program", yytext);
+	report_error("type A: stray '%s' in program", yytext);
 }
 
 %%
-
-void reset_yylines() {
-	yycolumn = 1;
-	vector_popall(&yylines);
-}
-
-void store_current_line_head(char *line_head) {
-	while(vector_size(&yylines) < yylineno) {
-		// for block comment
-		vector_push(&yylines, &line_head);
-	}
-
-	vector_push(&yylines, &line_head);
-}
 
 #define RECORD_POSITION(pnd) \
 	pnd->location.first_line = yylloc.first_line; \
@@ -382,15 +366,15 @@ static int node_invalid_num() {
 	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
 
 	if(strseek(yytext, '.')) {
-		report_error("invalid digit '%s' in floating constant", yytext);
+		error_at(pnd, "type A: invalid digit '%s' in floating constant", yytext);
 	}else if(yytext[0] == '0') {
 		if(yytext[1] == 'x' || yytext[1] == 'X') {
-			report_error("invalid digit '%s' in hexadecimal constant", yytext);
+			error_at(pnd, "type A: invalid digit '%s' in hexadecimal constant", yytext);
 		}else{
-			report_error("invalid digit '%s' in octal constant", yytext);
+			error_at(pnd, "type A: invalid digit '%s' in octal constant", yytext);
 		}
 	}else{
-		report_error("invalid digit '%s' in decimal constant", yytext);
+		error_at(pnd, "type A: invalid digit '%s' in decimal constant", yytext);
 	}
 	return NUM;
 }
@@ -547,9 +531,37 @@ char* register_string(const char *str) {
 	return buf;
 }
 
+void store_current_line_head(char *line_head) {
+	while(vector_size(&yylines) < yylineno) {
+		// for block comment
+		vector_push(&yylines, &line_head);
+	}
+
+	vector_push(&yylines, &line_head);
+}
+
+void reset_yylines() {
+	yylineno = 1;
+	yycolumn = 1;
+	vector_popall(&yylines);
+#ifndef __DEBUG__
+#warning "set yycurline to NULL if compile error"
+#endif
+	yycurline = YY_CURRENT_BUFFER->yy_ch_buf;
+	store_current_line_head(yycurline);
+}
+
 
 YY_BUFFER_STATE yy_current_buffer() {
 	return YY_CURRENT_BUFFER;
+}
+
+void scan_from_string(const char *string) {
+	YY_BUFFER_STATE buffer_state = yy_scan_string(string);
+	yy_switch_to_buffer(buffer_state);
+	reset_yylines();
+	yyparse();
+	yylex_destroy();
 }
 
 #ifndef __DEBUG__
