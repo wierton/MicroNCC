@@ -1,7 +1,8 @@
 #define __AST_C__
 #include "front-com.h"
 
-#define MAX_SIZE (1024*1024*2)
+// active node
+node_t *active_node;
 
 static mem_pool_t ndpool;
 node_t *astroot = NULL;
@@ -72,6 +73,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 		if(get_child_node(parent_node, RC))
 			decrease_scope_depth();
 
+		active_node = parent_node;
 		syntax_analysis(parent_node);
 	}
 

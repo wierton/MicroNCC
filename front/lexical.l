@@ -34,7 +34,7 @@ void store_current_line_head(char *);
 char *yycurline;
 
 // point to last_node
-node_t *last_node = NULL;
+node_t *active_node = NULL;
 
 // store all available line head
 vec_t yylines;
@@ -82,6 +82,8 @@ static int node_reg(int syntaxval);
 static int node_relop(int token);
 // assign operator: <<=, >>=, +=, -=, *=, /=
 static int node_equop(int token);
+// invalid token
+static void node_invalid_token();
 
 %}
 
@@ -100,7 +102,7 @@ id               [_a-zA-Z][_a-zA-Z0-9]*
 nb               [ \t\f\r]*
 blockcomment     (?s:\/\*([^\*]|\*[^\/])*\*\/)
 linecomment      \/\/.*$
-invalidcomment   \/\*([^\*]|\*[^\/])*$
+invalidcomment   \/\*([^\*]|\*[^\/])*
 
 %%
 ^{nb}#{nb}define    {return node_sym(MACRO_DEFINE);}
@@ -247,9 +249,26 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 {blockcomment}      {/*do nothing*/}
 {linecomment}       {/*do nothing*/}
 {invalidcomment}    {
+	int old_lineno = yylineno;
+	yylineno = active_node->location.last_line;
+	for(int i = 0; i < yyleng; i++)
+		if(yytext[i] == '\n') {
+			store_current_line_head(&yytext[i + 1]);
+		}
+
+	node_t *pnd = new_node();
+	pnd->location.first_line = active_node->location.last_line;
+	pnd->location.last_line = active_node->location.last_line;
+	pnd->location.first_column = yylloc.last_column;
+	pnd->location.last_column = yylloc.last_column;
+
+	active_node = pnd;
 	report_error("type A: unterminated comment");
+
+	yylineno = old_lineno;
 }
 .					{
+	node_invalid_token();
 	report_error("type A: stray '%s' in program", yytext);
 }
 
@@ -261,12 +280,12 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 	pnd->location.first_column = yylloc.first_column; \
 	pnd->location.last_column = yylloc.last_column;
 
-#define NODE_SET_VALUE(pnd, _token, _production) \
-	last_node = yylval.pnd; \
-	yylval.pnd = pnd; \
-	pnd->token = _token; \
-	pnd->production = _production; \
-	RECORD_POSITION(pnd);
+#define NODE_SET_VALUE(_pnd, _token, _production) \
+	yylval.pnd = _pnd; \
+	active_node = yylval.pnd; \
+	_pnd->token = _token; \
+	_pnd->production = _production; \
+	RECORD_POSITION(_pnd);
 
 static int node_qulfr(int token, int qulfr) {
 	node_t *pnd = new_node();
@@ -377,6 +396,11 @@ static int node_invalid_num() {
 		error_at(pnd, "type A: invalid digit '%s' in decimal constant", yytext);
 	}
 	return NUM;
+}
+
+static void node_invalid_token() {
+	static node_t node;
+	NODE_SET_VALUE((&node), 0, 0);
 }
 
 static int node_reg(int token) {

@@ -52,4 +52,11 @@ typedef unsigned char bool;
 #define DWORD4_PART3(a) (((a)>> 8) & 0xff)
 #define DWORD4_PART4(a) ((a) & 0xff)
 
+#define wt_assert(cond, ...) do { \
+	if(!(cond)) { \
+		fprintf(stderr, __VA_ARGS__); \
+		assert(0); \
+	} \
+} while(0)
+
 #endif

@@ -22,6 +22,8 @@ extern bool is_syntax_error;
 extern int last_error;
 // report_tag
 static char *report_tag;
+// active node
+node_t *active_node;
 
 // lost character at end of yytext
 char yy_end_char();
@@ -67,7 +69,9 @@ int report_at(location_t *location) {
 		line_end = line_width;
 	}
 
-	assert(last_line < vector_size(&yylines));
+	wt_assert(last_line < vector_size(&yylines),
+			"last_line:%d, sizeof(yylines):%lu, newest_line:%s$\n",
+			last_line, vector_size(&yylines), lps[vector_size(&yylines) - 1]);
 
 	int is_curline_newest = (last_line + 1 == vector_size(&yylines));
 
@@ -101,7 +105,7 @@ int report_at(location_t *location) {
 				if(is_curline_newest && !is_output_end_char) {
 					if(end_char == '\t')
 						fputc(' ', stderr);
-					else if(end_char == '\n')
+					else if(end_char == '\n' || end_char == 0)
 						inner_break = 1;
 					else
 						fputc(end_char, stderr);
@@ -129,16 +133,9 @@ int report_at(location_t *location) {
 	return 0;
 }
 
-int report_with_tag(char *tag) {
-	location_t location = {
-		.first_line = yylineno,
-		.last_line = yylineno,
-		.first_column = yycolumn,
-		.last_column = yycolumn
-	};
-
+int report_at_active_node(char *tag) {
 	report_tag = tag;
-	report_at(&location);
+	report_at(&(active_node->location));
 	return 0;
 }
 
@@ -154,6 +151,7 @@ int report_with_tag(char *tag) {
 	} \
 	_nbytes; \
 })
+
 
 int error_at(node_t *node, const char *format, ...) {
 	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
@@ -174,7 +172,7 @@ int note_at(node_t *node, const char *format, ...) {
 int report_warning(const char *format, ...) {
 	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
-	report_with_tag("\033[1;35mwarning\033[0m");
+	report_at_active_node("\033[1;35mwarning\033[0m");
 
 	return nbytes_write;
 }
@@ -182,7 +180,7 @@ int report_warning(const char *format, ...) {
 int report_sorry(const char *format, ...) {
 	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
-	report_with_tag("\033[1;31msorry\033[0m");
+	report_at_active_node("\033[1;31msorry\033[0m");
 
 	return nbytes_write;
 }
@@ -192,7 +190,7 @@ int report_error(const char *format, ...) {
 
 	is_syntax_error = true;
 
-	report_with_tag("\033[1;31merror\033[0m");
+	report_at_active_node("\033[1;31merror\033[0m");
 
 	return nbytes_write;
 }
@@ -201,7 +199,7 @@ int report_error(const char *format, ...) {
 int report_fatal(const char *format, ...) {
 	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
-	report_with_tag("\033[1;31merror\033[0m");
+	report_at_active_node("\033[1;31merror\033[0m");
 
 	exit(0);
 
