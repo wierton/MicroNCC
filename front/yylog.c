@@ -32,11 +32,13 @@ int report_at(int lineno, int column, int length) {
 
 	int line_start = 0;
 
-	int line_end = 0; // FIXME
+	int nbyte_put = 0;
 
-	logw("%d, %d, %d\n", lineno, column, length);
+	int token_end = column + length;
 
-	assert(lineno <= vector_size(&yylines));
+	assert(lineno < vector_size(&yylines));
+
+	int is_curline_newest = (lineno + 1 == vector_size(&yylines));
 
 
 	if(is_report_to_stdout) {
@@ -46,20 +48,35 @@ int report_at(int lineno, int column, int length) {
 		return 0;
 	}
 
-	if(line_end > line_width) {
-		line_start = line_end - line_width;
+	if(token_end > line_width) {
+		line_start = token_end - line_width;
 	}
 
-	for(int i = line_start; i < line_end; i++) {
-		if(lp[i] == '\t')
+	char end_char = yy_end_char();
+	int lp_ptr = line_start;
+	int is_output_end_char = 0;
+
+	while(nbyte_put < line_width && lp[lp_ptr] != '\n') {
+		if(lp[lp_ptr] == '\t') {
 			fputc(' ', stderr);
-		else if(lp[i] == 0)
-			fputc(yy_end_char(), stderr);
-		else
-			fputc(lp[i], stderr);
-		line_end ++;
-		if(line_end >= line_width)
-			break;
+		} else if(lp[lp_ptr] == 0) {
+			if(is_curline_newest && !is_output_end_char) {
+				if(end_char == '\t')
+					fputc(' ', stderr);
+				else if(end_char == '\n')
+					break;
+				else
+					fputc(end_char, stderr);
+
+				is_output_end_char = 1;
+			} else {
+				break;
+			}
+		} else {
+			fputc(lp[lp_ptr], stderr);
+		}
+		nbyte_put ++;
+		lp_ptr ++;
 	}
 	fputc('\n', stderr);
 
@@ -71,6 +88,8 @@ int report_at(int lineno, int column, int length) {
 	for(int i = 0; i < length; i++)
 		eprintf("^");
 	eprintf("\033[0m\n");
+
+	logw("byte_write:%d, length:%d\n\n", nbyte_put, length);
 
 	return 0;
 }
