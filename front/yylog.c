@@ -56,9 +56,14 @@ int report_at(int lineno, int column, int length) {
 	int lp_ptr = line_start;
 	int is_output_end_char = 0;
 
-	while(nbyte_put < line_width && lp[lp_ptr] != '\n') {
+	while(nbyte_put < line_width) {
 		if(lp[lp_ptr] == '\t') {
 			fputc(' ', stderr);
+		} else if(lp[lp_ptr] == '\n') {
+			if(lp_ptr + 1 < token_end)
+				continue;
+			else
+				break;
 		} else if(lp[lp_ptr] == 0) {
 			if(is_curline_newest && !is_output_end_char) {
 				if(end_char == '\t')
@@ -75,6 +80,7 @@ int report_at(int lineno, int column, int length) {
 		} else {
 			fputc(lp[lp_ptr], stderr);
 		}
+
 		nbyte_put ++;
 		lp_ptr ++;
 	}
@@ -88,8 +94,6 @@ int report_at(int lineno, int column, int length) {
 	for(int i = 0; i < length; i++)
 		eprintf("^");
 	eprintf("\033[0m\n");
-
-	logw("byte_write:%d, length:%d\n\n", nbyte_put, length);
 
 	return 0;
 }
