@@ -8,6 +8,7 @@ int func(A a) {
 
 int main() {
 	A a;
+	a;
 	(int)1;
 	(int *)&a;
 	(A*)&a;

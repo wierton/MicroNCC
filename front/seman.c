@@ -369,6 +369,8 @@ void analyse_declnspec_is_typequlfr_declnspec(node_t *root) {
 	root->dt = declnspec->dt;
 }
 
+
+
 // StarList
 void analyse_starlist_is_mult(node_t *root) {
 	// cv.t records pointer level
@@ -578,6 +580,34 @@ void analyse_directabstdeclr_is_self_lb_exp_rb(node_t *root) {
 	}
 
 	root->eni.bkt = &(dt->dt);
+}
+
+void analyse_directabstdeclr_is_lp_rp(node_t *root) {
+}
+
+void analyse_directabstdeclr_is_argslist(node_t *root) {
+}
+
+void analyse_directabstdeclr_is_self_lp_rp(node_t *root) {
+}
+
+void analyse_directabstdeclr_is_self_argslist(node_t *root) {
+}
+
+
+// TypeName
+void analyse_typename_is_declnspec(node_t *root) {
+	node_t *declnspec = get_child_node_w(root, DeclnSpec);
+	root->dt = declnspec->dt;
+}
+
+void analyse_typename_is_declnspec_abstdeclr(node_t *root) {
+	node_t *declnspec = get_child_node_w(root, DeclnSpec);
+	node_t *abstdeclr = get_child_node_w(root, AbstDeclr);
+
+	*(abstdeclr->eni.bkt) = declnspec->dt;
+
+	root->dt = abstdeclr->dt;
 }
 
 // IdList
@@ -1228,6 +1258,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 		// FIXME:
 		int rel = compare_type(fa->dt, exp->dt);
+		logw("%s, %s\n", type_format(fa->dt), type_format(exp->dt));
 		if(rel < 0) {
 			error_at(exp, "candidate function not viable: no known conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
 		}
@@ -1630,6 +1661,23 @@ static SemanFunc analyse_function[] = {
 	[AST_DirectDeclr_is_DirectDeclr_LP_ParaTypeList_RP] = analyse_directdeclr_is_self_func_argslist,
 	[AST_DirectDeclr_is_DirectDeclr_LP_IdList_RP] = analyse_directdeclr_is_self_func_argslist,
 	[AST_DirectDeclr_is_DirectDeclr_LP_RP] = analyse_directdeclr_is_self_func_lp_rp,
+
+	[AST_AbstDeclr_is_StarList] = analyse_abstdeclr_is_starlist,
+	[AST_AbstDeclr_is_DirectAbstDeclr] = analyse_abstdeclr_is_directabstdeclr,
+	[AST_AbstDeclr_is_StarList_DirectAbstDeclr] = analyse_abstdeclr_is_starlist_directabstdeclr,
+	[AST_DirectAbstDeclr_is_LP_AbstDeclr_RP] = analyse_directabstdeclr_is_lp_abstdeclr_rp,
+	[AST_DirectAbstDeclr_is_LB_RB] = analyse_directabstdeclr_is_lb_rb,
+	[AST_DirectAbstDeclr_is_LB_Exp_RB] = analyse_directabstdeclr_is_lb_exp_rb,
+	[AST_DirectAbstDeclr_is_DirectAbstDeclr_LB_RB] = analyse_directabstdeclr_is_self_lb_rb,
+	[AST_DirectAbstDeclr_is_DirectAbstDeclr_LB_Exp_RB] = analyse_directabstdeclr_is_self_lb_exp_rb,
+	[AST_DirectAbstDeclr_is_LP_RP] = analyse_directabstdeclr_is_lp_rp,
+	[AST_DirectAbstDeclr_is_LP_ParaTypeList_RP] = analyse_directabstdeclr_is_argslist,
+	[AST_DirectAbstDeclr_is_DirectAbstDeclr_LP_RP] = analyse_directabstdeclr_is_self_lp_rp,
+	[AST_DirectAbstDeclr_is_DirectAbstDeclr_LP_ParaTypeList_RP] = analyse_directabstdeclr_is_self_argslist,
+
+	[AST_TypeName_is_DeclnSpec] = analyse_typename_is_declnspec,
+	[AST_TypeName_is_DeclnSpec_AbstDeclr] = analyse_typename_is_declnspec_abstdeclr,
+
 	[AST_ParaList_is_ParaDecln] = analyse_paralist,
 	[AST_ParaList_is_ParaList_COMMA_ParaDecln] = analyse_paralist,
 	[AST_ParaTypeList_is_ParaList] = analyse_paratypelist,
