@@ -74,6 +74,8 @@ static int node_class(int token, int class_storage);
 static int node_type(int rawtoken, int typeinfo);
 // invalid number
 static int node_invalid_num();
+// blank
+static int node_blank(int token);
 // number
 static int node_num(int specval);
 // id, string, literal
@@ -185,9 +187,9 @@ invalidcomment   \/\*([^\*]|\*[^\/])*
 						yycurline = yytext + 1;
 						yycolumn = 1;
 						store_current_line_head(yycurline);
-						return node_sym(NEWLINE);
+						return node_blank(NEWLINE);
 					}
-[ \t\r\f]+          {return node_sym(SPACE);}
+[ \t\r\f]+          {return node_blank(SPACE);}
 
 void                {return node_type(VOID, MAKE_WORD(SpecTypeVoid, false));}
 bool                {return node_type(BOOL, MAKE_WORD(SpecTypeUint8, false));}
@@ -286,6 +288,16 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 	_pnd->token = _token; \
 	_pnd->production = _production; \
 	RECORD_POSITION(_pnd);
+
+static int node_blank(int token) {
+	node_t *pnd = new_node();
+
+	yylval.pnd = pnd;
+	pnd->token = token;
+	RECORD_POSITION(pnd);
+
+	return token;
+}
 
 static int node_qulfr(int token, int qulfr) {
 	node_t *pnd = new_node();
@@ -405,6 +417,7 @@ static void node_invalid_token() {
 
 static int node_reg(int token) {
 	node_t *pnd = new_node();
+	node_t *last_node = active_node;
 	NODE_SET_VALUE(pnd, token, 0);
 
 	switch(token) {
@@ -424,7 +437,9 @@ static int node_reg(int token) {
 
 			ident_info_t *find_variable(char *id);
 			ident_info_t *ii = find_variable(yytext);
-			if(ii && (ii->vi.qulfr & QulfrTypedef)) {
+			if(last_node->token != CompType
+			&& ii && (ii->vi.qulfr & QulfrTypedef)) {
+				set_break();
 				pnd->token = TYPE_NAME;
 				token = TYPE_NAME;
 				pnd->dt = ii->dt;

@@ -1227,7 +1227,9 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 		node_t *exp = get_child_node_w(explist, Exp);
 
 		// FIXME:
-		if(compare_type(fa->dt, exp->dt)) {
+		int rel = compare_type(fa->dt, exp->dt);
+		if(rel < 0) {
+			error_at(exp, "candidate function not viable: no known conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
 		}
 
 		fa = fa->next;

@@ -195,7 +195,10 @@ int compare_type(type_t *dtA, type_t *dtB) {
 
 	int rel = get_type_relation(dtA->bt, dtB->bt);
 	if(rel == 0) {
-		return -1;
+		if(dtA == dtB)
+			return 0;
+		else
+			return -1;
 	} else {
 		return rel;
 	}
