@@ -30,7 +30,10 @@ ident_info_t *push_variable_into_scope(int depth, char *id, type_t *type, node_t
 
 	if((ve = hash_get(&ht[depth], (void*)id, strlen(id))) != NULL) {
 		if(ve->vi.symness == SymbolStrong) {
-			error_at(node, "redefinition of '%s'", id);
+			if(ve->dt->bt == SpecTypeFunction)
+				error_at(node, "type 4: redefinition of function '%s'", id);
+			else
+				error_at(node, "type 3: redefinition of '%s'", id);
 			note_at(ve->node, "previous definition here");
 			return ve;
 		}
@@ -61,7 +64,7 @@ void check_function_declaration() {
 		while(he) {
 			ident_info_t *ii = he->value;
 			if(ii->vi.symness == SymbolFuncDecln) {
-				warning_at(ii->node, "function '%s' declared but not defined", ii->id);
+				warning_at(ii->node, "type 18: function '%s' declared but not defined", ii->id);
 			}
 
 			he = he->next;
@@ -179,7 +182,7 @@ void push_and_check_function(node_t *declr, int depth, int symness) {
 		type_t *dt2 = declr->dt;
 
 		if(dt1->ret != dt2->ret) {
-			error_at(declr, "conflicting return types for function '%s'", declr->id);
+			error_at(declr, "type 19: conflicting return types for function '%s'", declr->id);
 			note_at(ii->node, "previous declaration here");
 
 			push_variable_into_scope(depth,
@@ -191,7 +194,7 @@ void push_and_check_function(node_t *declr, int depth, int symness) {
 		func_arg_t *fa2 = dt2->fa;
 		while(fa1 && fa2) {
 			if(fa1->dt != fa2->dt) {
-				error_at(fa1->node, "conflicting argument types for function '%s'", declr->id);
+				error_at(fa1->node, "type 19: conflicting argument types for function '%s'", declr->id);
 				note_at(fa2->node, "previous declaration here");
 				break;
 			}
@@ -201,7 +204,7 @@ void push_and_check_function(node_t *declr, int depth, int symness) {
 		}
 
 		if((!fa1 && fa2) || (fa1 && !fa2)) {
-			error_at(declr, "conflicting argument types for function '%s'", declr->id);
+			error_at(declr, "type 19: conflicting argument types for function '%s'", declr->id);
 			note_at(ii->node, "previous declaration here");
 		}
 
@@ -209,7 +212,7 @@ void push_and_check_function(node_t *declr, int depth, int symness) {
 		ii->dt = declr->dt;
 		ii->vi.symness = symness;
 	} else {
-		error_at(declr, "conflicting types of function '%s'", declr->id);
+		error_at(declr, "type 4: redefinition of function '%s'", declr->id);
 		note_at(ii->node, "previous definition here");
 	}
 }
@@ -262,7 +265,7 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 		if(qualifier & QulfrTypedef) {
 			// FIXME:
 			if(initordeclr->production != AST_InitorDeclr_is_Declr) {
-				error_at(root, "illegal initilizer for typedef statement (only variables can be initilzied)");
+				error_at(root, "type B: illegal initilizer for typedef statement (only variables can be initilzied)");
 			} else {
 				ident_info_t *ii = push_variable(initordeclr->id,
 					   declnspec->dt, initordeclr);
@@ -374,10 +377,10 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 			root->eni = exp->eni;
 			push_variable(id, type, idnode);
 		}else{
-			error_at(exp, "enumerator value for '%s' is not an integer constant", id);
+			error_at(exp, "type B: enumerator value for '%s' is not an integer constant", id);
 		}
 	}else{
-		error_at(exp, "enumerator value for '%s' is not an integer constant", id);
+		error_at(exp, "type B: enumerator value for '%s' is not an integer constant", id);
 	}
 }
 
@@ -614,11 +617,11 @@ void analyse_directabstdeclr_is_lb_exp_rb(node_t *root) {
 		if(rel & CBitop) {
 			dt->dim = exp->eni.i32;
 		} else {
-			error_at(exp, "subscripted value is not integer");
+			error_at(exp, "type B: subscripted value is not integer");
 		}
 	} else {
 		dt->dim = 0;
-		error_at(exp, "subscripted value is not constant");
+		error_at(exp, "type B: subscripted value is not constant");
 	}
 
 	root->eni.bkt = &(dt->dt);
@@ -651,11 +654,11 @@ void analyse_directabstdeclr_is_self_lb_exp_rb(node_t *root) {
 		if(rel & CBitop) {
 			dt->dim = exp->eni.i32;
 		} else {
-			error_at(exp, "subscripted value is not integer");
+			error_at(exp, "type B: subscripted value is not integer");
 		}
 	} else {
 		dt->dim = 0;
-		error_at(exp, "subscripted value is not constant");
+		error_at(exp, "type B: subscripted value is not constant");
 	}
 
 	root->eni.bkt = &(dt->dt);
@@ -780,7 +783,7 @@ void analyse_directdeclr_is_self_index(node_t *root) {
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 
 	if(directdeclr->dt->bt == SpecTypeFunction) {
-		error_at(root, "function declarator cannot followed by array declarator");
+		error_at(root, "type B: function declarator cannot followed by array declarator");
 	}
 
 	type_t *dt = new_spec();
@@ -793,7 +796,7 @@ void analyse_directdeclr_is_self_index(node_t *root) {
 	} else {
 		if(directdeclr->production == AST_DirectDeclr_is_DirectDeclr_LB_RB
 		|| directdeclr->production == AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB) {
-			error_at(root, "array type cannot followed by incomplete element type");
+			error_at(root, "type B: array type cannot followed by incomplete element type");
 			dt->dim = 0;
 		} else {
 			dt->dim = -1; // nil index
@@ -941,7 +944,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 	if(ii) {
 		root->dt = ii->dt;
 	} else {
-		error_at(idnode, "struct identifier '%s' has not been declared\n", id);
+		error_at(idnode, "type 17: struct identifier '%s' has not been declared\n", id);
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 	}
 }
@@ -1247,7 +1250,7 @@ void analyse_stmt_is_return(node_t *root) {
 	type_t *dt = active_function->dt->ret;
 
 	if(dt->bt != SpecTypeVoid) {
-		error_at(root, "non-void function '%s' should return a value", active_function->id);
+		error_at(root, "type B: non-void function '%s' should return a value", active_function->id);
 	}
 }
 
@@ -1256,18 +1259,18 @@ void analyse_stmt_is_return_exp(node_t *root) {
 	type_t *dt = active_function->dt->ret;
 
 	if(dt->bt == SpecTypeVoid) {
-		error_at(exp, "void function '%s' should not return a value", active_function->id);
+		error_at(exp, "type B: void function '%s' should not return a value", active_function->id);
 		return;
 	}
 
 	
 	int rel = compare_type(dt, exp->dt);
 	if(rel < 0) {
-		error_at(exp, "return value type mismatched for function '%s'", active_function->id);
+		error_at(exp, "type 8: return value type mismatched for function '%s'", active_function->id);
 	} else if((rel & CMoreAccurate) && !(rel & CLessAccurate)) {
-		warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
+		warning_at(exp, "type 8: implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
 	} else if(!(rel & CMoreAccurate) && (rel & CLessAccurate)) {
-		warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
+		warning_at(exp, "type 8: implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
 	}
 }
 
@@ -1279,7 +1282,7 @@ void analyse_exp_is_id(node_t *root) {
 	char *id = idnode->id;
 	ident_info_t *ve = find_variable(id);
 	if(!ve) {
-		error_at(idnode, "undeclared identifier '%s'", id);
+		error_at(idnode, "type 1: undeclared identifier '%s'", id);
 		root->dt = convert_btype_to_pointer(SpecTypeInt32);
 		push_variable(id, convert_btype_to_pointer(SpecTypeBad), idnode);
 	}else{
@@ -1331,15 +1334,15 @@ void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
 	node_t *index = get_child_node_with_skip_w(root, Exp, 1);
 
 	if(exp->dt->bt != SpecTypeArray && exp->dt->bt != SpecTypePointer) {
-		error_at(exp, "expression subscripted is not an array or a pointer");
+		error_at(exp, "type 10: expression subscripted is not an array or a pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
 
 	int rel = get_type_relation(index->dt->bt, index->dt->bt);
 	if(!(rel & CBitop)) {
-		error_at(index, "array subscript is not an integer");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		error_at(index, "type 12: array subscript is not an integer");
+		root->dt = exp->dt->dt;
 		return;
 	}
 
@@ -1368,13 +1371,13 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 	type_t *dt = callable_object(exp->dt);
 
 	if(dt == NULL) {
-		error_at(exp, "called object is not a function or function pointer");
+		error_at(exp, "type 11: called object is not a function or function pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
 
 	if(dt->fa) {
-		error_at(exp, "candidate function not viable, require arguments, but no arguments is given");
+		error_at(exp, "type 9: candidate function not viable, require arguments, but no arguments is given");
 	}
 
 	root->dt = dt->ret;
@@ -1386,7 +1389,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	type_t *dt = callable_object(exp->dt);
 
 	if(dt == NULL) {
-		error_at(exp, "called object is not a function or function pointer");
+		error_at(exp, "type 11: called object is not a function or function pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -1404,12 +1407,12 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 			if(is_structural_equivalent(fa->dt, exp->dt)) {
 				warning_at(exp, "use of structural equivalence is not suggested");
 			} else {
-				error_at(exp, "candidate function not viable: no known conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
+				error_at(exp, "type 9: candidate function not viable: no known conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
 			}
 		} else if((rel & CMoreAccurate) && !(rel & CLessAccurate)) {
-			warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
+			warning_at(exp, "type 9: implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
 		} else if(!(rel & CMoreAccurate) && (rel & CLessAccurate)) {
-			warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
+			warning_at(exp, "type 9: implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
 		}
 
 		fa = fa->next;
@@ -1417,9 +1420,9 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	}
 
 	if(!fa && explist) {
-		error_at(root, "too much arguments for this function call");
+		error_at(root, "type 9: too much arguments for this function call");
 	} else if(fa && !explist) {
-		error_at(root, "too few arguments for this function call");
+		error_at(root, "type 9: too few arguments for this function call");
 	}
 
 	root->dt = dt->ret;
@@ -1431,7 +1434,7 @@ void analyse_exp_is_dot_member(node_t *root) {
 	if(exp->dt->bt != SpecTypeStruct
 	&& exp->dt->bt != SpecTypeUnion) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "member reference target base type is not a structure or union");
+		error_at(exp, "type 13: member reference target base type is not a structure or union");
 		return;
 	}
 
@@ -1441,7 +1444,7 @@ void analyse_exp_is_dot_member(node_t *root) {
 
 	if(!uf) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(idnode, "no member named '%s' in target expression", idnode->id);
+		error_at(idnode, "type 14: no member named '%s' in target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
 		root->eni.uf = uf; // bind uf
@@ -1453,7 +1456,7 @@ void analyse_exp_is_ptr_member(node_t *root) {
 
 	if(exp->dt->bt != SpecTypePointer) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "member reference target type is not a pointer");
+		error_at(exp, "type B: member reference target type is not a pointer");
 		return;
 	}
 
@@ -1461,7 +1464,7 @@ void analyse_exp_is_ptr_member(node_t *root) {
 
 	if(dt->bt != SpecTypeStruct
 	&& dt->bt != SpecTypeUnion) {
-		error_at(exp, "member reference target base type is not a structure or union");
+		error_at(exp, "type B: member reference target base type is not a structure or union");
 		return;
 	}
 
@@ -1470,7 +1473,7 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	uos_field_t *uf = find_member(dt, idnode->id);
 
 	if(!uf) {
-		error_at(idnode, "no member named '%s' in target expression", idnode->id);
+		error_at(idnode, "type B: no member named '%s' in target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
 		root->eni.uf = uf; // bind uf
@@ -1485,7 +1488,7 @@ void analyse_exp_is_take_addr(node_t *root) {
 
 	if(exp->eni.et.lrv == ExpTypeRightValue) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "cannot take the address of an rvalue of target type");
+		error_at(exp, "type B: cannot take the address of an rvalue of target type");
 		return;
 	}
 
@@ -1504,7 +1507,7 @@ void analyse_exp_is_indirection(node_t *root) {
 
 	if(exp->dt->bt != SpecTypePointer) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "indirection requires pointer operand");
+		error_at(exp, "type B: indirection requires pointer operand");
 		return;
 	}
 
@@ -1521,7 +1524,7 @@ void analyse_inc_or_dec(node_t *root, int lrv) {
 	root->eni.et.lrv = lrv;
 
 	if(exp->eni.et.lrv == ExpTypeRightValue) {
-		error_at(exp, "rvalue can't be assignable");
+		error_at(exp, "type B: rvalue can't be assignable");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -1529,7 +1532,7 @@ void analyse_inc_or_dec(node_t *root, int lrv) {
 	if(rel & CAddSub) {
 		root->dt = exp->dt;
 	} else {
-		error_at(root, "illegal operand to increment or decrement");
+		error_at(root, "type B: illegal operand to increment or decrement");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 	}
 }
@@ -1557,7 +1560,7 @@ int analyse_unary_operator(node_t *root, int vrel) {
 		root->dt = exp->dt;
 		return 0;
 	} else {
-		error_at(root, "wrong type argument to unary operator");
+		error_at(root, "type B: wrong type argument to unary operator");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return -1;
 	}
@@ -1626,7 +1629,7 @@ int analyse_binary_operator(node_t *root, int vrel) {
 		return 0;
 	} else {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(root, "illegal operands to binary expression");
+		error_at(root, "type 7: illegal operands to binary expression");
 		return -1;
 	}
 }
@@ -1641,22 +1644,22 @@ type_t *implicit_type_conversion(node_t *exp1, node_t *exp2) {
 	} else if(rel & CMoreAccurate) {
 		rel = get_type_relation(dt1->bt, SpecTypeInt32);
 		if(rel & CLessAccurate) {
-			warning_at(exp2, "implicit conversion from '%s' to 'int'",
+			warning_at(exp2, "type 7: implicit conversion from '%s' to 'int'",
 					type_format(dt2));
 			return convert_btype_to_pointer(SpecTypeInt32);
 		} else {
-			warning_at(exp2, "implicit conversion from '%s' to '%s'",
+			warning_at(exp2, "type 7: implicit conversion from '%s' to '%s'",
 					type_format(dt2), type_format(dt1));
 			return dt1;
 		}
 	} else if(rel & CLessAccurate) {
 		rel = get_type_relation(dt2->bt, SpecTypeInt32);
 		if(rel & CLessAccurate) {
-			warning_at(exp1, "implicit conversion from '%s' to 'int'",
+			warning_at(exp1, "type 7: implicit conversion from '%s' to 'int'",
 					type_format(dt1));
 			return convert_btype_to_pointer(SpecTypeInt32);
 		} else {
-			warning_at(exp1, "implicit conversion from '%s' to '%s'",
+			warning_at(exp1, "type 7: implicit conversion from '%s' to '%s'",
 					type_format(dt1), type_format(dt2));
 			return dt2;
 		}
@@ -1673,7 +1676,7 @@ void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
 	if(!(rel & CMultDiv)) {
-		error_at(root, "invalid operands to binary expression");
+		error_at(root, "type B: invalid operands to binary expression");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -1690,7 +1693,7 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
 	if(!(rel & CAddSub)) {
-		error_at(root, "invalid operands to binary expression");
+		error_at(root, "type B: invalid operands to binary expression");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -1744,7 +1747,7 @@ void analyse_exp_is_assignop(node_t *root) {
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
 	if(exp1->eni.et.lrv == ExpTypeRightValue) {
-		error_at(exp1, "rvalue is not assignable");
+		error_at(exp1, "type 6: rvalue is not assignable");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -1758,14 +1761,14 @@ void analyse_exp_is_assignop(node_t *root) {
 		if((rel & CLessAccurate) && (rel & CMoreAccurate)) {
 			root->dt = exp1->dt;
 		} else {
-			warning_at(root, "implicit conversion from '%s' to '%s'", type_format(exp2->dt), type_format(exp1->dt));
+			warning_at(root, "type 5: implicit conversion from '%s' to '%s'", type_format(exp2->dt), type_format(exp1->dt));
 		}
 	} else {
 		if(is_structural_equivalent(exp1->dt, exp2->dt)) {
 			warning_at(root, "use of structural equivalence is not suggested");
 			root->dt = exp1->dt;
 		} else {
-			error_at(root, "type mismatched for assignment");
+			error_at(root, "type 5: type mismatched for assignment");
 			root->dt = convert_btype_to_pointer(SpecTypeBad);
 		}
 	}

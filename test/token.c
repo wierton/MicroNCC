@@ -79,10 +79,12 @@ int main(){
 	do{/*statement*/b=3;}while(1);
 	for(/*st*/c=0;/*cond*/c+12;/*step*/c=c+1){c=c+1;};
 
+	id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id_id;
+
 	return 0;
 }
 /*
  * // unterminated comment
  *
  *
- * o00o0o0oooo000oooo00000000ooo000ooo0oo
+ * o00o0o0oooo000oooo00000000ooo000ooo0o456o
