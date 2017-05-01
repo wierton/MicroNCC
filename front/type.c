@@ -108,21 +108,21 @@ size_t get_width_of_btype(uint32_t bt) {
 static int type_relations[TYPE_CNT][TYPE_CNT];
 
 void construct_type_relations() {
-	for(int i = SpecTypeInt8; i < SpecTypeFloat64; i++) {
-		for(int j = SpecTypeInt8; j < SpecTypeFloat64; j++) {
+	for(int i = SpecTypeInt8; i <= SpecTypeFloat64; i++) {
+		for(int j = SpecTypeInt8; j <= SpecTypeFloat64; j++) {
 			type_relations[i][j] = CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic;
 			if(i <= j) type_relations[i][j] |= CLessAccurate;
 			if(i >= j) type_relations[i][j] |= CMoreAccurate;
 		}
 	}
-	for(int i = SpecTypeInt8; i < SpecTypeFloat64; i++) {
+	for(int i = SpecTypeInt8; i <= SpecTypeFloat64; i++) {
 		//float and/or bit
 		type_relations[i][SpecTypeFloat32] &= ~CBitop;
 		type_relations[SpecTypeFloat32][i] &= ~CBitop;
 		type_relations[i][SpecTypeFloat64] &= ~CBitop;
 		type_relations[SpecTypeFloat64][i] &= ~CBitop;
 	}
-	for(int i = SpecTypeInt8; i < SpecTypeUint64; i++) {
+	for(int i = SpecTypeInt8; i <= SpecTypeUint64; i++) {
 		//ptr op bit
 		type_relations[i][SpecTypePointer] |= CAssign | CAddSub | CRelop | CLogic;
 		type_relations[SpecTypePointer][i] |= CAssign | CAddSub | CRelop | CLogic;
