@@ -850,6 +850,8 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 	uos_field_t *uft = NULL;
 
+	increase_scope_depth();
+
 	// backfill offset and bitwise width
 	int offset = 0, union_w = 0;
 	node_t *iter_cdl = compdeclnlist;
@@ -868,6 +870,9 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 				uos_field_t *uf = dt->uf;
 
 				while(uf) {
+					if(uf->id)
+						push_variable(uf->id, uf->dt, uf->node);
+
 					uf->off = offset;
 					if(uf->bw >= uos_w) {
 						uos_w = uf->bw;
@@ -882,6 +887,9 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 				uos_field_t *uf = dt->uf;
 
 				while(uf) {
+					if(uf->id)
+						push_variable(uf->id, uf->dt, uf->node);
+
 					uf->off = offset + uos_w;
 					uos_w += uf->bw;
 
@@ -902,6 +910,9 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 			uos_field_t *uf = compdecln->eni.ufh;
 
 			while(uf) {
+				if(uf->id)
+					push_variable(uf->id, uf->dt, uf->node);
+
 				uf->off = offset;
 
 				if(is_union){
@@ -918,6 +929,8 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 		iter_cdl = get_child_node(iter_cdl, CompDeclnList);
 	}
+
+	decrease_scope_depth();
 
 	if(is_union)
 		rdt->w = (union_w + 7) / 8;
@@ -1038,6 +1051,8 @@ void analyse_compdeclr_is_declr(node_t *root) {
 	uf->dt = declr->dt;
 	uf->next = NULL;
 
+	uf->node = root;
+
 	root->dt = declr->dt;
 
 	root->eni.ufh = uf;
@@ -1058,6 +1073,8 @@ void analyse_compdeclr_is_colon_exp(node_t *root) {
 	uf->dt = convert_btype_to_pointer(SpecTypeInt32);
 	uf->next = NULL;
 
+	uf->node = root;
+
 	root->eni.ufh = uf;
 
 	root->eni.bkt = NULL;
@@ -1074,6 +1091,8 @@ void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 	uf->bw = exp->eni.i32;
 	uf->dt = declr->dt;
 	uf->next = NULL;
+
+	uf->node = root;
 
 	root->dt = declr->dt;
 

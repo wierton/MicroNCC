@@ -297,6 +297,7 @@ typedef struct uos_field_t {
 	uint32_t off;                  // bitwise offset
 	struct type_t *dt;             // data type
 	struct uos_field_t *next;      // next member
+	struct node_t *node;           // bind node
 } uos_field_t;
 
 typedef struct func_arg_t {
