@@ -24,6 +24,8 @@ extern int last_error;
 static char *report_tag;
 // active node
 node_t *active_node;
+// filename
+extern char *global_current_filename;
 
 // lost character at end of yytext
 char yy_end_char();
@@ -82,8 +84,9 @@ int report_at(location_t *location) {
 	logw("column_start:%d, column_end:%d\n", column_start, column_end);
 	*/
 
-	eprintf("\033[1;37mline %d:%d:\033[0m %s: %s\n",
-			location->first_line, column, report_tag, yy_error_text);
+	eprintf("\033[1;37m%s:%d:%d:\033[0m %s: %s\n",
+			global_current_filename, location->first_line, column,
+			report_tag, yy_error_text);
 
 
 	int inner_break = 0;
@@ -125,7 +128,7 @@ int report_at(location_t *location) {
 		fputc(' ', stderr);
 	}
 
-	eprintf("\033[1;32m");
+	eprintf("\033[32m");
 	for(int i = 0; i < tag_token_length; i++)
 		eprintf("^");
 	eprintf("\033[0m\n");

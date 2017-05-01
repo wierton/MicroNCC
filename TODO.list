@@ -1,9 +1,13 @@
-1. DirectAbstDeclr
-2. vec_t lines [END]
-3. unary operator [END]
-4. find character repeated by flex at token end [END]
-5. improve report_error [END]
-6. pointer to self in struct or union
-7. backfill weak symbol
-8. redefinition member in struct or union [END]
-9. return value of function [END]
+1.  DirectAbstDeclr
+2.  [END] vec_t lines 
+3.  [END] unary operator 
+4.  [END] find character repeated by flex at token end 
+5.  [END] improve report_error 
+6.  pointer to self in struct or union
+7.  backfill weak symbol
+8.  [END] redefinition member in struct or union 
+9.  [END] return value of function 
+10. specify SpecTypeBad
+11. [END] [BUG] struct Position p; p.n;
+12. function declarator: int func(int, int);
+13. Initor

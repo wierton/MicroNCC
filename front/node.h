@@ -138,6 +138,7 @@ enum {
 enum {
 	SymbolStrong,
 	SymbolWeak,
+	SymbolFuncDecln,
 };
 
 /* =========================================================== */
@@ -304,6 +305,7 @@ typedef struct func_arg_t {
 	char *id;                      // NULL for ellipsis
 	struct type_t *dt;
 	struct func_arg_t *next;
+	struct node_t *node;           // bind node
 } func_arg_t;
 
 typedef struct type_t {

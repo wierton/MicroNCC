@@ -5,7 +5,7 @@
 
 #define __DEBUG__
 #define __DEBUG_LEVEL_2__
-#define DEBUG_MODULE "front/seman-.c"
+#define DEBUG_MODULE "front/seman.c"
 
 #define __32__
 
@@ -28,7 +28,7 @@ typedef unsigned char bool;
 #define INT_MAX 2147483647
 #define UINT_MAX 0xFFFFFFFF 
 
-//#define __DEBUG_LEX__
+
 
 /*common header files*/
 #include "lib/debug.h"

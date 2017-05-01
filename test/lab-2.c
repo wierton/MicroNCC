@@ -13,7 +13,7 @@ int main3() {
 	i[1.5] = 10;
 }
 
-struct Position {
+struct Position4 {
 	float x, y;
 };
 
@@ -22,17 +22,17 @@ int main4() {
 	i.x;
 }
 
-struct Position {
+struct Position5 {
 	float x, y;
 };
 
 int main5() {
-	struct Position p;
+	struct Position5 p;
 	if (p.n == 3.7)
 		return 0;
 }
 
-struct Position {
+struct Position6 {
 	float x, y;
 	int x;
 };
@@ -40,11 +40,11 @@ struct Position {
 int main6() {
 }
 
-struct Position {
+struct Position7 {
 	float x;
 };
 
-struct Position {
+struct Position7 {
 	int y;
 };
 
@@ -52,7 +52,7 @@ int main7() {
 }
 
 int main8() {
-	struct Position pos;
+	struct Position8 pos;
 }
 
 int main9() {
@@ -70,11 +70,11 @@ int main11() {
 	int i;
 }
 
-int func(int i) {
+int func12(int i) {
 	return i;
 }
 
-int func() {
+int func12() {
 	return 0;
 }
 
@@ -101,10 +101,10 @@ int main16() {
 	return j;
 }
 
-int func(int i) {
+int func17(int i) {
 	return i;
 }
 
 int main17() {
-	func(1, 2);
+	func17(1, 2);
 }

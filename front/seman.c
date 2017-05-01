@@ -140,15 +140,66 @@ int backfill_type_size(type_t *dt) {
 void push_function_arguments(node_t *declr) {
 	func_arg_t *fa = declr->dt->fa;
 	while(fa) {
-		push_variable(fa->id, fa->dt, declr);
+		push_variable(fa->id, fa->dt, fa->node);
 		fa = fa->next;
+	}
+}
+
+void push_and_check_function(node_t *declr, int depth, int symness) {
+	ident_info_t *ii = find_variable(declr->id);
+
+	if(!ii) {
+		ii = push_variable_into_scope(depth, declr->id, declr->dt, declr);
+		ii->vi.symness = symness;
+		return;
+	}
+	
+
+	if(ii->vi.symness == SymbolFuncDecln) {
+		type_t *dt1 = ii->dt;
+		type_t *dt2 = declr->dt;
+
+		if(dt1->ret != dt2->ret) {
+			error_at(declr, "conflicting return types for function '%s'", declr->id);
+			note_at(ii->node, "previous declaration here");
+
+			push_variable_into_scope(depth,
+					declr->id, declr->dt, declr);
+			return;
+		}
+
+		func_arg_t *fa1 = dt1->fa;
+		func_arg_t *fa2 = dt2->fa;
+		while(fa1 && fa2) {
+			if(fa1->dt != fa2->dt) {
+				error_at(fa1->node, "conflicting argument types for function '%s'", declr->id);
+				note_at(fa2->node, "previous declaration here");
+				break;
+			}
+
+			fa1 = fa1->next;
+			fa2 = fa2->next;
+		}
+
+		if((!fa1 && fa2) || (fa1 && !fa2)) {
+			error_at(declr, "conflicting argument types for function '%s'", declr->id);
+			note_at(ii->node, "previous declaration here");
+		}
+
+		ii->node = declr;
+		ii->dt = declr->dt;
+		ii->vi.symness = symness;
+	} else {
+		error_at(declr, "conflicting types of function '%s'", declr->id);
+		note_at(ii->node, "previous definition here");
 	}
 }
 
 void register_function(node_t *declr, type_t *ret) {
 	*(declr->eni.bkt) = ret;
 
-	push_variable_into_scope(scope_depth - 1, declr->id, declr->dt, declr);
+	push_and_check_function(declr, scope_depth - 1, SymbolStrong);
+
 	push_function_arguments(declr);
 
 	active_function = declr;
@@ -207,7 +258,14 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 
 			backfill_type_size(initordeclr->dt);
 
-			push_variable(initordeclr->id, initordeclr->dt, initordeclr);
+			if(initordeclr->dt->bt == SpecTypeFunction) {
+				logd2("func declaration of '%s':%s\n",
+						initordeclr->id,
+						type_format(initordeclr->dt));
+				push_and_check_function(initordeclr, scope_depth, SymbolFuncDecln);
+			} else {
+				push_variable(initordeclr->id, initordeclr->dt, initordeclr);
+			}
 		}
 
 		// TODO: Initor
@@ -227,6 +285,7 @@ void analyse_initordeclr_is_declr(node_t *root) {
 }
 
 void analyse_initordeclr_is_declr_assign_initor(node_t *root) {
+	// FIXME:
 	node_t *declr = get_child_node_w(root, Declr);
 
 	root->id = declr->id;
@@ -616,8 +675,10 @@ void analyse_typename_is_declnspec_abstdeclr(node_t *root) {
 void analyse_idlist(node_t *root) {
 	node_t *idnode = get_child_node_w(root, ID);
 	func_arg_t *fa = malloc(sizeof(func_arg_t));
+
 	fa->dt = convert_btype_to_pointer(SpecTypeInt32);
 	fa->id = idnode->id;
+	fa->node = idnode;
 
 	if(root->production == AST_IdList_is_ID) {
 		fa->next = NULL;
@@ -773,8 +834,10 @@ void analyse_paralist(node_t *root) {
 	node_t *paradecln = get_child_node_w(root, ParaDecln);
 
 	func_arg_t *fa = malloc(sizeof(func_arg_t));
+
 	fa->id = paradecln->id;
 	fa->dt = paradecln->dt;
+	fa->node = paradecln;
 	fa->next = NULL;
 
 	if(root->production == AST_ParaList_is_ParaDecln) {
@@ -860,6 +923,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 		root->dt = ii->dt;
 	} else {
 		error_at(idnode, "struct identifier '%s' has not been declared\n", id);
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 	}
 }
 
