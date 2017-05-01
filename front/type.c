@@ -131,6 +131,17 @@ void construct_type_relations() {
 		type_relations[i][SpecTypeString] |= CAssign | CAddSub | CRelop | CLogic;
 		type_relations[SpecTypeString][i] |= CAssign | CAddSub | CRelop | CLogic;
 	}
+
+
+	int ptr[] = {SpecTypePointer, SpecTypeFunction, SpecTypeString};
+	for(int i = 0; i < sizeof(ptr) / sizeof(int); i++) {
+		type_relations[ptr[i]][SpecTypePointer] |= CAssign | CRelop | CLogic;
+		type_relations[SpecTypePointer][ptr[i]] |= CAssign | CRelop | CLogic;
+		type_relations[ptr[i]][SpecTypeFunction] |= CAssign | CRelop | CLogic;
+		type_relations[SpecTypeFunction][ptr[i]] |= CAssign | CRelop | CLogic;
+		type_relations[ptr[i]][SpecTypeString] |= CAssign | CRelop | CLogic;
+		type_relations[SpecTypeString][ptr[i]] |= CAssign | CRelop | CLogic;
+	}
 }
 
 int get_type_relation(int btA, int btB) {

@@ -1399,8 +1399,13 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 		// FIXME:
 		int rel = compare_type(fa->dt, exp->dt);
 		// logw("%s, %s\n", type_format(fa->dt), type_format(exp->dt));
+
 		if(rel < 0) {
-			error_at(exp, "candidate function not viable: no known conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
+			if(is_structural_equivalent(fa->dt, exp->dt)) {
+				warning_at(exp, "use of structural equivalence is not suggested");
+			} else {
+				error_at(exp, "candidate function not viable: no known conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
+			}
 		} else if((rel & CMoreAccurate) && !(rel & CLessAccurate)) {
 			warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
 		} else if(!(rel & CMoreAccurate) && (rel & CLessAccurate)) {
@@ -1507,6 +1512,39 @@ void analyse_exp_is_indirection(node_t *root) {
 }
 
 
+// inc or dec
+void analyse_inc_or_dec(node_t *root, int lrv) {
+	node_t *exp = get_child_node_w(root, Exp);
+
+	int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+
+	root->eni.et.lrv = lrv;
+
+	if(exp->eni.et.lrv == ExpTypeRightValue) {
+		error_at(exp, "rvalue can't be assignable");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
+	}
+
+	if(rel & CAddSub) {
+		root->dt = exp->dt;
+	} else {
+		error_at(root, "illegal operand to increment or decrement");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+// a++ is right value
+void analyse_exp_is_exp_inc_or_dec(node_t *root) {
+	analyse_inc_or_dec(root, ExpTypeRightValue);
+}
+
+// ++a is left value
+void analyse_exp_is_inc_or_dec_exp(node_t *root) {
+	analyse_inc_or_dec(root, ExpTypeLeftValue);
+}
+
+
 // unary operator
 int analyse_unary_operator(node_t *root, int vrel) {
 	node_t *exp = get_child_node_w(root, Exp);
@@ -1519,20 +1557,10 @@ int analyse_unary_operator(node_t *root, int vrel) {
 		root->dt = exp->dt;
 		return 0;
 	} else {
-		error_at(root, "illegal operand to unary expression");
+		error_at(root, "wrong type argument to unary operator");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return -1;
 	}
-}
-
-// a++ is right value
-void analyse_exp_is_exp_inc_or_dec(node_t *root) {
-	analyse_unary_operator(root, CAddSub);
-}
-
-// ++a is left value
-void analyse_exp_is_inc_or_dec_exp(node_t *root) {
-	analyse_unary_operator(root, CAddSub);
 }
 
 // +a
