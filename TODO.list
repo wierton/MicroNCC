@@ -6,4 +6,4 @@
 6. pointer to self in struct or union
 7. backfill weak symbol
 8. redefinition member in struct or union [END]
-9. return value of function
+9. return value of function [END]

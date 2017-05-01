@@ -20,6 +20,7 @@ vec_t asv;      // hash table vector
  * other influence:
  *    node->vi will be bound to a new vi.
  */
+static node_t *active_function;
 
 ident_info_t *push_variable_into_scope(int depth, char *id, type_t *type, node_t *node) {
 	logd2("push variable @%d'%s':%s\n", depth, id, uos_format(type));
@@ -144,29 +145,29 @@ void push_function_arguments(node_t *declr) {
 	}
 }
 
+void register_function(node_t *declr, type_t *ret) {
+	*(declr->eni.bkt) = ret;
+
+	push_variable_into_scope(scope_depth - 1, declr->id, declr->dt, declr);
+	push_function_arguments(declr);
+
+	active_function = declr;
+}
+
 void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *declr, node_t *declnlist) {
 	assert(0);
 }
 
 void register_function_declnspec_declr(node_t *declnspec, node_t *declr) {
-	*(declr->eni.bkt) = declnspec->dt;
-
-	push_variable_into_scope(scope_depth - 1, declr->id, declr->dt, declr);
-	push_function_arguments(declr);
+	register_function(declr, declnspec->dt);
 }
 
 void register_function_declr_declnlist(node_t *declr, node_t *declnlist) {
-	*(declr->eni.bkt) = convert_btype_to_pointer(SpecTypeInt32);
-
-	push_variable_into_scope(scope_depth - 1, declr->id, declr->dt, declr);
-	push_function_arguments(declr);
+	register_function(declr, convert_btype_to_pointer(SpecTypeInt32));
 }
 
 void register_function_declr(node_t *declr) {
-	*(declr->eni.bkt) = convert_btype_to_pointer(SpecTypeInt32);
-
-	push_variable_into_scope(scope_depth - 1, declr->id, declr->dt, declr);
-	push_function_arguments(declr);
+	register_function(declr, convert_btype_to_pointer(SpecTypeInt32));
 }
 
 
@@ -1131,6 +1132,64 @@ void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 	root->eni.bkt = declr->eni.bkt;
 }
 
+
+// Stmt
+void analyse_stmt_is_semi(node_t *root) {
+	// do nothing
+}
+
+void analyse_stmt_is_decln(node_t *root) {
+}
+
+void analyse_stmt_is_exp_semi(node_t *root) {
+}
+
+void analyse_stmt_is_compst(node_t *root) {
+}
+
+void analyse_stmt_is_goto(node_t *root) {
+}
+
+void analyse_stmt_is_label(node_t *root) {
+}
+
+void analyse_stmt_is_continue(node_t *root) {
+}
+
+void analyse_stmt_is_break(node_t *root) {
+}
+
+void analyse_stmt_is_return(node_t *root) {
+	// TODO: check the return type
+	type_t *dt = active_function->dt->ret;
+
+	if(dt->bt != SpecTypeVoid) {
+		error_at(root, "non-void function '%s' should return a value", active_function->id);
+	}
+}
+
+void analyse_stmt_is_return_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+	type_t *dt = active_function->dt->ret;
+
+	if(dt->bt == SpecTypeVoid) {
+		error_at(exp, "void function '%s' should not return a value", active_function->id);
+		return;
+	}
+
+	
+	int rel = compare_type(dt, exp->dt);
+	if(rel < 0) {
+		error_at(exp, "return value type mismatched for function '%s'", active_function->id);
+	} else if((rel & CMoreAccurate) && !(rel & CLessAccurate)) {
+		warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
+	} else if(!(rel & CMoreAccurate) && (rel & CLessAccurate)) {
+		warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
+	}
+}
+
+
+
 void analyse_exp_is_id(node_t *root) {
 	// FIXME
 	node_t *idnode = get_child_node_w(root, ID);
@@ -1258,9 +1317,13 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 		// FIXME:
 		int rel = compare_type(fa->dt, exp->dt);
-		logw("%s, %s\n", type_format(fa->dt), type_format(exp->dt));
+		// logw("%s, %s\n", type_format(fa->dt), type_format(exp->dt));
 		if(rel < 0) {
 			error_at(exp, "candidate function not viable: no known conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
+		} else if((rel & CMoreAccurate) && !(rel & CLessAccurate)) {
+			warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
+		} else if(!(rel & CMoreAccurate) && (rel & CLessAccurate)) {
+			warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(fa->dt));
 		}
 
 		fa = fa->next;
@@ -1697,6 +1760,9 @@ static SemanFunc analyse_function[] = {
 	[AST_CompDeclr_is_Declr] = analyse_compdeclr_is_declr,
 	[AST_CompDeclr_is_COLON_Exp] = analyse_compdeclr_is_colon_exp,
 	[AST_CompDeclr_is_Declr_COLON_Exp] = analyse_compdeclr_is_declr_colon_exp,
+
+	[AST_Stmt_is_RETURN_SEMI] = analyse_stmt_is_return,
+	[AST_Stmt_is_RETURN_Exp_SEMI] = analyse_stmt_is_return_exp,
 	
 	[AST_Exp_is_ID] = analyse_exp_is_id,
 	[AST_Exp_is_NUM] = analyse_exp_is_num,

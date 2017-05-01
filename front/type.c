@@ -246,9 +246,10 @@ char *type_format(type_t *type) {
 			if(fa->next)
 				fs_len += sprintf(format_string + fs_len, "%s, ", arg_format);
 			else
-				fs_len += sprintf(format_string + fs_len, "%s)", arg_format);
+				fs_len += sprintf(format_string + fs_len, "%s", arg_format);
 			fa = fa->next;
 		}
+		fs_len += sprintf(format_string + fs_len, ")");
 	} else if(type->bt == SpecTypePointer) {
 		push_bpool_state(fs_len + 1);
 		char *dt_format = type_format(type->dt);
