@@ -11,3 +11,4 @@
 11. [END] [BUG] struct Position p; p.n;
 12. function declarator: int func(int, int);
 13. Initor
+14. type 2

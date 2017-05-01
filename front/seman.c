@@ -30,10 +30,15 @@ ident_info_t *push_variable_into_scope(int depth, char *id, type_t *type, node_t
 
 	if((ve = hash_get(&ht[depth], (void*)id, strlen(id))) != NULL) {
 		if(ve->vi.symness == SymbolStrong) {
-			if(ve->dt->bt == SpecTypeFunction)
+			// for lab requirements :(
+			// error_at(node, "redefinition of '%s'", id);
+			if(strncmp(id, "struct.", 7) == 0) {
+				error_at(node, "type 16: redefinition of struct '%s'", id);
+			} else if(ve->dt->bt == SpecTypeFunction) {
 				error_at(node, "type 4: redefinition of function '%s'", id);
-			else
+			} else {
 				error_at(node, "type 3: redefinition of '%s'", id);
+			}
 			note_at(ve->node, "previous definition here");
 			return ve;
 		}
@@ -84,13 +89,12 @@ void decrease_scope_depth() {
 	hash_destroy_element(ht);
 }
 
-bool check_dup(char *id) {
-	if(!id) return false;
-	int i = scope_depth;
+
+ident_info_t *check_dupid(char *id) {
 	hash_table_t *ht = asv.p;
-	ident_info_t *ve = hash_get(&ht[i], (void*)id, strlen(id));
-	if(ve) return true;
-	return false;
+	ident_info_t *ve = hash_get(&ht[scope_depth],
+			(void*)id, strlen(id));
+	return ve;
 }
 
 ident_info_t *find_variable(char *id) {
@@ -1004,8 +1008,18 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 				uos_field_t *uf = dt->uf;
 
 				while(uf) {
-					if(uf->id)
-						push_variable(uf->id, uf->dt, uf->node);
+					// SHIT: for lab requirements
+					// if(uf->id)
+					//   push_variable(uf->id, uf->dt, uf->node);
+					if(uf->id) {
+						ident_info_t *ii = check_dupid(uf->id);
+						if(ii) {
+							error_at(uf->node, "type 15: redefinition of struct field '%s'", uf->id);
+							note_at(ii->node, "previous definition here");
+						} else {
+							push_variable(uf->id, uf->dt, uf->node);
+						}
+					}
 
 					uf->off = offset + uos_w;
 					uos_w += uf->bw;
@@ -1027,8 +1041,18 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 			uos_field_t *uf = compdecln->eni.ufh;
 
 			while(uf) {
-				if(uf->id)
-					push_variable(uf->id, uf->dt, uf->node);
+				// SHIT: for lab requirements
+				// if(uf->id)
+				//   push_variable(uf->id, uf->dt, uf->node);
+				if(uf->id) {
+					ident_info_t *ii = check_dupid(uf->id);
+					if(ii) {
+						error_at(uf->node, "type 15: redefinition of struct field '%s'", uf->id);
+						note_at(ii->node, "previous definition here");
+					} else {
+						push_variable(uf->id, uf->dt, uf->node);
+					}
+				}
 
 				uf->off = offset;
 
@@ -1250,7 +1274,7 @@ void analyse_stmt_is_return(node_t *root) {
 	type_t *dt = active_function->dt->ret;
 
 	if(dt->bt != SpecTypeVoid) {
-		error_at(root, "type B: non-void function '%s' should return a value", active_function->id);
+		error_at(root, "type 8: non-void function '%s' should return a value", active_function->id);
 	}
 }
 
@@ -1259,7 +1283,7 @@ void analyse_stmt_is_return_exp(node_t *root) {
 	type_t *dt = active_function->dt->ret;
 
 	if(dt->bt == SpecTypeVoid) {
-		error_at(exp, "type B: void function '%s' should not return a value", active_function->id);
+		error_at(exp, "type 8: void function '%s' should not return a value", active_function->id);
 		return;
 	}
 
@@ -1283,7 +1307,7 @@ void analyse_exp_is_id(node_t *root) {
 	ident_info_t *ve = find_variable(id);
 	if(!ve) {
 		error_at(idnode, "type 1: undeclared identifier '%s'", id);
-		root->dt = convert_btype_to_pointer(SpecTypeInt32);
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		push_variable(id, convert_btype_to_pointer(SpecTypeBad), idnode);
 	}else{
 		root->dt = ve->dt;
@@ -1370,7 +1394,11 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 
 	type_t *dt = callable_object(exp->dt);
 
-	if(dt == NULL) {
+	if(exp->dt->bt == SpecTypeBad) {
+		error_at(root, "type 2: undefined function");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
+	} else if(dt == NULL) {
 		error_at(exp, "type 11: called object is not a function or function pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
@@ -1388,7 +1416,11 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 	type_t *dt = callable_object(exp->dt);
 
-	if(dt == NULL) {
+	if(exp->dt->bt == SpecTypeBad) {
+		error_at(root, "type 2: undefined function");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		return;
+	} else if(dt == NULL) {
 		error_at(exp, "type 11: called object is not a function or function pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
@@ -1620,6 +1652,9 @@ int analyse_binary_operator(node_t *root, int vrel) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
+	if(exp1->dt->bt == SpecTypeBad || exp2->dt->bt == SpecTypeBad)
+		return -1;
+
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
 	root->eni.et.lrv = ExpTypeRightValue;
@@ -1743,6 +1778,10 @@ void analyse_exp_is_logic_and_or(node_t *root) {
 void analyse_exp_is_assignop(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	if(exp1->dt->bt == SpecTypeBad
+	|| exp2->dt->bt == SpecTypeBad)
+		return;
 
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
