@@ -378,6 +378,9 @@ char *uos_format(type_t *type);
 /* find member id in structure or union */
 uos_field_t *find_member(type_t *dt, char *id);
 
+/* structural equivalence */
+int is_structural_equivalent(type_t *dt1, type_t *dt2);
+
 /* compare two type pointer */
 int compare_type(type_t *dtA, type_t *dtB);
 

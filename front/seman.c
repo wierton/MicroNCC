@@ -50,6 +50,25 @@ ident_info_t *push_variable(char *id, type_t *type, node_t *node) {
 	return push_variable_into_scope(scope_depth, id, type, node);
 }
 
+// for lab requirement
+void check_function_declaration() {
+	hash_table_t *ht = vector_top(&asv);
+	size_t vec_n = vector_size(&(ht->full));
+
+	int *p = ht->full.p;
+	for(int i = 0; i < vec_n; i++) {
+		hash_element_t *he = ht->pool[p[i]];
+		while(he) {
+			ident_info_t *ii = he->value;
+			if(ii->vi.symness == SymbolFuncDecln) {
+				warning_at(ii->node, "function '%s' declared but not defined", ii->id);
+			}
+
+			he = he->next;
+		}
+	}
+}
+
 void increase_scope_depth() {
 	scope_depth ++;
 	hash_table_t *ht = vector_new(&asv);
@@ -1714,8 +1733,13 @@ void analyse_exp_is_assignop(node_t *root) {
 			warning_at(root, "implicit conversion from '%s' to '%s'", type_format(exp2->dt), type_format(exp1->dt));
 		}
 	} else {
-		error_at(root, "type mismatched for assignment");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		if(is_structural_equivalent(exp1->dt, exp2->dt)) {
+			warning_at(root, "use of structural equivalence is not suggested");
+			root->dt = exp1->dt;
+		} else {
+			error_at(root, "type mismatched for assignment");
+			root->dt = convert_btype_to_pointer(SpecTypeBad);
+		}
 	}
 }
 

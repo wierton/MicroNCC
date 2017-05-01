@@ -178,6 +178,33 @@ uos_field_t *find_member(type_t *dt, char *id) {
 	return NULL;
 }
 
+int is_structural_equivalent(type_t *dt1, type_t *dt2) {
+	if(!dt1 || !dt2) return false;
+	if(dt1 == dt2) return true;
+	if(dt1->bt != dt2->bt) return false;
+
+	if(dt1->bt == SpecTypeStruct || dt1->bt == SpecTypeUnion) {
+		uos_field_t *uf1 = dt1->uf;
+		uos_field_t *uf2 = dt2->uf;
+
+		while(uf1 && uf2) {
+			if(!is_structural_equivalent(uf1->dt, uf2->dt))
+				return false;
+			uf1 = uf1->next;
+			uf2 = uf2->next;
+		}
+
+		if(!uf1 && uf2)
+			return false;
+		else if(uf1 && !uf2)
+			return false;
+		else
+			return true;
+	} else {
+		return true;
+	}
+}
+
 /* @dtA: type A
  * @dtB: type B
  * @return:

@@ -5,6 +5,7 @@ int semantic_analysis(void *root);
 void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
 int init_lexical(), init_macro();
+void check_function_declaration();
 
 void reset_yylines();
 
@@ -90,6 +91,9 @@ int init_front() {
 		reset_yylines();
 
 		yyparse();
+
+		// for lab requirements
+		check_function_declaration();
 
 		/*print ast structure*/
 		if(is_print_ast)
