@@ -80,14 +80,14 @@ static size_t btype_width[] = {
 };
 
 static const char *btype_format_string[] = {
-	[SpecTypeInt8] = "int8_t",
-	[SpecTypeUint8] = "uint8_t",
-	[SpecTypeInt16] = "int16_t",
-	[SpecTypeUint16] = "uint16_t",
-	[SpecTypeInt32] = "int32_t",
-	[SpecTypeUint32] = "uint32_t",
-	[SpecTypeInt64] = "int64_t",
-	[SpecTypeUint64] = "uint64_t",
+	[SpecTypeInt8] = "char",
+	[SpecTypeUint8] = "unsigned char",
+	[SpecTypeInt16] = "short",
+	[SpecTypeUint16] = "unsigned short",
+	[SpecTypeInt32] = "int",
+	[SpecTypeUint32] = "unsigned",
+	[SpecTypeInt64] = "long long",
+	[SpecTypeUint64] = "unsigned long long",
 	[SpecTypeFloat32] = "float",
 	[SpecTypeFloat64] = "double",
 	[SpecTypeVoid] = "void",
