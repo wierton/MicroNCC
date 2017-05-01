@@ -1282,29 +1282,27 @@ type_t *callable_object(type_t *dt) {
 void analyse_exp_is_exp_lp_rp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	type_t *dt = exp->dt;
+	type_t *dt = callable_object(exp->dt);
 
-	if((dt = callable_object(dt)) == NULL) {
+	if(dt == NULL) {
 		error_at(exp, "called object is not a function or function pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
 
 	if(dt->fa) {
-		error_at(exp, "candidate function not viable, requires no arguments, but more than one arguments is given");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		return;
+		error_at(exp, "candidate function not viable, require arguments, but no arguments is given");
 	}
 
-	root->dt = exp->dt->ret;
+	root->dt = dt->ret;
 }
 
 void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	type_t *dt = exp->dt;
+	type_t *dt = callable_object(exp->dt);
 
-	if((dt = callable_object(dt)) == NULL) {
+	if(dt == NULL) {
 		error_at(exp, "called object is not a function or function pointer");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
@@ -1328,15 +1326,15 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 		fa = fa->next;
 		explist = get_child_node(explist, ExpList);
-
-		if(!fa && explist) {
-			error_at(root, "too much arguments for this function call");
-		} else if(fa && !explist) {
-			error_at(root, "too few arguments for this function call");
-		}
 	}
 
-	root->dt = exp->dt->ret;
+	if(!fa && explist) {
+		error_at(root, "too much arguments for this function call");
+	} else if(fa && !explist) {
+		error_at(root, "too few arguments for this function call");
+	}
+
+	root->dt = dt->ret;
 }
 
 void analyse_exp_is_dot_member(node_t *root) {
@@ -1355,7 +1353,7 @@ void analyse_exp_is_dot_member(node_t *root) {
 
 	if(!uf) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(idnode, "no member named '%s' target expression", idnode->id);
+		error_at(idnode, "no member named '%s' in target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
 		root->eni.uf = uf; // bind uf
@@ -1384,7 +1382,7 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	uos_field_t *uf = find_member(dt, idnode->id);
 
 	if(!uf) {
-		error_at(idnode, "no member named '%s' target expression", idnode->id);
+		error_at(idnode, "no member named '%s' in target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
 		root->eni.uf = uf; // bind uf
