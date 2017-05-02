@@ -9,19 +9,12 @@ static int scope_depth = -1;
 static mem_pool_t idinfopool;
 vec_t asv;      // hash table vector
 
-/* push variable into current hash table
- * IN[0]: char *
- *    variabe name
- * IN[1]: Spec*
- *    type pointer
- * IN[2]: node_t *
- *    AST node where variable bound to
- *
- * other influence:
- *    node->vi will be bound to a new vi.
- */
 static node_t *active_function;
 
+
+/************************
+ * register identifier  *
+ ************************/
 ident_info_t *push_variable_into_scope(int depth, char *id, type_t *type, node_t *node) {
 	logd2("push variable @%d'%s':%s\n", depth, id, uos_format(type));
 
@@ -60,6 +53,7 @@ ident_info_t *push_variable(char *id, type_t *type, node_t *node) {
 	return push_variable_into_scope(scope_depth, id, type, node);
 }
 
+
 // for lab requirement
 void check_function_declaration() {
 	hash_table_t *ht = vector_top(&asv);
@@ -79,6 +73,9 @@ void check_function_declaration() {
 	}
 }
 
+/***************************
+ *  enter and leave scope  *
+ ***************************/
 void increase_scope_depth() {
 	logd2("depth: %d --> %d\n", scope_depth, scope_depth + 1);
 	scope_depth ++;
@@ -94,6 +91,7 @@ void decrease_scope_depth() {
 }
 
 
+// for lab requirements
 ident_info_t *check_dupid(char *id) {
 	hash_table_t *ht = asv.p;
 	ident_info_t *ve = hash_get(&ht[scope_depth],
@@ -101,6 +99,7 @@ ident_info_t *check_dupid(char *id) {
 	return ve;
 }
 
+/* find identifier in hash table */
 ident_info_t *find_variable(char *id) {
 	/* for struct and union: struct.id, union.id
 	 * for scope_depth info, line@id
@@ -122,6 +121,7 @@ ident_info_t *find_variable(char *id) {
 	return NULL;
 }
 
+/* combine qualifier */
 int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
 	int class_a = WORD_PART1(qulfr_class_a);
 	int qulfr_a = WORD_PART2(qulfr_class_a);
@@ -136,9 +136,8 @@ int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
 	}
 }
 
-// TODO: ???
-/*
- * Decln -> DeclnSpec Declr
+
+/* Decln -> DeclnSpec Declr
  *     the type width need to be backfilled
  */
 int backfill_typesize(type_t *dt) {
@@ -173,8 +172,8 @@ void backfill_datatype(node_t *root, type_t *dt) {
 	}
 }
 
-// TODO: add funcdef
 
+/* push function arguments into scope */
 void push_function_arguments(node_t *declr) {
 	func_arg_t *fa = declr->dt->fa;
 	while(fa) {
@@ -578,24 +577,24 @@ void analyse_declr_is_starlist_directdeclr(node_t *root) {
 	node_t *starlist = get_child_node_w(root, StarList);
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 
-	root->eni.qulfr = starlist->eni.qulfr; // qualifier
-	root->id = directdeclr->id;
-	// transmit bkt
+	/* backfill value */
 	*(directdeclr->eni.bkt) = starlist->dt;
-	root->eni.bkt = starlist->eni.bkt;
 
+	/* init root */
+	root->id = directdeclr->id;
 	root->dt = directdeclr->dt;
+	root->eni.bkt = starlist->eni.bkt;
+	root->eni.qulfr = starlist->eni.qulfr; // qualifier
 }
 
 void analyse_declr_is_directdeclr(node_t *root) {
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 
-	root->eni.qulfr = directdeclr->eni.qulfr;
-
-	root->dt = directdeclr->dt; // datatype
+	/* init root */
+	root->id = directdeclr->id;
+	root->dt = directdeclr->dt;
 	root->eni.bkt = directdeclr->eni.bkt;
-
-	root->id = directdeclr->id; // variable name
+	root->eni.qulfr = directdeclr->eni.qulfr;
 }
 
 
@@ -775,11 +774,13 @@ void analyse_abstdeclr_is_starlist_directabstdeclr(node_t *root) {
 	node_t *starlist = get_child_node_w(root, StarList);
 	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
 
-	root->eni.qulfr = combine_qualifier(starlist->eni.qulfr, directabstdeclr->eni.qulfr);
-
+	/* backfill value */
 	*(directabstdeclr->eni.bkt) = starlist->dt;
 
+	/* init root */
 	root->dt = directabstdeclr->dt;
+	root->eni.bkt = starlist->eni.bkt;
+	root->eni.qulfr = combine_qualifier(starlist->eni.qulfr, directabstdeclr->eni.qulfr);
 }
 
 /* DirectAbstDeclr -> LP AbstDeclr RP */
@@ -911,7 +912,7 @@ void analyse_directabstdeclr_is_self_lp_rp(node_t *root) {
 	*(directabstdeclr->eni.bkt) = funcdt->dt;
 
 	/* set root */
-	root->dt = funcdt;
+	root->dt = directabstdeclr->dt;
 	root->eni.bkt = &(funcdt->ret);
 }
 
@@ -924,7 +925,7 @@ void analyse_directabstdeclr_is_self_argslist(node_t *root) {
 	*(directabstdeclr->eni.bkt) = argslist->dt;
 
 	/* set root */
-	root->dt = argslist->dt;
+	root->dt = directabstdeclr->dt;
 	root->eni.bkt = &(argslist->dt->ret);
 }
 
@@ -942,6 +943,8 @@ void analyse_typename_is_declnspec_abstdeclr(node_t *root) {
 	node_t *abstdeclr = get_child_node_w(root, AbstDeclr);
 
 	*(abstdeclr->eni.bkt) = declnspec->dt;
+
+	backfill_typesize(abstdeclr->dt);
 
 	root->dt = abstdeclr->dt;
 }
@@ -2183,6 +2186,33 @@ int init_seman() {
 		{InitorDeclr, "long long b;", "long long", 8},
 		{InitorDeclr, "signed long b;", "int", 4},
 
+		{TypeName, "int main(){sizeof(int);}", "int", 4},
+		{TypeName, "int main(){sizeof(int * );}", "*->int", 4},
+		{TypeName, "int main(){sizeof(int (* ));}", "*->int", 4},
+		{TypeName, "int main(){sizeof(int ** );}", "*->*->int", 4},
+		{TypeName, "int main(){sizeof(int *(* ));}", "*->*->int", 4},
+		{TypeName, "int main(){sizeof(int ** []);}", "array(-1, *->*->int)", 4},
+		{TypeName, "int main(){sizeof(int *(* []));}", "array(-1, *->*->int)", 4},
+		{TypeName, "int main(){sizeof(int ** [2]);}", "array(2, *->*->int)", 8},
+		{TypeName, "int main(){sizeof(int *(* [2]));}", "array(2, *->*->int)", 8},
+		{TypeName, "int main(){sizeof(int ** [][2]);}", "array(-1, array(2, *->*->int))", 4},
+		{TypeName, "int main(){sizeof(int ** [1][2]);}", "array(1, array(2, *->*->int))", 8},
+		{TypeName, "int main(){sizeof(int ** [][2][3]);}", "array(-1, array(2, array(3, *->*->int)))", 4},
+		{TypeName, "int main(){sizeof(int []);}", "array(-1, int)", 4},
+		{TypeName, "int main(){sizeof(int *[]);}", "array(-1, *->int)", 4},
+		{TypeName, "int main(){sizeof(int *[][2]);}", "array(-1, array(2, *->int))", 4},
+		{TypeName, "int main(){sizeof(int [2]);}", "array(2, int)", 8},
+
+		{TypeName, "int main(){sizeof(int (*)[2]);}", "*->array(2, int)", 4},
+		{TypeName, "int main(){sizeof(int (**)[2]);}", "*->*->array(2, int)", 4},
+		{TypeName, "int main(){sizeof(int (*)[2][3]);}", "*->array(2, array(3, int))", 4},
+
+		{TypeName, "int main(){sizeof(int * extern *const *);}", "*->*->*->int", 4},
+		{TypeName, "int main(){sizeof(int (int, int));}", "int (int, int)"},
+		{TypeName, "int main(){sizeof(int (*)(int, float));}", "*->@ int (int, float)", 4},
+		{TypeName, "int main(){sizeof(int (*)(int(*p)(float,short), char));}", "*->@ int (*->@ int (float, short), char)", 4},
+		{TypeName, "int main(){sizeof(int (**[2])(int, float));}", "array(2, *->*->@ int (int, float))", 8},
+
 		{Declr, "int * b;", "*->int", 4},
 		{Declr, "int (* b);", "*->int", 4},
 		{Declr, "int ** b;", "*->*->int", 4},
@@ -2233,6 +2263,7 @@ int init_seman() {
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
+		logdw("test case #%d:%s\n", i, test_case[i].sample);
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, test_case[i].token);
 		char *sol = uos_format(target->dt);
