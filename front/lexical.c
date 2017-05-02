@@ -424,14 +424,14 @@ static yyconst flex_int16_t yy_accept[388] =
       120,   95,  120,  120,  120,  120,  120,  120,  120,  120,
       120,  120,  120,  120,  120,   44,   51,   69,    0,    0,
         0,    0,    0,    0,    0,    0,    0,    0,  119,  118,
-       66,  117,  116,  117,  123,    0,    0,  122,  116,    0,
+       66,  117,  116,  117,    0,    0,    0,  121,  116,    0,
       116,  114,   29,   30,  120,  120,  120,  120,  120,  120,
       120,  120,  120,  120,  120,  120,  120,  120,  120,  120,
       120,   99,  120,   74,  120,  120,  120,  120,  120,  120,
       120,  120,  120,  120,  120,  120,  120,  120,  120,  120,
       120,    0,    0,    0,    0,    5,    0,    0,    0,    0,
 
-        0,  119,    0,    0,  119,    0,    0,  116,  121,  116,
+        0,  119,    0,    0,  119,    0,    0,  116,  122,  116,
        94,  120,  120,  120,  120,  109,   71,  120,  102,   72,
       120,  120,  120,  120,   96,   91,  120,  120,  105,  120,
       120,  120,  120,   75,  120,  120,  120,  120,  120,  120,
@@ -774,7 +774,7 @@ static yyconst flex_int32_t yy_rule_can_match_eol[126] =
     0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 
-    0, 1, 0, 1, 0, 0,     };
+    0, 0, 1, 0, 0, 0,     };
 
 static yy_state_type yy_last_accepting_state;
 static char *yy_last_accepting_cpos;
@@ -1785,21 +1785,20 @@ YY_RULE_SETUP
 {return node_reg(ID);}
 	YY_BREAK
 case 121:
-/* rule 121 can match eol */
+*yy_cp = (yy_hold_char); /* undo effects of setting up yytext */
+(yy_c_buf_p) = yy_cp -= 1;
+YY_DO_BEFORE_ACTION; /* set up yytext again */
 YY_RULE_SETUP
 #line 251 "front/lexical.l"
 {/*do nothing*/}
 	YY_BREAK
 case 122:
-*yy_cp = (yy_hold_char); /* undo effects of setting up yytext */
-(yy_c_buf_p) = yy_cp -= 1;
-YY_DO_BEFORE_ACTION; /* set up yytext again */
+/* rule 122 can match eol */
 YY_RULE_SETUP
 #line 252 "front/lexical.l"
 {/*do nothing*/}
 	YY_BREAK
 case 123:
-/* rule 123 can match eol */
 YY_RULE_SETUP
 #line 253 "front/lexical.l"
 {
@@ -1811,20 +1810,22 @@ YY_RULE_SETUP
 		}
 
 	node_t *pnd = new_node();
-	pnd->location.first_line = active_node->location.last_line;
-	pnd->location.last_line = active_node->location.last_line;
+	pnd->location.first_line = yylloc.first_line;
+	pnd->location.last_line = yylloc.first_line;
 	pnd->location.first_column = yylloc.last_column;
 	pnd->location.last_column = yylloc.last_column;
 
 	active_node = pnd;
 	report_error("type A: unterminated comment");
 
+	yyterminate();
+
 	yylineno = old_lineno;
 }
 	YY_BREAK
 case 124:
 YY_RULE_SETUP
-#line 272 "front/lexical.l"
+#line 274 "front/lexical.l"
 {
 	node_invalid_token();
 	report_error("type A: stray '%s' in program", yytext);
@@ -1832,10 +1833,10 @@ YY_RULE_SETUP
 	YY_BREAK
 case 125:
 YY_RULE_SETUP
-#line 277 "front/lexical.l"
+#line 279 "front/lexical.l"
 ECHO;
 	YY_BREAK
-#line 1839 "front/lexical.c"
+#line 1840 "front/lexical.c"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -2850,7 +2851,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 277 "front/lexical.l"
+#line 279 "front/lexical.l"
 
 
 

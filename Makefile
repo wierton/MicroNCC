@@ -4,7 +4,7 @@ BRANCH_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
 CFLAGS := -c -std=c11 -O0 -Wall -ggdb -MMD -include common.h # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := output
-COMPILER := parser
+COMPILER := compiler
 ALL_PARTS := front lib entry
 
 .PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)

@@ -80,12 +80,14 @@ void check_function_declaration() {
 }
 
 void increase_scope_depth() {
+	logd2("depth: %d --> %d\n", scope_depth, scope_depth + 1);
 	scope_depth ++;
 	hash_table_t *ht = vector_new(&asv);
 	vector_init(&(ht->full), sizeof(int));
 }
 
 void decrease_scope_depth() {
+	logd2("depth: %d --> %d\n", scope_depth, scope_depth - 1);
 	scope_depth --;
 	hash_table_t *ht = vector_pop(&asv);
 	hash_destroy_element(ht);
@@ -112,7 +114,7 @@ ident_info_t *find_variable(char *id) {
 		ident_info_t *ve = hash_get(&ht[i], (void*)id, strlen(id));
 		if(ve) {
 			ve->vi.ref ++;
-			logd2("==> found %s\n", uos_format(ve->dt));
+			// logd2("==> found %s\n", uos_format(ve->dt));
 			return ve;
 		}
 	}
@@ -139,21 +141,21 @@ int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
  * Decln -> DeclnSpec Declr
  *     the type width need to be backfilled
  */
-int backfill_type_size(type_t *dt) {
+int backfill_typesize(type_t *dt) {
 	if(!dt) return 0;
 
 	if(dt->bt ==  SpecTypePointer) {
 		dt->w = get_width_of_btype(SpecTypePointer);
-		backfill_type_size(dt->dt);
+		backfill_typesize(dt->dt);
 	} else if(dt->bt == SpecTypeArray) {
-		int w = backfill_type_size(dt->dt);
+		int w = backfill_typesize(dt->dt);
 		if(dt->dim > 0)
 			dt->w = w * dt->dim;
 		else
 			dt->w = get_width_of_btype(SpecTypePointer);
 	} else if(dt->bt == SpecTypeFunction) {
 		dt->w = get_width_of_btype(SpecTypePointer);
-		backfill_type_size(dt->ret);
+		backfill_typesize(dt->ret);
 	} else if(dt->bt == SpecTypeStruct) {
 	} else if(dt->bt == SpecTypeUnion) {
 	} else {
@@ -161,6 +163,14 @@ int backfill_type_size(type_t *dt) {
 	}
 
 	return dt->w;
+}
+
+void backfill_datatype(node_t *root, type_t *dt) {
+	if(root->dt->bt == SpecTypeUnknown) {
+		root->dt = dt;
+	} else {
+		*(root->eni.bkt) = dt;
+	}
 }
 
 // TODO: add funcdef
@@ -228,9 +238,10 @@ void push_and_check_function(node_t *declr, int depth, int symness) {
  *  register function earlier than CompSt  *
  ******************************************/
 void register_function(node_t *declr, type_t *ret) {
+	// FIXME: scope_depth == 0
 	*(declr->eni.bkt) = ret;
 
-	push_and_check_function(declr, scope_depth - 1, SymbolStrong);
+	push_and_check_function(declr, 0, SymbolStrong);
 
 	push_function_arguments(declr);
 
@@ -238,7 +249,8 @@ void register_function(node_t *declr, type_t *ret) {
 }
 
 void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *declr, node_t *declnlist) {
-	assert(0);
+	// FIXME:
+	register_function(declr, declnspec->dt);
 }
 
 void register_function_declnspec_declr(node_t *declnspec, node_t *declr) {
@@ -246,6 +258,7 @@ void register_function_declnspec_declr(node_t *declnspec, node_t *declr) {
 }
 
 void register_function_declr_declnlist(node_t *declr, node_t *declnlist) {
+	// FIXME
 	register_function(declr, convert_btype_to_pointer(SpecTypeInt32));
 }
 
@@ -254,8 +267,6 @@ void register_function_declr(node_t *declr) {
 }
 
 
-
-/* syntax analysis related function*/
 /* typedef extern static auto register const volatile */
 
 /***********
@@ -269,47 +280,45 @@ void analyse_decln_is_declnspec(node_t *root) {
 void bind_initor(node_t *initordeclr) {
 }
 
+void analyse_initordeclr(node_t *initordeclr, int qulfr, type_t *dt) {
+	if(qulfr == QulfrTypedef) {
+		// FIXME:
+		set_break();
+		if(initordeclr->production != AST_InitorDeclr_is_Declr) {
+			error_at(initordeclr, "type B: illegal initilizer for typedef statement (only variables can be initilzied)");
+		} else {
+			ident_info_t *ii = push_variable(initordeclr->id,
+				   dt, initordeclr);
+			ii->vi.qulfr = QulfrTypedef;
+		}
+	} else {
+		backfill_datatype(initordeclr, dt);
+
+		backfill_typesize(initordeclr->dt);
+
+		if(initordeclr->dt->bt == SpecTypeFunction) {
+			logd2("func declaration of '%s':%s\n",
+					initordeclr->id,
+					type_format(initordeclr->dt));
+			push_and_check_function(initordeclr, scope_depth, SymbolFuncDecln);
+		} else {
+			push_variable(initordeclr->id, initordeclr->dt, initordeclr);
+		}
+	}
+}
+
 /* typedef struct {} a, b, c; // no '=' */
 void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 	node_t *iter_idl = get_child_node_w(root, InitorDeclrList);
 
 	int qualifier = declnspec->eni.qulfr;
+	type_t *dt = declnspec->dt;
 
 	while(iter_idl) {
 		node_t *initordeclr = get_child_node_w(iter_idl, InitorDeclr);
 
-		if(qualifier & QulfrTypedef) {
-			// FIXME:
-			if(initordeclr->production != AST_InitorDeclr_is_Declr) {
-				error_at(root, "type B: illegal initilizer for typedef statement (only variables can be initilzied)");
-			} else {
-				ident_info_t *ii = push_variable(initordeclr->id,
-					   declnspec->dt, initordeclr);
-				ii->vi.qulfr = QulfrTypedef;
-			}
-		} else {
-			if(initordeclr->dt->bt == SpecTypeUnknown) {
-				initordeclr->dt = declnspec->dt;
-			} else {
-				*(initordeclr->eni.bkt) = declnspec->dt;
-			}
-
-			backfill_type_size(initordeclr->dt);
-
-			if(initordeclr->dt->bt == SpecTypeFunction) {
-				logd2("func declaration of '%s':%s\n",
-						initordeclr->id,
-						type_format(initordeclr->dt));
-				push_and_check_function(initordeclr, scope_depth, SymbolFuncDecln);
-			} else {
-				push_variable(initordeclr->id, initordeclr->dt, initordeclr);
-			}
-		}
-
-		// TODO: Initor
-		// if(initordeclr->production == xxx)
-		// backfill_initor();
+		analyse_initordeclr(initordeclr, qualifier, dt);
 
 		iter_idl = get_child_node(iter_idl, InitorDeclrList);
 	}
@@ -703,6 +712,10 @@ void analyse_directdeclr_is_self_func_argslist(node_t *root) {
 		argslist = get_child_node_w(root, ParaTypeList);
 	} else {
 		argslist = get_child_node_w(root, IdList);
+
+		argslist->dt = new_spec();
+		argslist->dt->bt = SpecTypeFunction;
+		argslist->dt->fa = argslist->eni.idh;
 	}
 
 	*(directdeclr->eni.bkt) = argslist->dt;
@@ -937,7 +950,7 @@ void analyse_typename_is_declnspec_abstdeclr(node_t *root) {
 /************
  *  IdList  *
  ************/
-/* IdList -> ID IdList | ID */
+/* IdList -> ID COMMA IdList | ID */
 void analyse_idlist(node_t *root) {
 	node_t *idnode = get_child_node_w(root, ID);
 	func_arg_t *fa = malloc(sizeof(func_arg_t));
@@ -1008,13 +1021,9 @@ void analyse_paradecln_is_declnspec_declr(node_t *root) {
 
 	root->id = declr->id;
 
-	if(declr->dt->bt == SpecTypeUnknown) {
-		declr->dt = declnspec->dt;
-	} else {
-		*(declr->eni.bkt) = declnspec->dt;
-	}
+	backfill_datatype(declr, declnspec->dt);
 
-	backfill_type_size(declr->dt);
+	backfill_typesize(declr->dt);
 
 	root->dt = declr->dt;
 }
@@ -1025,7 +1034,7 @@ void analyse_paradecln_is_declnspec_abstdeclr(node_t *root) {
 
 	*(abstdeclr->eni.bkt) = declnspec->dt;
 
-	backfill_type_size(root->dt);
+	backfill_typesize(root->dt);
 
 	root->dt = abstdeclr->dt;
 }
@@ -1283,7 +1292,7 @@ void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 			*(compdeclr->eni.bkt) = dt;
 		}
 
-		backfill_type_size(compdeclr->eni.ufh->dt);
+		backfill_typesize(compdeclr->eni.ufh->dt);
 
 		if(compdeclr->production == AST_CompDeclr_is_Declr) {
 			compdeclr->eni.ufh->bw = 8 * compdeclr->eni.ufh->dt->w;
@@ -1846,7 +1855,7 @@ void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
 	if(!(rel & CMultDiv)) {
-		error_at(root, "type B: invalid operands to binary expression");
+		error_at(root, "type 7: invalid operands to binary expression");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -1863,7 +1872,7 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
 
 	if(!(rel & CAddSub)) {
-		error_at(root, "type B: invalid operands to binary expression");
+		error_at(root, "type 7: invalid operands to binary expression");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}

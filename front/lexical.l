@@ -104,7 +104,7 @@ id               [_a-zA-Z][_a-zA-Z0-9]*
 nb               [ \t\f\r]*
 blockcomment     (?s:\/\*([^\*]|\*[^\/])*\*\/)
 linecomment      \/\/.*$
-invalidcomment   \/\*([^\*]|\*[^\/])*
+invalidcomment   \/\*
 
 %%
 ^{nb}#{nb}define    {return node_sym(MACRO_DEFINE);}
@@ -248,8 +248,8 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 {literal}           {return node_reg(LITERAL);}
 {string}            {return node_reg(STRING);}
 {id}                {return node_reg(ID);}
-{blockcomment}      {/*do nothing*/}
 {linecomment}       {/*do nothing*/}
+{blockcomment}      {/*do nothing*/}
 {invalidcomment}    {
 	int old_lineno = yylineno;
 	yylineno = active_node->location.last_line;
@@ -259,13 +259,15 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 		}
 
 	node_t *pnd = new_node();
-	pnd->location.first_line = active_node->location.last_line;
-	pnd->location.last_line = active_node->location.last_line;
+	pnd->location.first_line = yylloc.first_line;
+	pnd->location.last_line = yylloc.first_line;
 	pnd->location.first_column = yylloc.last_column;
 	pnd->location.last_column = yylloc.last_column;
 
 	active_node = pnd;
 	report_error("type A: unterminated comment");
+
+	yyterminate();
 
 	yylineno = old_lineno;
 }
