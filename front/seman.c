@@ -1037,7 +1037,7 @@ void analyse_paradecln_is_declnspec_abstdeclr(node_t *root) {
 
 	*(abstdeclr->eni.bkt) = declnspec->dt;
 
-	backfill_typesize(root->dt);
+	backfill_typesize(abstdeclr->dt);
 
 	root->dt = abstdeclr->dt;
 }
