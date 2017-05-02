@@ -1,4 +1,4 @@
-1.  DirectAbstDeclr
+1.  [END] DirectAbstDeclr
 2.  [END] vec_t lines 
 3.  [END] unary operator 
 4.  [END] find character repeated by flex at token end 
@@ -12,3 +12,4 @@
 12. [END] function declarator: int func(int, int);
 13. Initor
 14. [END] type 2 [solved by cusor up]
+15. test DirectAbstDeclr and DirectDeclr
