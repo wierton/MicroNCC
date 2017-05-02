@@ -89,6 +89,8 @@ static void node_invalid_token();
 
 %}
 
+%x BLOCK_COMMENT
+
 %option yylineno
 %option noyywrap
 
@@ -102,9 +104,7 @@ string           {singlestring}([ \t\r\n]*{singlestring})*
 literal          \'([^\']*(\\\')?)*\'
 id               [_a-zA-Z][_a-zA-Z0-9]*
 nb               [ \t\f\r]*
-blockcomment     (?s:\/\*([^\*]|\*[^\/])*\*\/)
 linecomment      \/\/.*$
-invalidcomment   \/\*
 
 %%
 ^{nb}#{nb}define    {return node_sym(MACRO_DEFINE);}
@@ -249,27 +249,26 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 {string}            {return node_reg(STRING);}
 {id}                {return node_reg(ID);}
 {linecomment}       {/*do nothing*/}
-{blockcomment}      {/*do nothing*/}
-{invalidcomment}    {
-	int old_lineno = yylineno;
-	yylineno = active_node->location.last_line;
-	for(int i = 0; i < yyleng; i++)
-		if(yytext[i] == '\n') {
-			store_current_line_head(&yytext[i + 1]);
-		}
 
+"/*"                      {BEGIN(BLOCK_COMMENT);}
+<BLOCK_COMMENT>\n         {
+	yycolumn = 1;
+	store_current_line_head(yytext + 1);
+}
+<BLOCK_COMMENT>[^*\n]*    {}
+<BLOCK_COMMENT>\*[^*/\n]* {}
+<BLOCK_COMMENT>"*/"       {BEGIN(0);}
+<BLOCK_COMMENT><<EOF>>    {
 	node_t *pnd = new_node();
-	pnd->location.first_line = yylloc.first_line;
-	pnd->location.last_line = yylloc.first_line;
-	pnd->location.first_column = yylloc.last_column;
-	pnd->location.last_column = yylloc.last_column;
+	pnd->location.first_line = yylineno - 1;
+	pnd->location.last_line = yylineno - 1;
+	pnd->location.first_column = yycolumn;
+	pnd->location.last_column = yycolumn;
 
 	active_node = pnd;
 	report_error("type A: unterminated comment");
 
 	yyterminate();
-
-	yylineno = old_lineno;
 }
 .					{
 	node_invalid_token();

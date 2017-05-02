@@ -1070,7 +1070,7 @@ int yylex() {
 		lexval = yy_judge(lexval);
 	} while(yy_need_rejudge(lexval));
 
-	logd2("return token:'%s', (%s)\n", token_format(yylval.pnd), lexval_format(lexval));
+	logd2("return token:'%s', (%d@%s)\n", token_format(yylval.pnd), lexval, lexval_format(lexval));
 	return lexval;
 }
 

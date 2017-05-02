@@ -1450,7 +1450,7 @@ void analyse_exp_is_id(node_t *root) {
 	if(!ve) {
 		error_at(idnode, "type 1: undeclared identifier '%s'", id);
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		push_variable(id, convert_btype_to_pointer(SpecTypeBad), idnode);
+		push_variable(id, root->dt, idnode);
 	}else{
 		root->dt = ve->dt;
 		if(ve->vi.qulfr & ClassConst) {
@@ -1640,7 +1640,8 @@ void analyse_exp_is_ptr_member(node_t *root) {
 
 	if(dt->bt != SpecTypeStruct
 	&& dt->bt != SpecTypeUnion) {
-		error_at(exp, "type B: member reference target base type is not a structure or union");
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		error_at(exp, "type B: member reference to pointer which doesn't point to union or struct");
 		return;
 	}
 
@@ -1649,6 +1650,7 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	uos_field_t *uf = find_member(dt, idnode->id);
 
 	if(!uf) {
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		error_at(idnode, "type B: no member named '%s' in target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
@@ -1795,6 +1797,8 @@ void analyse_exp_is_cast_exp(node_t *root) {
 int analyse_binary_operator(node_t *root, int vrel) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	root->dt = convert_btype_to_pointer(SpecTypeBad);
 
 	if(exp1->dt->bt == SpecTypeBad || exp2->dt->bt == SpecTypeBad)
 		return -1;
