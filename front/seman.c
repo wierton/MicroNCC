@@ -223,6 +223,10 @@ void push_and_check_function(node_t *declr, int depth, int symness) {
 	}
 }
 
+
+/******************************************
+ *  register function earlier than CompSt  *
+ ******************************************/
 void register_function(node_t *declr, type_t *ret) {
 	*(declr->eni.bkt) = ret;
 
@@ -250,15 +254,22 @@ void register_function_declr(node_t *declr) {
 }
 
 
+
 /* syntax analysis related function*/
 /* typedef extern static auto register const volatile */
+
+/***********
+ *  Decln  *
+ ***********/
 void analyse_decln_is_declnspec(node_t *root) {
 	// do nothing
 }
 
-/* typedef struct {} a, b, c; // no '=' 
- *
- */
+// FIXME:
+void bind_initor(node_t *initordeclr) {
+}
+
+/* typedef struct {} a, b, c; // no '=' */
 void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 	node_t *iter_idl = get_child_node_w(root, InitorDeclrList);
@@ -336,7 +347,9 @@ void analyse_initor_is_exp(node_t *root) {
 }
 
 
-
+/**************
+ *  TypeSpec  *
+ **************/
 void analyse_typespec(node_t *root) {
 	root->dt = root->child->dt;
 	root->eni.ct = root->child->eni.ct;// t records combine type
@@ -1516,7 +1529,7 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 
 	if(exp->dt->bt == SpecTypeBad) {
 		cursor_up(3);
-		error_at(root, "type 2: undefined function");
+		error_at(root, "type 2:  function                   ");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	} else if(dt == NULL) {
@@ -1539,7 +1552,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 	if(exp->dt->bt == SpecTypeBad) {
 		cursor_up(3);
-		error_at(root, "type 2: undefined function");
+		error_at(root, "type 2: undefined function           ");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	} else if(dt == NULL) {
