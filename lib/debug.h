@@ -173,4 +173,11 @@ int __attribute__((noinline)) set_break();
 #define UNIT_TEST_END \
 	__TEST_END__(unit);
 
+#define save_cursor() fprintf(stderr, "\033[s")
+#define load_cursor() fprintf(stderr, "\033[u")
+#define cursor_up(step) fprintf(stderr, "\033[%dA", step)
+#define cursor_down(step) fprintf(stderr, "\033[%dB", step)
+#define cursor_left(step) fprintf(stderr, "\033[%dC", step)
+#define cursor_right(step) fprintf(stderr, "\033[%dD", step)
+
 #endif

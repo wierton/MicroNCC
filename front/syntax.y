@@ -175,6 +175,8 @@ TypeSpec
 CompSpec
 	:CompType ID LC CompDeclnList RC {$$ = build_subast(AST_CompSpec_is_CompType_ID_LC_CompDeclnList_RC, &@$, $1, $2, $3, $4, $5);}
 	|CompType LC CompDeclnList RC {$$ = build_subast(AST_CompSpec_is_CompType_LC_CompDeclnList_RC, &@$, $1, $2, $3, $4);}
+	|CompType ID LC RC {$$ = build_subast(AST_CompSpec_is_CompType_ID_LC_RC, &@$, $1, $2, $3, $4);}
+	|CompType LC RC {$$ = build_subast(AST_CompSpec_is_CompType_LC_RC, &@$, $1, $2, $3);}
 	|CompType ID {$$ = build_subast(AST_CompSpec_is_CompType_ID, &@$, $1, $2);}
 ;
 

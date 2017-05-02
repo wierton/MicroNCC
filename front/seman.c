@@ -935,6 +935,7 @@ void analyse_paradecln_is_declnspec(node_t *root) {
 	root->dt = declnspec->dt;
 }
 
+
 void analyse_compspec_is_comptype_id(node_t *root) {
 	// TODO: transmit type by ID
 	node_t *idnode = get_child_node_w(root, ID);
@@ -950,6 +951,29 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 	} else {
 		error_at(idnode, "type 17: struct identifier '%s' has not been declared\n", id);
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	}
+}
+
+void analyse_compspec_is_comptype_lc_rc(node_t *root) {
+	/* flag of union */
+	node_t *comptype = get_child_node_w(root, CompType);
+	bool is_union = (comptype->child->token == UNION);
+
+	/* set bt */
+	type_t *rdt = new_spec();
+	rdt->bt = (is_union) ? SpecTypeUnion : SpecTypeStruct;
+
+	rdt->uf = NULL;
+
+	/* set root->dt */
+	root->dt = rdt;
+
+	// [PSH ID]: push id into symtab
+	node_t *idnode = get_child_node(root, ID);
+	if(idnode) {
+		char *id = idnode->id;
+		rdt->uos_name = id;
+		push_variable(sformat("%s.%s", is_union ? "union" : "struct", id), rdt, idnode);
 	}
 }
 
@@ -1395,6 +1419,7 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 	type_t *dt = callable_object(exp->dt);
 
 	if(exp->dt->bt == SpecTypeBad) {
+		cursor_up(3);
 		error_at(root, "type 2: undefined function");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
@@ -1417,6 +1442,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	type_t *dt = callable_object(exp->dt);
 
 	if(exp->dt->bt == SpecTypeBad) {
+		cursor_up(3);
 		error_at(root, "type 2: undefined function");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
@@ -1906,6 +1932,8 @@ static SemanFunc analyse_function[] = {
 	[AST_ParaDecln_is_DeclnSpec] = analyse_paradecln_is_declnspec,
 	[AST_CompSpec_is_CompType_ID_LC_CompDeclnList_RC] = analyse_compspec_is_compdeclnlist,
 	[AST_CompSpec_is_CompType_LC_CompDeclnList_RC] = analyse_compspec_is_compdeclnlist,
+	[AST_CompSpec_is_CompType_ID_LC_RC] = analyse_compspec_is_comptype_lc_rc,
+	[AST_CompSpec_is_CompType_LC_RC] = analyse_compspec_is_comptype_lc_rc,
 	[AST_CompSpec_is_CompType_ID] = analyse_compspec_is_comptype_id,
 	[AST_CompDeclnList_is_CompDecln_CompDeclnList] = analyse_compdeclnlist_is_compdecln_compdeclnlist,
 	[AST_CompDeclnList_is_CompDecln] = analyse_compdeclnlist_is_compdecln,
@@ -2060,6 +2088,12 @@ int init_seman() {
 		{Declr, "int check_dupset(char *dupformat, void *set, size_t len, size_t unitsize, off_t off){}", "int (*->char, *->void, unsigned, unsigned, int)"},
 
 
+		{DeclnSpec, "struct{};", "struct:0 {\n;\n}", 0},
+		{DeclnSpec, "union{};", "union:0 {\n;\n}", 0},
+		{DeclnSpec, "struct{} a;", "struct:0 {\n;\n}", 0},
+		{DeclnSpec, "union{} a;", "union:0 {\n;\n}", 0},
+		{DeclnSpec, "struct A{};", "struct:0 {\n;\n}", 0},
+		{DeclnSpec, "union A{};", "union:0 {\n;\n}", 0},
 		{DeclnSpec, "struct{int (*func)(int, int);int b;};", "struct:8 {\n  *->@ int (int, int) func:0:32;\n  int b:32:32;\n}"},
 
 		{CompSpec, "struct A {int a, b;};", "struct:8 {\n  int a:0:32, b:32:32;\n}"},
