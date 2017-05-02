@@ -161,6 +161,9 @@ int error_at(node_t *node, const char *format, ...) {
 
 	report_tag = "\033[1;31merror\033[0m";
 	report_at(&(node->location));
+
+	is_syntax_error = true;
+
 	return nbytes_write;
 }
 
