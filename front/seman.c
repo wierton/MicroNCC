@@ -544,10 +544,10 @@ void analyse_declr_is_directdeclr(node_t *root) {
 
 	root->eni.qulfr = directdeclr->eni.qulfr;
 
-	root->dt = directdeclr->dt;// datatype
+	root->dt = directdeclr->dt; // datatype
 	root->eni.bkt = directdeclr->eni.bkt;
 
-	root->id = directdeclr->id;// variable name
+	root->id = directdeclr->id; // variable name
 }
 
 void analyse_abstdeclr_is_starlist(node_t *root) {
@@ -574,7 +574,6 @@ void analyse_abstdeclr_is_starlist_directabstdeclr(node_t *root) {
 	 *   int * (int, int)
 	 * int *[]
 	 *   [] -> *
-	 *
 	 */
 	node_t *starlist = get_child_node_w(root, StarList);
 	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
@@ -598,49 +597,78 @@ void analyse_directabstdeclr_is_lp_abstdeclr_rp(node_t *root) {
 void analyse_directabstdeclr_is_lb_rb(node_t *root) {
 	/* int []
 	 */
+
+	/* set dt */
 	type_t *dt = new_spec();
-	root->dt = dt;
-	
 	dt->bt = SpecTypeArray;
 	dt->dim = -1;
+	dt->dt = convert_btype_to_pointer(SpecTypeUnknown);
 
+	/* set root */
+	root->dt = dt;
 	root->eni.bkt = &(dt->dt);
+}
+
+int check_array_subscript_is_constant(node_t *exp) {
+	if(exp->eni.et.cont == ExpTypeConstantValue) {
+		int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
+		if(rel & CBitop) {
+			return exp->eni.i32;
+		} else {
+			error_at(exp, "type B: subscripted value is not integer");
+			return 0;
+		}
+	} else {
+		error_at(exp, "type B: subscripted value is not constant");
+		return 0;
+	}
 }
 
 void analyse_directabstdeclr_is_lb_exp_rb(node_t *root) {
 	/* int []
 	 */
 	node_t *exp = get_child_node_w(root, Exp);
+
+	/* set dt */
 	type_t *dt = new_spec();
-	root->dt = dt;
-	
 	dt->bt = SpecTypeArray;
+	dt->dim = check_array_subscript_is_constant(exp);
+	dt->dt = convert_btype_to_pointer(SpecTypeUnknown);
 
-	if(exp->eni.et.cont == ExpTypeConstantValue) {
-		int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-		if(rel & CBitop) {
-			dt->dim = exp->eni.i32;
-		} else {
-			error_at(exp, "type B: subscripted value is not integer");
-		}
-	} else {
-		dt->dim = 0;
-		error_at(exp, "type B: subscripted value is not constant");
-	}
-
+	/* set root */
+	root->dt = dt;
 	root->eni.bkt = &(dt->dt);
+}
+
+int check_null_subscript(node_t *ddr) {
+	if(get_child_node(ddr, LB)) {
+		error_at(ddr->parent, "type B: array type cannot followed by incomplete element type");
+		return 0;
+	} else {
+		return -1;
+	}
 }
 
 // FIXME:
 void analyse_directabstdeclr_is_self_lb_rb(node_t *root) {
 	/* int (*)[]
 	 */
-	type_t *dt = new_spec();
-	root->dt = dt;
-	
-	dt->bt = SpecTypeArray;
-	dt->dim = -1;
+	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
 
+	if(directabstdeclr->dt->bt == SpecTypeFunction) {
+		error_at(root, "type B: function declarator cannot followed by array declarator");
+	}
+
+	/* set dt */
+	type_t *dt = new_spec();
+	dt->bt = SpecTypeArray;
+	dt->dim = check_null_subscript(directabstdeclr);
+
+	/* backfill value */
+	*(directabstdeclr->eni.bkt) = dt;
+
+	/* init root node */
+	root->dt = directabstdeclr->dt;
 	root->eni.bkt = &(dt->dt);
 }
 
@@ -648,36 +676,71 @@ void analyse_directabstdeclr_is_self_lb_exp_rb(node_t *root) {
 	/* int []
 	 */
 	node_t *exp = get_child_node_w(root, Exp);
-	type_t *dt = new_spec();
-	root->dt = dt;
+	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
 	
-	dt->bt = SpecTypeArray;
-
-	if(exp->eni.et.cont == ExpTypeConstantValue) {
-		int rel = get_type_relation(exp->dt->bt, SpecTypeInt32);
-		if(rel & CBitop) {
-			dt->dim = exp->eni.i32;
-		} else {
-			error_at(exp, "type B: subscripted value is not integer");
-		}
-	} else {
-		dt->dim = 0;
-		error_at(exp, "type B: subscripted value is not constant");
+	if(directabstdeclr->dt->bt == SpecTypeFunction) {
+		error_at(root, "type B: function declarator cannot followed by array declarator");
 	}
 
+	/* set dt */
+	type_t *dt = new_spec();
+	dt->bt = SpecTypeArray;
+	dt->dim = check_array_subscript_is_constant(exp);
+
+	/* backfill value */
+	*(directabstdeclr->eni.bkt) = dt;
+
+	/* init root node */
+	root->dt = directabstdeclr->dt;
 	root->eni.bkt = &(dt->dt);
 }
 
 void analyse_directabstdeclr_is_lp_rp(node_t *root) {
+	/* set dt */
+	type_t *funcdt = new_spec();
+	funcdt->bt = SpecTypeFunction;
+	funcdt->fa = NULL;
+
+	/* set root */
+	root->dt = funcdt;
+	root->eni.bkt = &(funcdt->ret);
 }
 
 void analyse_directabstdeclr_is_argslist(node_t *root) {
+	node_t *argslist = get_child_node_w(root, ParaTypeList);
+
+	/* set root */
+	root->dt = argslist->dt;
+	root->eni.bkt = &(argslist->dt->ret);
 }
 
 void analyse_directabstdeclr_is_self_lp_rp(node_t *root) {
+	/* int func() */
+	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
+
+	/* set dt */
+	type_t *funcdt = new_spec();
+	funcdt->bt = SpecTypeFunction;
+	funcdt->fa = NULL;
+
+	/* backfill type */
+	*(directabstdeclr->eni.bkt) = funcdt->dt;
+
+	/* set root */
+	root->dt = funcdt;
+	root->eni.bkt = &(funcdt->ret);
 }
 
 void analyse_directabstdeclr_is_self_argslist(node_t *root) {
+	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
+	node_t *argslist = get_child_node_w(root, ParaTypeList);
+
+	/* backfill type */
+	*(directabstdeclr->eni.bkt) = argslist->dt;
+
+	/* set root */
+	root->dt = argslist->dt;
+	root->eni.bkt = &(argslist->dt->ret);
 }
 
 
@@ -774,15 +837,41 @@ void analyse_directdeclr_is_id(node_t *root) {
 void analyse_directdeclr_is_lp_declr_rp(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
 	root->dt = declr->dt;
-	root->id = declr->id;// transmit id
+	root->id = declr->id; // transmit id
 
 	root->eni.bkt = declr->eni.bkt;
 }
 
-
-void analyse_directdeclr_is_self_index(node_t *root) {
+void analyse_directdeclr_is_self_lb_exp_rb(node_t *root) {
 	/* int (*p)    [1]
 	 * int a[2]
+	 */
+	node_t *exp = get_child_node_w(root, Exp);
+	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
+
+	if(directdeclr->dt->bt == SpecTypeFunction) {
+		error_at(root, "type B: function declarator cannot followed by array declarator");
+	}
+
+	/* set dt */
+	type_t *dt = new_spec();
+	dt->bt = SpecTypeArray;
+	dt->dim = check_array_subscript_is_constant(exp);
+
+	/* backfill value */
+	*(directdeclr->eni.bkt) = dt;
+
+	/* transmit id */
+	root->id = directdeclr->id;
+
+	/* init root node */
+	root->dt = directdeclr->dt;
+	root->eni.bkt = &(dt->dt);
+}
+
+void analyse_directdeclr_is_self_lb_rb(node_t *root) {
+	/* int (*p)    []
+	 * int a[]
 	 */
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 
@@ -790,30 +879,20 @@ void analyse_directdeclr_is_self_index(node_t *root) {
 		error_at(root, "type B: function declarator cannot followed by array declarator");
 	}
 
+	/* set dt */
 	type_t *dt = new_spec();
 	dt->bt = SpecTypeArray;
-	// FIXME: not a const value
-	if(root->production == AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB) {
+	dt->dim = check_null_subscript(directdeclr);
 
-		node_t *expnode = get_child_node_w(root, Exp);
-		dt->dim = expnode->eni.i32;
-	} else {
-		if(directdeclr->production == AST_DirectDeclr_is_DirectDeclr_LB_RB
-		|| directdeclr->production == AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB) {
-			error_at(root, "type B: array type cannot followed by incomplete element type");
-			dt->dim = 0;
-		} else {
-			dt->dim = -1; // nil index
-		}
-	}
-
+	/* backfill value */
 	*(directdeclr->eni.bkt) = dt;
 
-	root->id = directdeclr->id; // transmit id
+	/* transmit id */
+	root->id = directdeclr->id;
 
+	/* init root node */
 	root->dt = directdeclr->dt;
 	root->eni.bkt = &(dt->dt);
-
 }
 
 void analyse_directdeclr_is_self_func_argslist(node_t *root) {
@@ -844,6 +923,7 @@ void analyse_directdeclr_is_self_func_argslist(node_t *root) {
 void analyse_directdeclr_is_self_func_lp_rp(node_t *root) {
 	/* int func() */
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
+
 	root->id = directdeclr->id;// transmit id
 
 	type_t *funcdt = new_spec();
@@ -856,11 +936,12 @@ void analyse_directdeclr_is_self_func_lp_rp(node_t *root) {
 	root->eni.bkt = &(funcdt->ret);
 }
 
+/* ParaList -> ParaDecln | ParaList COMMA ParaDecln */
 void analyse_paralist(node_t *root) {
 	node_t *paradecln = get_child_node_w(root, ParaDecln);
 
+	/* set func_arg */
 	func_arg_t *fa = malloc(sizeof(func_arg_t));
-
 	fa->id = paradecln->id;
 	fa->dt = paradecln->dt;
 	fa->node = paradecln;
@@ -876,16 +957,9 @@ void analyse_paralist(node_t *root) {
 	}
 }
 
-void backtrack_analyse_paralist(node_t *root) {
-	// set root->dt
-	root->dt = new_spec();
-	root->dt->bt = SpecTypeFunction;
-	root->dt->fa = root->eni.idh;
-}
-
+/* ParaTypeList -> ParaList | ParaList ELLIPSIS */
 void analyse_paratypelist(node_t *root) {
 	node_t *paralist = get_child_node_w(root, ParaList);
-	backtrack_analyse_paralist(paralist);
 	root->dt = paralist->dt;
 	if(get_child_node(root, ELLIPSIS)) {
 		root->dt->ellipsis = 1;
@@ -945,7 +1019,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 	int is_union = (comptype->child->token == UNION);
 
 
-	ident_info_t *ii = find_variable(sformat_t("%s.%s", is_union ? "union" : "struct", id));
+	ident_info_t *ii = find_variable(sformat_t("%s %s", is_union ? "union" : "struct", id));
 	if(ii) {
 		root->dt = ii->dt;
 	} else {
@@ -962,6 +1036,7 @@ void analyse_compspec_is_comptype_lc_rc(node_t *root) {
 	/* set bt */
 	type_t *rdt = new_spec();
 	rdt->bt = (is_union) ? SpecTypeUnion : SpecTypeStruct;
+	rdt->w = 0;
 
 	rdt->uf = NULL;
 
@@ -973,7 +1048,7 @@ void analyse_compspec_is_comptype_lc_rc(node_t *root) {
 	if(idnode) {
 		char *id = idnode->id;
 		rdt->uos_name = id;
-		push_variable(sformat("%s.%s", is_union ? "union" : "struct", id), rdt, idnode);
+		push_variable(sformat("%s %s", is_union ? "union" : "struct", id), rdt, idnode);
 	}
 }
 
@@ -1108,7 +1183,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 	if(idnode) {
 		char *id = idnode->id;
 		rdt->uos_name = id;
-		push_variable(sformat("%s.%s", is_union ? "union" : "struct", id), rdt, idnode);
+		push_variable(sformat("%s %s", is_union ? "union" : "struct", id), rdt, idnode);
 	}
 }
 
@@ -1901,8 +1976,8 @@ static SemanFunc analyse_function[] = {
 	[AST_IdList_is_ID_COMMA_IdList] = analyse_idlist,
 	[AST_DirectDeclr_is_ID] = analyse_directdeclr_is_id,
 	[AST_DirectDeclr_is_LP_Declr_RP] = analyse_directdeclr_is_lp_declr_rp,
-	[AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB] = analyse_directdeclr_is_self_index,
-	[AST_DirectDeclr_is_DirectDeclr_LB_RB] = analyse_directdeclr_is_self_index,
+	[AST_DirectDeclr_is_DirectDeclr_LB_Exp_RB] = analyse_directdeclr_is_self_lb_exp_rb,
+	[AST_DirectDeclr_is_DirectDeclr_LB_RB] = analyse_directdeclr_is_self_lb_rb,
 	[AST_DirectDeclr_is_DirectDeclr_LP_ParaTypeList_RP] = analyse_directdeclr_is_self_func_argslist,
 	[AST_DirectDeclr_is_DirectDeclr_LP_IdList_RP] = analyse_directdeclr_is_self_func_argslist,
 	[AST_DirectDeclr_is_DirectDeclr_LP_RP] = analyse_directdeclr_is_self_func_lp_rp,
@@ -2095,6 +2170,7 @@ int init_seman() {
 		{DeclnSpec, "struct A{};", "struct:0 {\n;\n}", 0},
 		{DeclnSpec, "union A{};", "union:0 {\n;\n}", 0},
 		{DeclnSpec, "struct{int (*func)(int, int);int b;};", "struct:8 {\n  *->@ int (int, int) func:0:32;\n  int b:32:32;\n}"},
+
 
 		{CompSpec, "struct A {int a, b;};", "struct:8 {\n  int a:0:32, b:32:32;\n}"},
 		{CompSpec, "union {int a;int b;};", "union:4 {\n  int a:0:32, b:0:32;\n}"},

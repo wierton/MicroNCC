@@ -9,6 +9,6 @@
 9.  [END] return value of function 
 10. specify SpecTypeBad
 11. [END] [BUG] struct Position p; p.n;
-12. function declarator: int func(int, int);
+12. [END] function declarator: int func(int, int);
 13. Initor
-14. type 2
+14. [END] type 2 [solved by cusor up]
