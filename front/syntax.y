@@ -157,7 +157,7 @@ DeclnSpec
 
 InitorDeclrList
 	:InitorDeclr {$$ = build_subast(AST_InitorDeclrList_is_InitorDeclr, &@$, $1);}
-	|InitorDeclrList COMMA InitorDeclr {$$ = build_subast(AST_InitorDeclrList_is_InitorDeclrList_COMMA_InitorDeclr, &@$, $1, $2, $3);}
+	|InitorDeclr COMMA InitorDeclrList {$$ = build_subast(AST_InitorDeclrList_is_InitorDeclr_COMMA_InitorDeclrList, &@$, $1, $2, $3);}
 ;
 
 InitorDeclr
@@ -431,6 +431,10 @@ CompDecln
 		node_t *semi_node = new_sym_node(SEMI, &@2);
 		$$ = build_subast(AST_CompDecln_is_DeclnSpec_CompDeclrList_SEMI, &@$, $1, $2, semi_node);
 	}
+;
+
+CompDeclr
+	:Declr ASSIGNOP Exp {$$ = build_subast(AST_CompDeclr_is_Declr_ASSIGNOP_Exp, &@$, $1, $2, $3);}
 ;
 
 ExpStmt

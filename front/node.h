@@ -169,27 +169,10 @@ typedef struct ident_info_t {
 } ident_info_t;
 
 enum {
-	ImmEleTypeExp,
-	ImmEleTypeChild,
-};
-
-enum {
 	ImmTypeCommon,   // {0, 1}
 	ImmTypeIndex,    // {[0] = 12, [1] = 27}
 	ImmTypeMember,   // {.field = 27}
 };
-
-typedef struct imm_ele_t {
-	int bt;
-
-	union {
-		struct node_t *exp;  // {1 + 5 * floor(a), parse("3+7")}
-
-		struct imm_t *child; // {{0, 1}, ...}
-	};
-
-	struct imm_t *next;
-} imm_ele_t;
 
 typedef struct imm_t {
 	int bt;
@@ -199,8 +182,9 @@ typedef struct imm_t {
 		char *member;
 	};
 
-	imm_ele_t *imme;
+	struct node_t *exp;
 
+	struct imm_t *child;
 	struct imm_t *next;
 } imm_t;
 

@@ -11,6 +11,7 @@ vec_t asv;      // hash table vector
 
 static node_t *active_function;
 
+void check_type_if_mismatch(node_t *node1, node_t *node2);
 
 /************************
  * register identifier  *
@@ -177,7 +178,7 @@ void backfill_datatype(node_t *root, type_t *dt) {
 void push_function_arguments(node_t *declr) {
 	func_arg_t *fa = declr->dt->fa;
 	while(fa) {
-		push_variable(fa->id, fa->dt, fa->node);
+		push_variable_into_scope(1, fa->id, fa->dt, fa->node);
 		fa = fa->next;
 	}
 }
@@ -282,7 +283,6 @@ void bind_initor(node_t *initordeclr) {
 void analyse_initordeclr(node_t *initordeclr, int qulfr, type_t *dt) {
 	if(qulfr == QulfrTypedef) {
 		// FIXME:
-		set_break();
 		if(initordeclr->production != AST_InitorDeclr_is_Declr) {
 			error_at(initordeclr, "type B: illegal initilizer for typedef statement (only variables can be initilzied)");
 		} else {
@@ -301,6 +301,18 @@ void analyse_initordeclr(node_t *initordeclr, int qulfr, type_t *dt) {
 					type_format(initordeclr->dt));
 			push_and_check_function(initordeclr, scope_depth, SymbolFuncDecln);
 		} else {
+			// lab requirements: temporary strategy
+			node_t *initor = get_child_node(initordeclr, Initor);
+			if(initor) {
+				assert(initor->production == AST_Initor_is_Exp);
+				node_t *declr = get_child_node_w(initordeclr, Declr);
+				node_t *exp = get_child_node_w(initor, Exp);
+
+				declr->dt = initordeclr->dt;
+
+				check_type_if_mismatch(declr, exp);
+			}
+
 			push_variable(initordeclr->id, initordeclr->dt, initordeclr);
 		}
 	}
@@ -346,12 +358,7 @@ void analyse_initordeclr_is_declr_assign_initor(node_t *root) {
 
 // SEMI HERE!
 void analyse_initor_is_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-
-	imm_ele_t *imme = malloc(sizeof(imm_ele_t));
-	imme->bt = ImmEleTypeExp;
-	imme->exp = exp;
-	imme->next = NULL;
+	// node_t *exp = get_child_node_w(root, Exp);
 }
 
 
@@ -1266,18 +1273,7 @@ void analyse_compdecln_is_declnspec(node_t *root) {
 	root->eni.ufh = declnspec->dt->uf;
 }
 
-/* CompDecln -> DeclnSpec CompDeclrList SEMI
- *
- * DeclnSpec provides dt
- *
- * CompDeclrList -> CompDeclr
- *               -> CompDeclr COMMA CompDeclrList
- *
- * CompDeclr -> Declr
- *           -> COLON Exp // no influence
- *           -> Declr COLON Exp
- *
- */
+/* CompDecln -> DeclnSpec CompDeclrList SEMI */
 void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 	node_t *compdeclrlist = get_child_node_w(root, CompDeclrList);
@@ -1309,6 +1305,10 @@ void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 	root->eni.uft = compdeclrlist->eni.uft;
 }
 
+
+/*******************
+ *  CompDeclrList  *
+ *******************/
 void analyse_compdeclrlist_is_compdeclr(node_t *root) {
 	node_t *compdeclr = get_child_node_w(root, CompDeclr);
 
@@ -1327,6 +1327,10 @@ void analyse_compdeclrlist_is_compdeclr_compdeclrlist(node_t *root) {
 	root->eni.uft = compdeclrlist->eni.uft;
 }
 
+
+/***************
+ *  CompDeclr  *
+ ***************/
 void analyse_compdeclr_is_declr(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
 
@@ -1344,6 +1348,28 @@ void analyse_compdeclr_is_declr(node_t *root) {
 	root->eni.ufh = uf;
 
 	root->eni.bkt = declr->eni.bkt;
+}
+
+void analyse_compdeclr_is_declr_assignop_exp(node_t *root) {
+	node_t *declr = get_child_node_w(root, Declr);
+	node_t *exp = get_child_node_w(root, Exp);
+
+	uos_field_t *uf = malloc(sizeof(uos_field_t));
+
+	uf->id = declr->id;
+	uf->off = 0;
+	uf->dt = declr->dt;
+	uf->next = NULL;
+
+	uf->node = root;
+
+	root->dt = declr->dt;
+
+	root->eni.ufh = uf;
+
+	root->eni.bkt = declr->eni.bkt;
+
+	error_at(exp, "type 15: illegal initialization of struct field");
 }
 
 void analyse_compdeclr_is_colon_exp(node_t *root) {
@@ -1388,7 +1414,10 @@ void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 }
 
 
-// Stmt
+
+/**********
+ *  Stmt  *
+ **********/
 void analyse_stmt_is_semi(node_t *root) {
 	// do nothing
 }
@@ -1444,6 +1473,11 @@ void analyse_stmt_is_return_exp(node_t *root) {
 }
 
 
+
+
+/*********
+ *  Exp  *
+ *********/
 
 void analyse_exp_is_id(node_t *root) {
 	// FIXME
@@ -1541,7 +1575,7 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 
 	if(exp->dt->bt == SpecTypeBad) {
 		cursor_up(3);
-		error_at(root, "type 2:  function                   ");
+		error_at(root, "type 2: undefined function        ");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	} else if(dt == NULL) {
@@ -1609,15 +1643,14 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 void analyse_exp_is_dot_member(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
+	node_t *idnode = get_child_node_w(root, ID);
 
 	if(exp->dt->bt != SpecTypeStruct
 	&& exp->dt->bt != SpecTypeUnion) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "type 13: member reference target base type is not a structure or union");
+		error_at(exp, "type 13: request for member '%s' in something not a structure or union", idnode->id);
 		return;
 	}
-
-	node_t *idnode = get_child_node_w(root, ID);
 
 	uos_field_t *uf = find_member(exp->dt, idnode->id);
 
@@ -1924,44 +1957,44 @@ void analyse_exp_is_logic_and_or(node_t *root) {
 	analyse_binary_operator(root, CLogic);
 }
 
+void check_type_if_mismatch(node_t *node1, node_t *node2) {
+	if(node1->dt->bt == SpecTypeBad
+	|| node2->dt->bt == SpecTypeBad)
+		return;
+
+	int rel = get_type_relation(node1->dt->bt, node2->dt->bt);
+
+	if(node1->eni.et.lrv == ExpTypeRightValue) {
+		error_at(node1, "type 6: rvalue is not assignable");
+		return;
+	}
+
+
+	if(node1->dt == node2->dt) {
+	} else if(rel & CAssign) {
+		if((rel & CLessAccurate) && (rel & CMoreAccurate)) {
+		} else {
+			warning_at(node2, "type 5: implicit conversion from '%s' to '%s'", type_format(node2->dt), type_format(node1->dt));
+		}
+	} else {
+		if(is_structural_equivalent(node1->dt, node2->dt)) {
+			warning_at(node2->parent, "use of structural equivalence is not suggested");
+		} else {
+			error_at(node2->parent, "type 5: type mismatched for assignment");
+		}
+	}
+}
+
 // a = b
 // struct = struct
 void analyse_exp_is_assignop(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
-	if(exp1->dt->bt == SpecTypeBad
-	|| exp2->dt->bt == SpecTypeBad)
-		return;
+	root->dt = exp1->dt;
+	root->eni.et.lrv = exp1->eni.et.lrv;
 
-	int rel = get_type_relation(exp1->dt->bt, exp2->dt->bt);
-
-	if(exp1->eni.et.lrv == ExpTypeRightValue) {
-		error_at(exp1, "type 6: rvalue is not assignable");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		return;
-	}
-
-	root->eni.et.lrv = ExpTypeLeftValue;
-
-
-	if(exp1->dt == exp2->dt) {
-		root->dt = exp1->dt;
-	} else if(rel & CAssign) {
-		if((rel & CLessAccurate) && (rel & CMoreAccurate)) {
-			root->dt = exp1->dt;
-		} else {
-			warning_at(root, "type 5: implicit conversion from '%s' to '%s'", type_format(exp2->dt), type_format(exp1->dt));
-		}
-	} else {
-		if(is_structural_equivalent(exp1->dt, exp2->dt)) {
-			warning_at(root, "use of structural equivalence is not suggested");
-			root->dt = exp1->dt;
-		} else {
-			error_at(root, "type 5: type mismatched for assignment");
-			root->dt = convert_btype_to_pointer(SpecTypeBad);
-		}
-	}
+	check_type_if_mismatch(exp1, exp2);
 }
 
 void analyse_exp_is_equop(node_t *root) {
@@ -2068,6 +2101,7 @@ static SemanFunc analyse_function[] = {
 	[AST_CompDeclrList_is_CompDeclr] = analyse_compdeclrlist_is_compdeclr,
 	[AST_CompDeclrList_is_CompDeclr_COMMA_CompDeclrList] = analyse_compdeclrlist_is_compdeclr_compdeclrlist,
 	[AST_CompDeclr_is_Declr] = analyse_compdeclr_is_declr,
+	[AST_CompDeclr_is_Declr_ASSIGNOP_Exp] = analyse_compdeclr_is_declr_assignop_exp,
 	[AST_CompDeclr_is_COLON_Exp] = analyse_compdeclr_is_colon_exp,
 	[AST_CompDeclr_is_Declr_COLON_Exp] = analyse_compdeclr_is_declr_colon_exp,
 
