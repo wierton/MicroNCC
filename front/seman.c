@@ -24,17 +24,7 @@ ident_info_t *push_variable_into_scope(int depth, char *id, type_t *type, node_t
 
 	if((ve = hash_get(&ht[depth], (void*)id, strlen(id))) != NULL) {
 		if(ve->vi.symness == SymbolStrong) {
-			// for lab requirements :(
-			// error_at(node, "redefinition of '%s'", id);
-			if(strncmp(id, "struct ", 7) == 0) {
-				error_at(node, "type 16: redefinition of struct '%s'", id);
-			} else if(strncmp(id, "union ", 6) == 0) {
-				error_at(node, "type 16: redefinition of union '%s'", id);
-			} else if(ve->dt->bt == SpecTypeFunction) {
-				error_at(node, "type 4: redefinition of function '%s'", id);
-			} else {
-				error_at(node, "type 3: redefinition of '%s'", id);
-			}
+			error_at(node, "redefinition of '%s'", id);
 			note_at(ve->node, "previous definition here");
 			return ve;
 		}
@@ -55,24 +45,6 @@ ident_info_t *push_variable(char *id, type_t *type, node_t *node) {
 }
 
 
-// for lab requirement
-void check_function_declaration() {
-	hash_table_t *ht = vector_top(&asv);
-	size_t vec_n = vector_size(&(ht->full));
-
-	int *p = ht->full.p;
-	for(int i = 0; i < vec_n; i++) {
-		hash_element_t *he = ht->pool[p[i]];
-		while(he) {
-			ident_info_t *ii = he->value;
-			if(ii->vi.symness == SymbolFuncDecln) {
-				warning_at(ii->node, "type 18: function '%s' declared but not defined", ii->id);
-			}
-
-			he = he->next;
-		}
-	}
-}
 
 /***************************
  *  enter and leave scope  *
@@ -92,13 +64,6 @@ void decrease_scope_depth() {
 }
 
 
-// for lab requirements
-ident_info_t *check_dupid(char *id) {
-	hash_table_t *ht = asv.p;
-	ident_info_t *ve = hash_get(&ht[scope_depth],
-			(void*)id, strlen(id));
-	return ve;
-}
 
 /* find identifier in hash table */
 ident_info_t *find_variable(char *id) {
@@ -1155,18 +1120,8 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 				uos_field_t *uf = dt->uf;
 
 				while(uf) {
-					// SHIT: for lab requirements
-					// if(uf->id)
-					//   push_variable(uf->id, uf->dt, uf->node);
-					if(uf->id) {
-						ident_info_t *ii = check_dupid(uf->id);
-						if(ii) {
-							error_at(uf->node, "type 15: redefinition of struct field '%s'", uf->id);
-							note_at(ii->node, "previous definition here");
-						} else {
-							push_variable(uf->id, uf->dt, uf->node);
-						}
-					}
+					if(uf->id)
+					   push_variable(uf->id, uf->dt, uf->node);
 
 					uf->off = offset + uos_w;
 					uos_w += uf->bw;
@@ -1188,18 +1143,8 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 			uos_field_t *uf = compdecln->eni.ufh;
 
 			while(uf) {
-				// SHIT: for lab requirements
-				// if(uf->id)
-				//   push_variable(uf->id, uf->dt, uf->node);
-				if(uf->id) {
-					ident_info_t *ii = check_dupid(uf->id);
-					if(ii) {
-						error_at(uf->node, "type 15: redefinition of struct field '%s'", uf->id);
-						note_at(ii->node, "previous definition here");
-					} else {
-						push_variable(uf->id, uf->dt, uf->node);
-					}
-				}
+				if(uf->id)
+					push_variable(uf->id, uf->dt, uf->node);
 
 				uf->off = offset;
 
@@ -1574,8 +1519,6 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 	type_t *dt = callable_object(exp->dt);
 
 	if(exp->dt->bt == SpecTypeBad) {
-		cursor_up(3);
-		error_at(root, "type 2: undefined function        ");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	} else if(dt == NULL) {
@@ -1597,8 +1540,6 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	type_t *dt = callable_object(exp->dt);
 
 	if(exp->dt->bt == SpecTypeBad) {
-		cursor_up(3);
-		error_at(root, "type 2: undefined function           ");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	} else if(dt == NULL) {
