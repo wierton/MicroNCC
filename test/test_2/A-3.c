@@ -1,0 +1,18 @@
+
+
+struct Product {
+  int name;
+  int weight;
+  int price;
+} p;
+
+int main() {
+  int Product, x1, x2, x3;
+  p.name = x1;
+  p.weight = x2;
+  p.price = x3;
+  Product = p.weight * p.price;
+  return 0;
+}
+
+/* Error type 3 at line 8: Redefined variable "Product" */

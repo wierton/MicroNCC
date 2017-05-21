@@ -1,0 +1,11 @@
+
+
+int math_calculator(int a, int b, int c) { return a + b * c; }
+
+float math_calculator(float a1, float b1, float c1, float d1) {
+  return a1 * b1 + c1 * d1;
+}
+
+int main() { return math_calculator(5, 4, 7); }
+
+/* Error type 4 at line 5: Redefined function "math_calculator" */

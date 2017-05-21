@@ -1,0 +1,13 @@
+
+
+int arrayDef() {
+  int i, a[10][2];
+  i = 0;
+  while (i < 10) {
+    a[i][] = 1;
+    a[i][1] = i;
+    i = i + 1;
+  }
+}
+
+/* Error type B at line 6 : syntax error, near '[' */
