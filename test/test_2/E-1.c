@@ -1,14 +1,12 @@
-
-
 struct Circle {
-  int x;
-  int y;
-  int r;
+	int x;
+	int y;
+	int r;
 };
 
 struct Square {
-  int a;
-  int b;
+	int a;
+	int b;
 };
 
 int Calculation1(struct Square square) { return square.a * square.b; }
@@ -20,15 +18,15 @@ int Calculation3(struct Circle circle3);
 int Calculation3(struct Circle circle3, struct Circle circle33);
 
 int Compare(struct Square s, struct Circle c) {
-  if (Calculation1(s) > Calculation2(c))
-    return 1;
-  else
-    return -1;
+	if(Calculation1(s) > Calculation2(c))
+		return 1;
+	else
+		return -1;
 }
 int Compare(struct Square s, struct Circle c, struct Circle cc);
 
-/* Error type 19 at line 22: Inconsistent declaration of function " */
-
-/* Error type 19 at line 29: Inconsistent declaration of function " */
-
-/* Error type 18 at line 21: Undefined function "Calculation3" */
+/*
+Error type 19 at line 22: Inconsistent declaration of function "Calculation3"
+Error type 19 at line 29: Inconsistent declaration of function "Compare"
+Error type 18 at line 21: Undefined function "Calculation3"
+*/

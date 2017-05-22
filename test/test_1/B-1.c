@@ -1,5 +1,6 @@
 
 
+
 struct Product {
   int price;
   int weight;

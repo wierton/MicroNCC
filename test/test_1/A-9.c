@@ -9,4 +9,3 @@ return c;
 
 /* Error type B at line 8 : syntax error, after '(' */
 
-/* B 组测试用例 */

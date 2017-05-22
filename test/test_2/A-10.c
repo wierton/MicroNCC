@@ -1,5 +1,6 @@
 
 
+
 int main() {
   int a[10][10], b[10][10];
   int i, j, N = 10;

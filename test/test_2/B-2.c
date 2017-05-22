@@ -34,8 +34,3 @@ struct Summ MethodDisplay() {
 /* Error type 17 at Line 11: Undefined structure "Summ" */
 /* Error type 10 at Line 19: "j" is not an array */
 /* Error type 1 at Line 26: Undefined variable "sum_result1" */
-
-13，因为这里 sum_result1
-    类型未知，所以符号存在错误；第 27 行可能会报出一个类型 8 错误，
-
-        C 组测试用例

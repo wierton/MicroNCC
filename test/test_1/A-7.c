@@ -6,7 +6,7 @@ struct Product {
   int date;
 };
 int main() {
-  Product a;
+  struct Product a;
   a.name = a.price = 2;
   a.data = 1;
 }

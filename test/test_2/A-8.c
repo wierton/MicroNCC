@@ -6,7 +6,7 @@ struct Vector {
   float list[5];
 };
 
-struct Vector structMutipleFunction(struct Vector A, struct Vector B)
+struct Vector structMutipleFunction(struct Vector A, struct Vector B) {
 
     struct Vector result;
 int i, N = 5;
