@@ -94,8 +94,8 @@ static void node_invalid_token();
 %option yylineno
 %option noyywrap
 
-float            ((([0-9]+\.([0-9]+)?)|(([0-9]+)?\.([0-9]+)))([eE][+-]?[0-9]+)?)|([0-9]+[eE][+-]?[0-9]+)
-dec              ([1-9][0-9]*|0)
+float            (((([0-9]+\.([0-9]+)?)|(([0-9]+)?\.([0-9]+)))([eE][+-]?[0-9]+)?)|([0-9]+[eE][+-]?[0-9]+))[fF]?|([0-9]+[fF])
+dec              ([1-9][0-9]*|0)[lLuU]?
 hex              0[xX][0-9a-fA-F]+
 oct              0[0-7]+
 invalidnum       \.*[0-9][_a-zA-Z0-9\.]*
@@ -369,21 +369,21 @@ static int node_num(int numtype) {
 	switch(numtype) {
 		case 'i':
 			pnd->eni.i32 = next_number(&pstr, 10);
-			pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
+			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
 			break;
 		case 'o':
 			pstr++;
 			pnd->eni.i32 = next_number(&pstr, 8);
-			pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
+			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
 			break;
 		case 'x':
 			pstr+=2;
 			pnd->eni.i32 = next_number(&pstr, 16);
-			pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
+			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
 			break;
 		case 'f':
 			pnd->eni.f32 = atof(pstr);
-			pnd->dt = convert_btype_to_pointer(SpecTypeFloat32);
+			pnd->dt = convert_btype_to_pointer(SpecTypeFloat);
 			break;
 	}
 	assert(pnd->dt);
@@ -584,9 +584,7 @@ void reset_yylines() {
 	yylineno = 1;
 	yycolumn = 1;
 	vector_popall(&yylines);
-#ifndef __DEBUG__
-#warning "set yycurline to NULL if compile error"
-#endif
+
 	yycurline = YY_CURRENT_BUFFER->yy_ch_buf;
 	store_current_line_head(yycurline);
 }
@@ -604,9 +602,6 @@ void scan_from_string(const char *string) {
 	yylex_destroy();
 }
 
-#ifndef __DEBUG__
-#warning "replace yy_hold_char by 0 if compile error"
-#endif
 char yy_end_char() {
 	return yy_hold_char;
 }

@@ -4,22 +4,24 @@
 // basic data type
 enum {
 	/*number*/
-	SpecTypeInt8 = 0,     // also SpecTypeChar
-	SpecTypeUint8 = 1,    // also SpecTypeBool
-	SpecTypeInt16 = 2,
-	SpecTypeUint16 = 3,
-	SpecTypeInt32 = 4,
-	SpecTypeUint32 = 5,
-	SpecTypeInt64 = 6,
-	SpecTypeUint64 = 7,
-	SpecTypeFloat32 = 8,
-	SpecTypeFloat64 = 9,
+	SpecTypeInt = 0,      // integer: 10, 20
+	SpecTypeFloat = 1,    // float: 1.2, 3.4
+	SpecTypeInt8 = 2,     // also SpecTypeChar
+	SpecTypeUint8 = 3,    // also SpecTypeBool
+	SpecTypeInt16 = 4,
+	SpecTypeUint16 = 5,
+	SpecTypeInt32 = 6,
+	SpecTypeUint32 = 7,
+	SpecTypeInt64 = 8,
+	SpecTypeUint64 = 9,
+	SpecTypeFloat32 = 10,
+	SpecTypeFloat64 = 11,
 	/*number*/
-	SpecTypeString = 10,  // char *s="hello";equivalent to `char *`
-	SpecTypeVoid = 11,
+	SpecTypeString = 12,  // char *s="hello";equivalent to `char *`
+	SpecTypeVoid = 13,
 	/*-------type for semantic errors-------*/
-	SpecTypeBad = 12,     // fail to deduce type
-	SpecTypeUnknown = 13, // declarator
+	SpecTypeBad = 14,     // fail to deduce type
+	SpecTypeUnknown = 15, // declarator
 	SpecBTSeparator,
 	// the above must be registered firstly
 	SpecTypePointer,      // pointer type
@@ -147,6 +149,7 @@ struct node_t;
 struct type_t;
 struct func_arg_t;
 struct uos_field_t;
+struct nodelist_t;
 
 typedef struct vi_t {
 	// for variable
@@ -189,44 +192,21 @@ typedef struct imm_t {
 } imm_t;
 
 typedef struct extra_node_info_t {
-	/*
-	 *    Enumor->_32 and Enumor->t
-	 *    TypeSpec->ct(combine type)
-	 *    DeclnSpec->ct(combine type), DeclnSpec->qulfr
-	 *    TypeQulfr->qulfr
-	 *
-	 *    StarList->qulfr(qualifier)
-	 *    TypeQulfrList->qulfr
-	 *    TypeQulfr->qulfr
-	 *
-	 *    Declr->qulfr, Declr->id
-	 *    DirectDeclr->qulfr, DirectDeclr->id
-	 *
-	 *    IdList->cnt, IdList->pid
-	 *    ParaList->cnt, ParaList->pid
-	 *    ParaTypeList->pid
-	 *
-	 *    ParaDecln->id
-	 *
-	 *    CompDecln->cnt
-	 *    CompDeclr->id, CompDeclr->cnt
-	 *
-	 *    ID->id
-	 *    for `Exp` node, use of member variable can be identified
-	 *      by dt.
-	 *    Exp->t(const or not), Exp->_32(value), Exp->str
-	 */
 	struct type_t **bkt;    // data type need to be backfilled
 
 	union {
-		struct node_t *initor;
-                            // InitorDeclr
-
 		struct {
 			int ct;
 			int qulfr;
 		};                  // TypeSpec, DeclnSpec
 		                    // StarList, TypeQulfrList, TypeQulfr
+							// InitorDeclr(backfilled by Spec)
+
+		struct {
+			struct nodelist_t *ndh;
+			struct nodelist_t *ndt;
+		};
+							// ExpList, InitorList
 
 		struct {
 			struct func_arg_t *idh;
@@ -267,6 +247,11 @@ typedef struct extra_node_info_t {
 	};
 
 } extra_node_info_t;
+
+typedef struct nodelist_t {
+	struct node_t *node;
+	struct nodelist_t *next;
+} nodelist_t;
 
 typedef struct uos_member_t {
 	char *id; // member name
@@ -361,6 +346,9 @@ char *uos_format(type_t *type);
 
 /* find member id in structure or union */
 uos_field_t *find_member(type_t *dt, char *id);
+
+/* type equivalence */
+int is_type_equivalent(type_t *dt1, type_t *dt2);
 
 /* structural equivalence */
 int is_structural_equivalent(type_t *dt1, type_t *dt2);

@@ -80,6 +80,8 @@ static size_t btype_width[] = {
 };
 
 static const char *btype_format_string[] = {
+	[SpecTypeInt] = "int",
+	[SpecTypeFloat] = "float",
 	[SpecTypeInt8] = "char",
 	[SpecTypeUint8] = "unsigned char",
 	[SpecTypeInt16] = "short",
@@ -115,6 +117,7 @@ void construct_type_relations() {
 			if(i >= j) type_relations[i][j] |= CMoreAccurate;
 		}
 	}
+
 	for(int i = SpecTypeInt8; i <= SpecTypeFloat64; i++) {
 		//float and/or bit
 		type_relations[i][SpecTypeFloat32] &= ~CBitop;
@@ -122,6 +125,7 @@ void construct_type_relations() {
 		type_relations[i][SpecTypeFloat64] &= ~CBitop;
 		type_relations[SpecTypeFloat64][i] &= ~CBitop;
 	}
+
 	for(int i = SpecTypeInt8; i <= SpecTypeUint64; i++) {
 		//ptr op bit
 		type_relations[i][SpecTypePointer] |= CAssign | CAddSub | CRelop | CLogic;
@@ -130,8 +134,25 @@ void construct_type_relations() {
 		type_relations[SpecTypeFunction][i] |= CAssign | CAddSub | CRelop | CLogic;
 		type_relations[i][SpecTypeString] |= CAssign | CAddSub | CRelop | CLogic;
 		type_relations[SpecTypeString][i] |= CAssign | CAddSub | CRelop | CLogic;
+		// integer constant op int
+		type_relations[SpecTypeInt][i] |= CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+		type_relations[i][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+		// float constant op int
+		type_relations[SpecTypeFloat][i] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
+		type_relations[i][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate;
 	}
 
+
+	for(int i = SpecTypeFloat32; i <= SpecTypeFloat64; i++) {
+		// float constant op float
+		type_relations[SpecTypeFloat][i] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+		type_relations[i][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+	}
+
+	type_relations[SpecTypeInt][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+	type_relations[SpecTypeFloat][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
+	type_relations[SpecTypeInt][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
+	type_relations[SpecTypeFloat][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
 
 	int ptr[] = {SpecTypePointer, SpecTypeFunction, SpecTypeString};
 	for(int i = 0; i < sizeof(ptr) / sizeof(int); i++) {
@@ -189,6 +210,22 @@ uos_field_t *find_member(type_t *dt, char *id) {
 	return NULL;
 }
 
+int is_type_equivalent(type_t *dt1, type_t *dt2) {
+	if(!dt1 || !dt2) return false;
+	if(dt1 == dt2) return true;
+	if(dt1->bt != dt2->bt) return false;
+
+	if(dt1->bt == SpecTypePointer) {
+		return is_type_equivalent(dt1->dt, dt2->dt);
+	} else if(dt1->bt == SpecTypeArray) {
+		if(dt1->dim != dt2->dim)
+			return false;
+		return is_type_equivalent(dt1->dt, dt2->dt);
+	}
+
+	return false;
+}
+
 int is_structural_equivalent(type_t *dt1, type_t *dt2) {
 	if(!dt1 || !dt2) return false;
 	if(dt1 == dt2) return true;
@@ -211,6 +248,10 @@ int is_structural_equivalent(type_t *dt1, type_t *dt2) {
 			return false;
 		else
 			return true;
+	} else if(dt1->bt == SpecTypeArray) {
+		return dt1->dim == dt2->dim;
+	} else if(dt1->bt == SpecTypePointer) {
+		return is_structural_equivalent(dt1, dt2);
 	} else {
 		return true;
 	}

@@ -135,7 +135,7 @@ FuncDef
 
 ExpList
 	:Exp %prec ASSIGNOP {$$ = build_subast(AST_ExpList_is_Exp, &@$, $1);}
-	|Exp COMMA ExpList {$$ = build_subast(AST_ExpList_is_Exp_COMMA_ExpList, &@$, $1, $2, $3);}
+	|ExpList COMMA Exp {$$ = build_subast(AST_ExpList_is_ExpList_COMMA_Exp, &@$, $1, $2, $3);}
 ;
 
 DeclnList
