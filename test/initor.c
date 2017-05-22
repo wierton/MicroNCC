@@ -5,6 +5,12 @@ int g_3 = {"789"};
 int g_4 = {1.3};
 
 int g_5[] = {10, 20};
+int g_6[] = {(short)10, (char)5};
+int g_7[] = {[0] = 1, [1] = 2};
+
+struct A {int a;};
+
+struct A p = {.a = 45, .b = 7};
 
 
 

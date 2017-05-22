@@ -246,8 +246,18 @@ void analyse_decln_is_declnspec(node_t *root) {
 void check_consistence_between_type_and_initorlist(type_t *dt, node_t *initorlist) {
 	void check_consistence_between_type_and_initor(type_t *, node_t *);
 
-	uos_field_t local_uf = {.dt = dt, .next = NULL};
-	uos_field_t *uf = dt->uf ? dt->uf : &local_uf;
+	uos_field_t *uf = NULL;
+
+	if(dt->bt == SpecTypeArray) {
+		uf = &(uos_field_t){.dt = dt->dt};
+		uf->next = uf;
+	} else if(dt->bt == SpecTypeStruct
+			|| dt->bt == SpecTypeUnion) {
+		uf = dt->uf;
+	} else {
+		uf = &(uos_field_t){.dt = dt, .next = NULL};
+	}
+
 	nodelist_t *nl = initorlist->eni.ndh;
 
 	while(uf && nl) {
