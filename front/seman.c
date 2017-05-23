@@ -243,40 +243,96 @@ void analyse_decln_is_declnspec(node_t *root) {
 	// do nothing
 }
 
-void check_assignable_between_type_and_initorlist(type_t *dt, node_t *initorlist) {
-	void check_assignable_between_type_and_initor(type_t *, node_t *);
+void check_initorlist(type_t *dt, node_t *initorlist);
 
-	uos_field_t *uf = NULL;
-
-	if(dt->bt == SpecTypeArray) {
-		uf = &(uos_field_t){.dt = dt->dt};
-		uf->next = uf;
-	} else if(dt->bt == SpecTypeStruct
-			|| dt->bt == SpecTypeUnion) {
-		uf = dt->uf;
-	} else {
-		uf = &(uos_field_t){.dt = dt, .next = NULL};
-	}
-
+void check_initorlist_with_uos(type_t *dt, node_t *initorlist) {
+	uos_field_t *uf = dt->uf;
 	nodelist_t *nl = initorlist->eni.ndh;
 
 	while(uf && nl) {
 		if(nl->node->production == AST_Initor_is_Exp) {
-			check_assignable_between_type_and_initor(uf->dt, nl->node);
+			node_t *exp = get_child_node_w(nl->node, Exp);
+			check_type_assignable(dt->dt, exp);
 		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
-			;
+			node_t *idnode = get_child_node_w(nl->node, ID);
+			uos_field_t *tuf = find_member(dt, idnode->id);
+			if(!tuf) {
+				error_at(idnode, "no member named '%s' in target struct or union", idnode->id);
+				nl = nl->next;
+				continue;
+			} else {
+				node_t *exp = get_child_node_w(nl->node, Exp);
+				check_type_assignable(tuf->dt, exp);
+				uf = tuf;
+			}
+		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+			node_t *exp = get_child_node_w(nl->node, Exp);
+			error_at(exp, "subscripted something not a array");
+		} else {
+			node_t *subnl = get_child_node_w(nl->node, InitorList);
+			check_initorlist(dt, subnl);
 		}
 
-		uf = uf->next;
 		nl = nl->next;
-	}
-
-	if(nl && dt->bt != SpecTypeArray) {
-		warning_at(nl->node, "excess elements in scalar initializer");
+		uf = uf->next;
 	}
 }
 
-void check_assignable_between_type_and_initor(type_t *dt, node_t *initor) {
+void check_initorlist_with_array(type_t *dt, node_t *initorlist) {
+	nodelist_t *nl = initorlist->eni.ndh;
+
+	while(nl) {
+		if(nl->node->production == AST_Initor_is_Exp) {
+			node_t *exp = get_child_node_w(nl->node, Exp);
+			check_type_assignable(dt->dt, exp);
+		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
+			node_t *idnode = get_child_node_w(nl->node, ID);
+			error_at(idnode, "member reference in something not a struct or union");
+		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+			node_t *exp = get_child_node_with_skip_w(nl->node, Exp, 1);
+			check_type_assignable(dt->dt, exp);
+		} else {
+			node_t *subnl = get_child_node_w(nl->node, InitorList);
+			check_initorlist(dt, subnl);
+		}
+		nl = nl->next;
+	}
+}
+
+void check_initorlist_with_id(type_t *dt, node_t *initorlist) {
+	nodelist_t *nl = initorlist->eni.ndh;
+
+	while(nl) {
+		if(nl->node->production == AST_Initor_is_Exp) {
+			node_t *exp = get_child_node_w(nl->node, Exp);
+			check_type_assignable(dt, exp);
+		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
+			node_t *idnode = get_child_node_w(nl->node, ID);
+			error_at(idnode, "member reference in something not a struct or union");
+		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+			node_t *exp = get_child_node_w(nl->node, Exp);
+			error_at(exp, "subscripted something not a array");
+		} else {
+			node_t *subnl = get_child_node_w(nl->node, InitorList);
+			check_initorlist(dt, subnl);
+		}
+		nl = nl->next;
+	}
+}
+
+void check_initorlist(type_t *dt, node_t *initorlist) {
+	if(dt->bt == SpecTypeArray) {
+		check_initorlist_with_array(dt, initorlist);
+	} else if(dt->bt == SpecTypeStruct
+			|| dt->bt == SpecTypeUnion) {
+		check_initorlist_with_uos(dt, initorlist);
+	} else {
+		check_initorlist_with_id(dt, initorlist);
+	}
+}
+
+
+void check_top_initor(type_t *dt, node_t *initor) {
 	if(initor->production == AST_Initor_is_Exp) {
 		node_t *exp = get_child_node_w(initor, Exp);
 		check_type_assignable(dt, exp);
@@ -304,7 +360,7 @@ void check_assignable_between_type_and_initor(type_t *dt, node_t *initor) {
 		}
 	} else {
 		node_t *initorlist = get_child_node_w(initor, InitorList);
-		check_assignable_between_type_and_initorlist(dt, initorlist);
+		check_initorlist(dt, initorlist);
 	}
 }
 
@@ -336,7 +392,7 @@ void back_analyse_initordeclr_is_declr_assignop_initor(node_t *root) {
 
 	declr->dt = root->dt;
 
-	check_assignable_between_type_and_initor(declr->dt, initor);
+	check_top_initor(declr->dt, initor);
 }
 
 void back_analyse_initordeclr(node_t *root) {
