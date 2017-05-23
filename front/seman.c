@@ -256,7 +256,7 @@ void check_initorlist_with_uos(type_t *dt, node_t *initorlist) {
 				warning_at(nl->node, "excess elements in scalar initializer");
 			else
 				check_type_assignable(uf->dt, exp);
-		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
+		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
 			node_t *idnode = get_child_node_w(nl->node, ID);
 			uos_field_t *tuf = find_member(dt, idnode->id);
 
@@ -271,7 +271,7 @@ void check_initorlist_with_uos(type_t *dt, node_t *initorlist) {
 				check_type_assignable(tuf->dt, exp);
 				uf = tuf;
 			}
-		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
 			node_t *exp = get_child_node_w(nl->node, Exp);
 			error_at(exp, "subscripted something not a array");
 		} else {
@@ -292,10 +292,10 @@ void check_initorlist_with_array(type_t *dt, node_t *initorlist) {
 		if(nl->node->production == AST_Initor_is_Exp) {
 			node_t *exp = get_child_node_w(nl->node, Exp);
 			check_type_assignable(dt->dt, exp);
-		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
+		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
 			node_t *idnode = get_child_node_w(nl->node, ID);
 			error_at(idnode, "member reference in something not a struct or union");
-		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
 			node_t *index = get_child_node_w(nl->node, Exp);
 			node_t *exp = get_child_node_with_skip_w(nl->node, Exp, 1);
 			int rel = get_type_relation(index->dt->bt, index->dt->bt);
@@ -320,10 +320,10 @@ void check_initorlist_with_id(type_t *dt, node_t *initorlist) {
 		if(nl->node->production == AST_Initor_is_Exp) {
 			node_t *exp = get_child_node_w(nl->node, Exp);
 			check_type_assignable(dt, exp);
-		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
+		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
 			node_t *idnode = get_child_node_w(nl->node, ID);
 			error_at(idnode, "member reference in something not a struct or union");
-		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
 			node_t *exp = get_child_node_w(nl->node, Exp);
 			error_at(exp, "subscripted something not a array");
 		} else {
@@ -334,8 +334,9 @@ void check_initorlist_with_id(type_t *dt, node_t *initorlist) {
 		break;
 	}
 
-	if(nl) {
+	while(nl) {
 		warning_at(nl->node, "excess elements in scalar initializer");
+		nl = nl->next;
 	}
 }
 
@@ -351,28 +352,28 @@ void check_initorlist(type_t *dt, node_t *initorlist) {
 }
 
 
-void check_top_initor(type_t *dt, node_t *initor) {
+void check_initor(type_t *dt, node_t *initor) {
 	if(initor->production == AST_Initor_is_Exp) {
 		node_t *exp = get_child_node_w(initor, Exp);
 		check_type_assignable(dt, exp);
-	} else if(initor->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
+	} else if(initor->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
 		node_t *idnode = get_child_node_w(initor, ID);
 		if(dt->bt == SpecTypeUnion || dt->bt == SpecTypeStruct) {
 			uos_field_t *uf = find_member(dt, idnode->id);
 
 			if(!uf) {
-				error_at(idnode, "member not exist in target type");
+				error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
 			} else {
 				node_t *exp = get_child_node_w(initor, Exp);
-				check_type_assignable(uf->dt, exp);
+				check_initor(uf->dt, exp);
 			}
 		} else {
 			error_at(idnode, "member reference in something not a struct or union");
 		}
-	} else if(initor->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+	} else if(initor->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
 		if(dt->bt == SpecTypeArray) {
 			node_t *exp = get_child_node_with_skip_w(initor, Exp, 1);
-			check_type_assignable(dt->dt, exp);
+			check_initor(dt->dt, exp);
 		} else {
 			node_t *exp = get_child_node_w(initor, Exp);
 			error_at(exp, "array index in non-array initializer");
@@ -411,7 +412,7 @@ void back_analyse_initordeclr_is_declr_assignop_initor(node_t *root) {
 
 	declr->dt = root->dt;
 
-	check_top_initor(declr->dt, initor);
+	check_initor(declr->dt, initor);
 }
 
 void back_analyse_initordeclr(node_t *root) {
