@@ -1,10 +1,5 @@
 #include "front-com.h"
 
-bool is_syntax_error = false;
-bool is_print_inter_code = false;
-int last_error;
-
-
 static int scope_depth = -1;
 static mem_pool_t idinfopool;
 vec_t asv;      // hash table vector
@@ -243,6 +238,9 @@ void analyse_decln_is_declnspec(node_t *root) {
 	// do nothing
 }
 
+/* check if initializer valid */
+void check_initor(type_t *dt, node_t *initor);
+/* check if initializer list valid */
 void check_initorlist(type_t *dt, node_t *initorlist);
 
 void check_initorlist_with_uos(type_t *dt, node_t *initorlist) {
@@ -267,8 +265,8 @@ void check_initorlist_with_uos(type_t *dt, node_t *initorlist) {
 				nl = nl->next;
 				continue;
 			} else {
-				node_t *exp = get_child_node_w(nl->node, Exp);
-				check_type_assignable(tuf->dt, exp);
+				node_t *initor = get_child_node_w(nl->node, Initor);
+				check_initor(tuf->dt, initor);
 				uf = tuf;
 			}
 		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
@@ -297,13 +295,13 @@ void check_initorlist_with_array(type_t *dt, node_t *initorlist) {
 			error_at(idnode, "member reference in something not a struct or union");
 		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
 			node_t *index = get_child_node_w(nl->node, Exp);
-			node_t *exp = get_child_node_with_skip_w(nl->node, Exp, 1);
+			node_t *initor = get_child_node_w(nl->node, Initor);
 			int rel = get_type_relation(index->dt->bt, index->dt->bt);
 
 			if(!(rel & CBitop))
 				error_at(index, "array index is not a integer");
 			else
-				check_type_assignable(dt->dt, exp);
+				check_initor(dt->dt, initor);
 
 		} else {
 			node_t *subnl = get_child_node_w(nl->node, InitorList);

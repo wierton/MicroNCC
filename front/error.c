@@ -7,6 +7,9 @@ char yy_error_text[1024];
 // report syntax error to stdout
 int is_report_to_stdout = true;
 
+// global onoff for syntax error
+bool is_syntax_error;
+
 // line head
 extern vec_t yylines;
 
@@ -16,8 +19,6 @@ extern int yylineno, yycolumn, yyleng;
 extern char *yytext;
 // current line
 extern char *yycurline;
-// global onoff for syntax error
-extern bool is_syntax_error;
 // last syntax error detected
 extern int last_error;
 // report_tag
