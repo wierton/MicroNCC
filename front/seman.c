@@ -249,15 +249,21 @@ void check_initorlist_with_uos(type_t *dt, node_t *initorlist) {
 	uos_field_t *uf = dt->uf;
 	nodelist_t *nl = initorlist->eni.ndh;
 
-	while(uf && nl) {
+	while(nl) {
 		if(nl->node->production == AST_Initor_is_Exp) {
 			node_t *exp = get_child_node_w(nl->node, Exp);
-			check_type_assignable(dt->dt, exp);
+			if(!uf)
+				warning_at(nl->node, "excess elements in scalar initializer");
+			else
+				check_type_assignable(uf->dt, exp);
 		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
 			node_t *idnode = get_child_node_w(nl->node, ID);
 			uos_field_t *tuf = find_member(dt, idnode->id);
+
 			if(!tuf) {
-				error_at(idnode, "no member named '%s' in target struct or union", idnode->id);
+				if(!uf)
+					warning_at(nl->node, "excess elements in scalar initializer");
+				error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
 				nl = nl->next;
 				continue;
 			} else {
@@ -274,8 +280,9 @@ void check_initorlist_with_uos(type_t *dt, node_t *initorlist) {
 		}
 
 		nl = nl->next;
-		uf = uf->next;
+		if(uf) uf = uf->next;
 	}
+
 }
 
 void check_initorlist_with_array(type_t *dt, node_t *initorlist) {
@@ -289,8 +296,15 @@ void check_initorlist_with_array(type_t *dt, node_t *initorlist) {
 			node_t *idnode = get_child_node_w(nl->node, ID);
 			error_at(idnode, "member reference in something not a struct or union");
 		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+			node_t *index = get_child_node_w(nl->node, Exp);
 			node_t *exp = get_child_node_with_skip_w(nl->node, Exp, 1);
-			check_type_assignable(dt->dt, exp);
+			int rel = get_type_relation(index->dt->bt, index->dt->bt);
+
+			if(!(rel & CBitop))
+				error_at(index, "array index is not a integer");
+			else
+				check_type_assignable(dt->dt, exp);
+
 		} else {
 			node_t *subnl = get_child_node_w(nl->node, InitorList);
 			check_initorlist(dt, subnl);
@@ -317,6 +331,11 @@ void check_initorlist_with_id(type_t *dt, node_t *initorlist) {
 			check_initorlist(dt, subnl);
 		}
 		nl = nl->next;
+		break;
+	}
+
+	if(nl) {
+		warning_at(nl->node, "excess elements in scalar initializer");
 	}
 }
 
