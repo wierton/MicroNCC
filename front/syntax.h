@@ -170,7 +170,8 @@ extern int yydebug;
     VA_ARGS = 380,
     DEFINED = 381,
     NONTERMINAL_SYMBOL_END = 382,
-    BAD_NODE = 383
+    BAD_NODE = 383,
+    LOWWEST = 384
   };
 #endif
 
@@ -183,7 +184,7 @@ union YYSTYPE
 
 	node_t *pnd;
 
-#line 187 "front/syntax.h" /* yacc.c:1909  */
+#line 188 "front/syntax.h" /* yacc.c:1909  */
 };
 
 typedef union YYSTYPE YYSTYPE;

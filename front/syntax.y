@@ -51,6 +51,7 @@ void register_function_declr(node_t *declr);
 	IDELLIPSIS STRINGIFY CONCAT SPACE VA_ARGS DEFINED
 	NONTERMINAL_SYMBOL_END BAD_NODE
 
+%nonassoc LOWWEST
 %left COMMA
 %right ASSIGNOP DIVE MULTE MODE ADDE SUBE LSHIFTE RSHIFTE ANDE XORE ORE EQUOP
 %right QOP COLON
@@ -407,9 +408,23 @@ FuncDef
 	}
 ;
 
+CompSt
+	:LC StmtList error %prec LOWWER_THAN_ELSE {
+		node_t *rightmost = find_rightmost_child_node_w($2);
+		error_at(rightmost, "expected '\x7d' after this statement");
+		node_t *rc = new_sym_node(RC, &@2);
+		$$ = build_subast(AST_CompSt_is_LC_StmtList_RC, &@$, $1, $2, rc);
+	}
+;
+
 Decln
 	:DeclnSpec error {
 		report_error("type B: missing ';'");
+		node_t *semi_node = new_sym_node(SEMI, &@1);
+		$$ = build_subast(AST_Decln_is_DeclnSpec_SEMI, &@$, $1, semi_node);
+	}
+	|DeclnSpec NUM error {
+		error_at($2, "type B: expected identifier and '=' before number constant");
 		node_t *semi_node = new_sym_node(SEMI, &@1);
 		$$ = build_subast(AST_Decln_is_DeclnSpec_SEMI, &@$, $1, semi_node);
 	}
@@ -443,10 +458,6 @@ ExpStmt
 		node_t *semi_node = new_sym_node(SEMI, &@1);
 		$$ = build_subast(AST_ExpStmt_is_Exp_SEMI, &@$, $1, semi_node);
 	}
-	|error RP {
-		report_error("type B: expected '(' and expression before ')'");
-		$$ = new_sym_node(BAD_NODE, &@1);
-	}
 	|MULT DIV {
 		report_error("type B: expected expression before '/'");
 		node_t *semi_node = new_sym_node(SEMI, &@1);
@@ -456,17 +467,13 @@ ExpStmt
 
 Stmt
 	:Exp error {
-		report_error("type B: missing ';' before '%s'", yytext);
+		error_at($1, "type B: missing ';' after expression");
 		node_t *semi_node = new_sym_node(SEMI, &@1);
 		$$ = build_subast(AST_Stmt_is_Exp_SEMI, &@$, $1, semi_node);
 	}
 	|Exp ASSIGNOP error {
 		report_error("type B: missing expression before '%s'", yytext);
 		$$ = $1;
-	}
-	|error RP {
-		report_error("type B: expected '(' and expression before ')'");
-		$$ = new_sym_node(BAD_NODE, &@1);
 	}
 	|GOTO error {
 		report_error("type B: expected identifer before '%s'", yytext);
@@ -503,7 +510,7 @@ Stmt
 		node_t *semi_node = new_sym_node(SEMI, &@6);
 		$$ = build_subast(AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6, semi_node);
 	}
-	|error ELSE {
+	|error ELSE Stmt {
 		report_error("type B: 'else' without a previous 'if'");
 		$$ = new_sym_node(BAD_NODE, &@1);
 	}
@@ -533,9 +540,38 @@ Stmt
 Exp
 	:LP error {
 		report_error("type B: expected expression before '%s'", yytext);
-		node_t *bad_node = new_sym_node(BAD_NODE, &@1);
-		node_t *rp_node = new_sym_node(RP, &@1);
-		$$ = build_subast(AST_Exp_is_LP_Exp_RP, &@$, $1, bad_node, rp_node);
+		node_t *bad_node = new_sym_node(BAD_NODE, &@$);
+		$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|Exp DOT NUM {
+		error_at($2, "type B: expected identifier after '.'");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@$);
+		$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|Exp PTR NUM {
+		error_at($2, "type B: expected identifier after '->'");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@$);
+		$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|PTR ID %prec ASSIGNOP {
+		error_at($1, "type B: expected expression before '.'");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@$);
+		$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|DOT ID %prec ASSIGNOP {
+		error_at($1, "type B: expected expression before '.'");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@$);
+		$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|Exp LB RB {
+		error_at($3, "type B: expected expression before ']'");
+		node_t *bad_node = new_sym_node(BAD_NODE, &@$);
+		$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, bad_node);
+	}
+	|Exp LP ExpList error {
+		error_at($3, "type B: missing ')' after expression");
+		node_t *rp = new_sym_node(RP, &@3);
+		$$ = build_subast(AST_Exp_is_Exp_LP_ExpList_RP, &@$, $1, $2, $3, rp);
 	}
 	|LP Exp error {
 		report_error("type B: expected ')' before '%s'", yytext);

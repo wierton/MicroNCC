@@ -243,8 +243,8 @@ void analyse_decln_is_declnspec(node_t *root) {
 	// do nothing
 }
 
-void check_consistence_between_type_and_initorlist(type_t *dt, node_t *initorlist) {
-	void check_consistence_between_type_and_initor(type_t *, node_t *);
+void check_assignable_between_type_and_initorlist(type_t *dt, node_t *initorlist) {
+	void check_assignable_between_type_and_initor(type_t *, node_t *);
 
 	uos_field_t *uf = NULL;
 
@@ -261,7 +261,11 @@ void check_consistence_between_type_and_initorlist(type_t *dt, node_t *initorlis
 	nodelist_t *nl = initorlist->eni.ndh;
 
 	while(uf && nl) {
-		check_consistence_between_type_and_initor(uf->dt, nl->node);
+		if(nl->node->production == AST_Initor_is_Exp) {
+			check_assignable_between_type_and_initor(uf->dt, nl->node);
+		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Exp) {
+			;
+		}
 
 		uf = uf->next;
 		nl = nl->next;
@@ -272,7 +276,7 @@ void check_consistence_between_type_and_initorlist(type_t *dt, node_t *initorlis
 	}
 }
 
-void check_consistence_between_type_and_initor(type_t *dt, node_t *initor) {
+void check_assignable_between_type_and_initor(type_t *dt, node_t *initor) {
 	if(initor->production == AST_Initor_is_Exp) {
 		node_t *exp = get_child_node_w(initor, Exp);
 		check_type_assignable(dt, exp);
@@ -300,7 +304,7 @@ void check_consistence_between_type_and_initor(type_t *dt, node_t *initor) {
 		}
 	} else {
 		node_t *initorlist = get_child_node_w(initor, InitorList);
-		check_consistence_between_type_and_initorlist(dt, initorlist);
+		check_assignable_between_type_and_initorlist(dt, initorlist);
 	}
 }
 
@@ -332,7 +336,7 @@ void back_analyse_initordeclr_is_declr_assignop_initor(node_t *root) {
 
 	declr->dt = root->dt;
 
-	check_consistence_between_type_and_initor(declr->dt, initor);
+	check_assignable_between_type_and_initor(declr->dt, initor);
 }
 
 void back_analyse_initordeclr(node_t *root) {

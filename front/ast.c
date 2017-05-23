@@ -105,8 +105,10 @@ node_t* get_child_node_with_skip_w(node_t *root, int token, int skip) {
 	if(!root)
 		logw("invalid parameter: 'root'=(nil)\n");
 	node_t *ret = get_child_node_with_skip(root, token, skip);
-	if(!ret)
+	if(!ret) {
 		logw("unsucessful search:{'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
+		assert(0);
+	}
 	return ret;
 }
 
@@ -149,6 +151,23 @@ node_t* find_child_node_w(node_t *root, int token) {
 	if(!ret)
 		logw("Unsuccessful search:{root:%s, target:%s}\n", str_lexval[root->token], str_lexval[token]);
 	return ret;
+}
+
+node_t* find_rightmost_child_node_w(node_t *root) {
+	node_t *child = root->child;
+	node_t *sibling = child->sibling;
+
+	assert(child);
+
+	while(sibling) {
+		child = sibling;
+		sibling = sibling->sibling;
+	}
+
+	if(child->child)
+		return find_rightmost_child_node_w(child);
+	else
+		return child;
 }
 
 char *lexval_format(int lexval) {
