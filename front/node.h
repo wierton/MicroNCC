@@ -318,17 +318,19 @@ typedef struct node_t {
 	struct node_t *child;
 	struct node_t *parent; // for reverse-travel
 
+	struct node_t *pat;
+
 	/* semantic structure */
 	int token;             // syntax value like `Program` `TYPE` `INT`
 	int production;        // production like `AST_Exp_is_ID`
 
 
 	char *id;              // identifier
+	char *expr;            // expr
 	type_t *dt;            // data type
 	extra_node_info_t eni; // extra node info
 
-	/* for debugging */
-	int error;
+	ident_info_t *ii;
 
 	location_t location;
 } node_t;
@@ -368,7 +370,7 @@ type_t *convert_btype_to_pointer(uint32_t btype);
 /* covert combine-type to `bt` */
 int convert_ctype2type(int ct);
 
-typedef void (*SemanFunc)(node_t *);
+typedef void (*node_handler_t)(node_t *);
 
 /* analyse syntax of a single production */
 void syntax_analysis(node_t *root);
@@ -378,5 +380,11 @@ void scan_from_string(const char *string);
 
 /* format lexval */
 char *lexval_format(int lexval);
+
+/* find identifier in hash table */
+ident_info_t *find_identifier(char *id);
+
+/* push identifier into hash table */
+ident_info_t *push_identifier(char *id, type_t *type, node_t *node);
 
 #endif

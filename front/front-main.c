@@ -1,7 +1,8 @@
 #include "front-com.h"
 
 // some function declarations
-int semantic_analysis(void *root);
+int semantic_analysis(node_t *root);
+void ast2ir_print_intercode(node_t *root);
 void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
 int init_lexical(), init_macro();
@@ -94,6 +95,7 @@ int init_front() {
 		/*print ast structure*/
 		if(is_print_ast)
 			print_ast(astroot);
+		ast2ir_print_intercode(astroot);
 	}
 
 	/*close file descriptor*/

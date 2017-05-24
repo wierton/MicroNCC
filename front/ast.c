@@ -4,6 +4,8 @@
 // active node
 node_t *active_node;
 
+void optimize(node_t *root);
+
 static mem_pool_t ndpool;
 node_t *astroot = NULL;
 
@@ -76,6 +78,8 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 		active_node = parent_node;
 		syntax_analysis(parent_node);
 	}
+
+	optimize(parent_node);
 
 	return parent_node;
 }

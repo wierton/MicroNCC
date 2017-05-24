@@ -86,7 +86,7 @@ convert_ast2ir(tree)
 
 ##一些转换的注意点
 * Exp -> ID
- * 对于ID需要先通过`find_variable(char *)`查找得到ID的相关信息
+ * 对于ID需要先通过`find_identifier(char *)`查找得到ID的相关信息
 * Exp -> Exp LP ExpList RP
  * 这是一个函数调用
 * 通过变量astroot可以拿到语法树的根

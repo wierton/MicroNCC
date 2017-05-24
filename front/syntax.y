@@ -50,6 +50,7 @@ void register_function_declr(node_t *declr);
 	MACRO_LINE MACRO_WARNING MACRO_ERROR MACRO_INCLUDE
 	IDELLIPSIS STRINGIFY CONCAT SPACE VA_ARGS DEFINED
 	NONTERMINAL_SYMBOL_END BAD_NODE
+	READ WRITE
 
 %nonassoc LOWWEST
 %left COMMA
@@ -357,7 +358,7 @@ Exp
 	|NUM {$$ = build_subast(AST_Exp_is_NUM, &@$, $1);}
 	|STRING_LIST {$$ = build_subast(AST_Exp_is_STRING_LIST, &@$, $1);}
 	|LITERAL {$$ = build_subast(AST_Exp_is_LITERAL, &@$, $1);}
-	|LP Exp RP {$$ = $2;}
+	|LP Exp RP {$$ = build_subast(AST_Exp_is_LP_Exp_RP, &@$, $1, $2, $3);}
 	|Exp LB Exp RB {$$ = build_subast(AST_Exp_is_Exp_LB_Exp_RB, &@$, $1, $2, $3, $4);}
 	|Exp LP RP {$$ = build_subast(AST_Exp_is_Exp_LP_RP, &@$, $1, $2, $3);}
 	|Exp LP ExpList RP {$$ = build_subast(AST_Exp_is_Exp_LP_ExpList_RP, &@$, $1, $2, $3, $4);}
@@ -397,6 +398,8 @@ Exp
 	|Exp QOP Exp COLON Exp {$$ = build_subast(AST_Exp_is_Exp_QOP_Exp_COLON_Exp, &@$, $1, $2, $3, $4, $5);}
 	|LP LC StmtList RC RP {$$ = build_subast(AST_Exp_is_LP_LC_StmtList_RC_RP, &@$, $1, $2, $3, $4, $5);}
 	|BAD_NODE {$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, $1);}
+	|READ LP RP {$$ = build_subast(AST_Exp_is_READ_LP_RP, &@$, $1, $2, $3);}
+	|WRITE LP Exp RP {$$ = build_subast(AST_Exp_is_WRITE_LP_Exp_RP, &@$, $1, $2, $3, $4);}
 ;
 
 /* error recovery */

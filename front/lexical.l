@@ -107,6 +107,8 @@ nb               [ \t\f\r]*
 linecomment      \/\/.*$
 
 %%
+"read"              {return node_sym(READ);}
+"write"             {return node_sym(WRITE);}
 ^{nb}#{nb}define    {return node_sym(MACRO_DEFINE);}
 ^{nb}#{nb}undef     {return node_sym(MACRO_UNDEF);}
 ^{nb}#{nb}ifdef     {return node_sym(MACRO_IFDEF);}
@@ -436,8 +438,8 @@ static int node_reg(int token) {
 	case ID: {
 			pnd->id = copy_string_l(yytext, yyleng);
 
-			ident_info_t *find_variable(char *id);
-			ident_info_t *ii = find_variable(yytext);
+			ident_info_t *find_identifier(char *id);
+			ident_info_t *ii = find_identifier(yytext);
 			if(last_node->token != CompType
 			&& ii && (ii->vi.qulfr & QulfrTypedef)) {
 				set_break();

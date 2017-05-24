@@ -1,6 +1,6 @@
 #include "front-com.h"
 
-static int scope_depth = -1;
+int scope_depth = -1;
 static mem_pool_t idinfopool;
 vec_t asv;      // hash table vector
 
@@ -62,7 +62,7 @@ void decrease_scope_depth() {
 
 
 /* find identifier in hash table */
-ident_info_t *find_variable(char *id) {
+ident_info_t *find_identifier(char *id) {
 	/* for struct and union: struct.id, union.id
 	 * for scope_depth info, line@id
 	 * combine: line@struct.id
@@ -146,7 +146,7 @@ void push_function_arguments(node_t *declr) {
 }
 
 void push_and_check_function(node_t *declr, int depth, int symness) {
-	ident_info_t *ii = find_variable(declr->id);
+	ident_info_t *ii = find_identifier(declr->id);
 
 	if(!ii) {
 		ii = push_identifier_into_scope(depth, declr->id, declr->dt, declr);
@@ -1222,7 +1222,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 
 
 	char *struct_name = sformat_t("%s %s", is_union ? "union" : "struct", id);
-	ident_info_t *ii = find_variable(struct_name);
+	ident_info_t *ii = find_identifier(struct_name);
 	if(ii) {
 		root->dt = ii->dt;
 	} else {
@@ -1635,15 +1635,14 @@ void analyse_exp_is_id(node_t *root) {
 	// FIXME
 	node_t *idnode = get_child_node_w(root, ID);
 	char *id = idnode->id;
-	ident_info_t *ve = find_variable(id);
-	if(!ve) {
+	ident_info_t *ii = find_identifier(id);
+	if(!ii) {
 		error_at(idnode, "undeclared identifier '%s'", id);
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		push_identifier(id, root->dt, idnode);
 	}else{
-		root->dt = ve->dt;
-		if(ve->vi.qulfr & ClassConst) {
-		}
+		root->dt = ii->dt;
+		root->ii = ii;
 	}
 }
 
@@ -2233,13 +2232,21 @@ void analyse_exp_is_qop(node_t *root) {
 	assert(0);
 }
 
+void analyse_exp_is_read(node_t *root) {
+	root->dt = convert_btype_to_pointer(SpecTypeInt);
+}
+
+void analyse_exp_is_write(node_t *root) {
+	root->dt = convert_btype_to_pointer(SpecTypeVoid);
+}
+
 
 void analyse_exp_is_badnode(node_t *root) {
 	root->dt = convert_btype_to_pointer(SpecTypeBad);
 }
 
 
-static SemanFunc analyse_function[] = {
+static node_handler_t analyse_function[] = {
 	[AST_Decln_is_DeclnSpec_SEMI] = analyse_decln_is_declnspec,
 	[AST_Decln_is_DeclnSpec_InitorDeclrList_SEMI] = analyse_decln_is_declnspec_initordeclrlist,
 
@@ -2369,9 +2376,12 @@ static SemanFunc analyse_function[] = {
 	[AST_Exp_is_Exp_EQUOP_Exp] = analyse_exp_is_equop,
 	[AST_Exp_is_Exp_COMMA_Exp] = analyse_exp_is_comma,
 	[AST_Exp_is_BAD_NODE] = analyse_exp_is_badnode,
+
+	[AST_Exp_is_READ_LP_RP] = analyse_exp_is_read,
+	[AST_Exp_is_WRITE_LP_Exp_RP] = analyse_exp_is_write,
 };
 
-SemanFunc get_safe_seman_func(int production) {
+node_handler_t get_safe_seman_func(int production) {
 	if(production < sizeof(analyse_function)/sizeof(analyse_function[0])) {
 		return analyse_function[production];
 	}else{
@@ -2382,7 +2392,7 @@ SemanFunc get_safe_seman_func(int production) {
 void syntax_analysis(node_t *root) {
 	if(root->production != 0) {
 		int production = root->production;
-		SemanFunc func = get_safe_seman_func(production);
+		node_handler_t func = get_safe_seman_func(production);
 		if(func) func(root);
 		/* --------------- */
 		if(root->token == Exp)

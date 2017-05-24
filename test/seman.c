@@ -69,7 +69,7 @@ bool find_duplication(char *varname) {
  *   ...
  * assume each query is meaningful :)
  */
-VarElement *find_variable(Node *node, char *varname) {
+VarElement *find_identifier(Node *node, char *varname) {
 	assert(node && varname);
 	if(asptr <= 0) return NULL;
 	for(int i = asptr - 1; i>=0; i--) {
@@ -242,13 +242,13 @@ int analyse_expression(Node *root) {
 		case AST_Exp_is_ID:
 			id = get_child_node_w(root, ID);
 			root->idtype = convert_btype_to_pointer(SpecTypeInt32, SpecLvalue);
-			var = find_variable(root, id->idtype->cons.supval.st);
+			var = find_identifier(root, id->idtype->cons.supval.st);
 			if(var)	root->idtype = var->type;
 			break;
 		case AST_Exp_is_ID_LP_RP:
 			id = get_child_node_w(root, ID);
 			root->idtype = convert_btype_to_pointer(SpecTypeInt32, SpecLvalue);
-			var = find_variable(root, id->idtype->cons.supval.st);
+			var = find_identifier(root, id->idtype->cons.supval.st);
 			if(var) {
 				root->idtype = var->type->func.ret;
 				check_function_call(root, var);
@@ -258,7 +258,7 @@ int analyse_expression(Node *root) {
 		case AST_Exp_is_ID_LP_FuncCallArgList_RP:
 			id = get_child_node_w(root, ID);
 			root->idtype = convert_btype_to_pointer(SpecTypeInt32, SpecLvalue);
-			var = find_variable(root, id->idtype->cons.supval.st);
+			var = find_identifier(root, id->idtype->cons.supval.st);
 			if(var) {
 				root->idtype = var->type->func.ret;
 				check_function_call(root, var);
@@ -832,7 +832,7 @@ void init_seman()
 			char *varname;
 			Node *vardec = get_child_node_dw(declist, 2, Dec, Decln);
 			Spec *newtype = register_complex_var_with_type(rawtype, vardec, &varname);
-			UNIT_TEST_EQUAL(compare_type(newtype, find_variable(vardec, varname)->type), true);
+			UNIT_TEST_EQUAL(compare_type(newtype, find_identifier(vardec, varname)->type), true);
 
 			declist = get_child_node(declist, DecList);
 		}

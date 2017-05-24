@@ -164,7 +164,7 @@ bool find_duplication(char *varname) {
  *   ...
  * assume each query is meaningful :)
  */
-struct VarElement find_variable(struct Node *node, char *varname) {
+struct VarElement find_identifier(struct Node *node, char *varname) {
 	assert(node && varname);
 	if(asptr <= 0) return NULL;
 	for(int i = asptr - 1; i>=0; i--) {
@@ -334,13 +334,13 @@ int analyse_expression(struct Node *root) {
 		case AST_Exp_is_ID:
 			id = get_child_node_w(root, ID);
 			root->idtype = convert_btype_to_pointer(SpecTypeInt, SpecLvalue);
-			var = find_variable(root, id->idtype->cons.supval.st);
+			var = find_identifier(root, id->idtype->cons.supval.st);
 			if(var)	root->idtype = var->type;
 			break;
 		case AST_Exp_is_ID_LP_RP:
 			id = get_child_node_w(root, ID);
 			root->idtype = convert_btype_to_pointer(SpecTypeInt, SpecLvalue);
-			var = find_variable(root, id->idtype->cons.supval.st);
+			var = find_identifier(root, id->idtype->cons.supval.st);
 			if(var) {
 				root->idtype = var->type->func.ret;
 				check_function_call(root, var);
@@ -350,7 +350,7 @@ int analyse_expression(struct Node *root) {
 		case AST_Exp_is_ID_LP_FuncCallArgList_RP:
 			id = get_child_node_w(root, ID);
 			root->idtype = convert_btype_to_pointer(SpecTypeInt, SpecLvalue);
-			var = find_variable(root, id->idtype->cons.supval.st);
+			var = find_identifier(root, id->idtype->cons.supval.st);
 			if(var) {
 				root->idtype = var->type->func.ret;
 				check_function_call(root, var);
