@@ -318,6 +318,7 @@ typedef struct node_t {
 	struct node_t *child;
 	struct node_t *parent; // for reverse-travel
 
+	int height;
 	struct node_t *pat;
 
 	/* semantic structure */

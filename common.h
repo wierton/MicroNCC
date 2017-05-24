@@ -39,6 +39,8 @@ typedef unsigned char bool;
 #include "lib/queue.h"
 #include "entry/opt.h"
 
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
 #define MAKE_WORD(a, b) ((a) << 8 | b)
 #define WORD_PART1(a) (((a) >> 8) & 0xff)
 #define WORD_PART2(a) ((a) & 0xff)

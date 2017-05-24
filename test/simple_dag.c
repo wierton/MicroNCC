@@ -1,12 +1,15 @@
 int main() {
-	int a, b, c, d;
+	int a, b, c, d, e;
 	a = 10;
 	b = 20;
 	c = 30;
 	d = 40;
-	a = c + d;
+	e = 50;
+	a = c + d + e;
 	b = c + d;
-	c = c + d;
+	c = c + d + e;
 	d = c + d;
-	write(a);
+	write(d);
+	write(e);
+	write(c + d);
 }
