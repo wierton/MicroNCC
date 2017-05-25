@@ -9,7 +9,7 @@ YCFILE=$(YFILE:.y=.c)
 YHFILE=$(YFILE:.y=.h)
 CFILES=$(shell echo "ls *.c" | bash)
 HFILES=$(shell find . -name "*.h")
-CFLAGS=-O2 -std=c11
+CFLAGS=-ggdb -std=c11
 
 OBJ_DIR=output/
 TEST_DIR=test/

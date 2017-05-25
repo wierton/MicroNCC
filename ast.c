@@ -5,7 +5,7 @@
 #define MAX_SIZE (1024*1024*2)
 
 int curlineno;
-static Node ndpool[MAX_SIZE];
+Node ndpool[MAX_SIZE];
 Node *astroot = NULL;
 static int ndpool_ptr;
 

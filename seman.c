@@ -447,6 +447,7 @@ int analyse_expression(Node *root) {
 					yyerr("line %d: warning: conversion from '%s' to '%s'\n", exp->lineno, type_format(exp->idtype), type_format(exp2->idtype));
 				}
 			}
+			assert(root->idtype);
 			break;
 		case AST_Exp_is_Exp_COMMA_Exp:
 			exp = get_child_node_w(root, Exp);
@@ -737,6 +738,8 @@ int analyse_expression(Node *root) {
 		default:
 			wt_assert(0);
 	}
+
+	assert(root->idtype);
 }
 
 
@@ -775,6 +778,8 @@ int analyse_statement(Node *root) {
 			exp = get_child_node_w(root, Exp);
 			analyse_expression(exp);
 			pop_scope();
+			stmt = get_child_node_w(root, Stmt);
+			analyse_statement(stmt);
 			break;
 		case AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt:
 			push_barrier();
@@ -950,7 +955,7 @@ int semantic_analysis(Node *root)
  *	
  */
 void print_intercode(Node *root) {
-	if(!root) return;int record = 0;
+	if(!root) return;
 	static int lbase = 0;
 	static int tlock = -1;
 	static int exp_base = 0, scnt = 0;
@@ -1021,11 +1026,6 @@ void print_intercode(Node *root) {
 		printf("ARG %s\n", exp->va->hn);
 		return;
 			
-	}else if(root->reduce_rule == AST_Dec_is_VarDec_ASSIGNOP_Exp) {
-		//vardef
-		Node *exp = get_child_node_w(root, Exp);
-		print_intercode(exp);
-		//FIXME
 	}else if(root->token == Stmt) {
 		//statement
 		if(root->reduce_rule == AST_Stmt_is_Exp_SEMI) {
@@ -1052,7 +1052,7 @@ void print_intercode(Node *root) {
 						vardec->va->hn = sformat("&%s", sn);
 					}
 				}
-				declist = get_child_node(root, DecList);
+				declist = get_child_node(declist, DecList);
 			}
 		}else if(root->reduce_rule == AST_Stmt_is_CompSt) {
 			print_intercode(root->child);
@@ -1156,9 +1156,9 @@ void print_intercode(Node *root) {
 					VarAddr *va = root->va;
 					root->va = (VarAddr*)wtlalloc(sizeof(VarAddr));
 					if(va->hn){
-						root->va->hn = sformat("%s == 0", va->hn);
+						root->va->hn = sformat("%s == #0", va->hn);
 					}else{
-						root->va->hn = sformat("s%d == 0", scnt++);
+						root->va->hn = sformat("s%d == #0", scnt++);
 					}
 				}else{
 					if(!(root->va->hn)){
