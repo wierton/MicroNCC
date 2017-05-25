@@ -122,10 +122,17 @@ void optimize_stmt_is_return_exp(node_t *root) {
 }
 
 void optimize_stmt_is_if(node_t *root) {
-	node_t *ifnode = get_child_node_w(root, IF);
 	node_t *stmt = get_child_node_w(root, Stmt);
 
 	if(stmt->production != AST_Stmt_is_CompSt) {
+		stmt->pat = root;
+	} else {
+		node_t *stmtlist = get_child_node_dw(root, 2, CompSt, StmtList);
+		while(stmtlist) {
+			node_t *substmt = get_child_node_w(stmtlist, Stmt);
+			substmt->pat = root;
+			stmtlist = get_child_node_w(stmtlist, StmtList);
+		}
 	}
 }
 

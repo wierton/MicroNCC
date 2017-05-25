@@ -2,6 +2,8 @@
 
 static int idr = 0;
 
+static int lbr = 0;
+
 bool is_print_inter_code = false;
 
 static node_handler_t ast2ir_print_func[];
@@ -27,6 +29,12 @@ void exp_print(node_t *root) {
 		}
 	} else
 		logd2("::%s\n", root->expr);
+}
+
+void stmt_print(node_t *root) {
+	if(root->pat)
+		stmt_print(root->pat);
+	ast2ir_print_func[root->production](root);
 }
 
 void ast2ir_exp_is_id(node_t *root) {
@@ -81,6 +89,13 @@ void ast2ir_exp_is_exp_assignop_exp(node_t *root) {
 	logd2("%s = %s\n", root->id, exp1->id);
 }
 
+void ast2ir_stmt_is_exp_semi(node_t *root) {}
+
+void ast2ir_stmt_is_if(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+	exp_print(exp);
+	printf("IF %s == 0 GOTO l%d\n", exp->id, lbr);
+}
 
 static node_handler_t ast2ir_print_func[] = {
 	[AST_Exp_is_ID] = ast2ir_exp_is_id,
@@ -88,6 +103,9 @@ static node_handler_t ast2ir_print_func[] = {
 	[AST_Exp_is_Exp_ADD_Exp] = ast2ir_exp_is_exp_add_exp,
 	[AST_Exp_is_Exp_SUB_Exp] = ast2ir_exp_is_exp_sub_exp,
 	[AST_Exp_is_Exp_ASSIGNOP_Exp] = ast2ir_exp_is_exp_assignop_exp,
+
+	[AST_Stmt_is_Exp_SEMI] = ast2ir_stmt_is_exp_semi,
+	[AST_Stmt_is_IF_LP_Exp_RP_Stmt] = ast2ir_stmt_is_if,
 };
 
 
@@ -95,6 +113,11 @@ void ast2ir_print_intercode(node_t *root) {
 	if(!root) return;
 
 	if(root->production == AST_Exp_is_WRITE_LP_Exp_RP) {
+		node_t *parent = root->parent;
+		while(parent->production != Stmt)
+			parent = parent->parent;
+		stmt_print(parent);
+
 		node_t *exp = get_child_node_w(root, Exp);
 		exp_print(exp);
 		printf("WRITE %s\n", exp->id);
