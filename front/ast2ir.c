@@ -9,15 +9,24 @@ static node_handler_t ast2ir_print_func[];
 void exp_print(node_t *root) {
 	if(!(root->id)) {
 		if(root->pat) {
-			ast2ir_print_func[root->production](root->pat);
-			printf("%d:%s <-- %d:%s\n", root->location.first_line,
-					root->expr, root->pat->location.first_line,
+			logd2("%d:%s <-- %d:%s\n",
+					root->location.first_line, root->expr,
+					root->pat->location.first_line,
 					root->pat->expr);
+			exp_print(root->pat);
+			logd2("pat: %d:%s set to pat %s\n",
+					root->location.first_line, root->expr,
+					root->pat->id);
+			root->id = root->pat->id;
 		} else {
+			logd2("nare: %s\n", root->expr);
 			ast2ir_print_func[root->production](root);
+			logd2("nare: %d:%s set to pat %s\n",
+					root->location.first_line, root->expr,
+					root->id);
 		}
 	} else
-		printf("::%s\n", root->expr);
+		logd2("::%s\n", root->expr);
 }
 
 void ast2ir_exp_is_id(node_t *root) {
@@ -25,7 +34,6 @@ void ast2ir_exp_is_id(node_t *root) {
 }
 
 void ast2ir_exp_is_num(node_t *root) {
-
 }
 
 void ast2ir_exp_is_exp_add_exp(node_t *root) {
@@ -35,8 +43,15 @@ void ast2ir_exp_is_exp_add_exp(node_t *root) {
 	exp_print(exp1);
 	exp_print(exp2);
 
-	root->id = exp1->id;
+	if(!exp1->pat && exp1->refcount == 0) {
+		logd2("+%d set to exp1\n", root->refcount);
+		root->id = exp1->id;
+	} else {
+		logd2("+set to new id\n");
+		root->id = sformat("t%d", idr++);
+	}
 
+	logd2("+:%s = %s + %s\n", root->id, exp1->expr, exp2->expr);
 	printf("%s = %s + %s\n", root->id, exp1->id, exp2->id);
 }
 
@@ -59,11 +74,13 @@ void ast2ir_exp_is_exp_assignop_exp(node_t *root) {
 	exp_print(exp2);
 	exp_print(exp1);
 
-	root->id = exp1->id;
+	exp1->id = exp2->id;
 
-	printf("%s = %s\n", exp1->id, exp2->id);
-	printf("%s = %s\n", root->id, exp1->id);
+	logd2("assign: %s = %s\n", exp1->expr, exp2->expr);
+	logd2("%s = %s\n", exp1->id, exp2->id);
+	logd2("%s = %s\n", root->id, exp1->id);
 }
+
 
 static node_handler_t ast2ir_print_func[] = {
 	[AST_Exp_is_ID] = ast2ir_exp_is_id,
@@ -81,6 +98,10 @@ void ast2ir_print_intercode(node_t *root) {
 		node_t *exp = get_child_node_w(root, Exp);
 		exp_print(exp);
 		printf("WRITE %s\n", exp->id);
+	} else if(root->production == AST_Stmt_is_RETURN_Exp_SEMI) {
+		node_t *exp = get_child_node_w(root, Exp);
+		exp_print(exp);
+		printf("RETURN %s\n", exp->id);
 	} else {
 		ast2ir_print_intercode(root->child);
 		ast2ir_print_intercode(root->sibling);

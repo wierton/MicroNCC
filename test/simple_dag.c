@@ -10,6 +10,7 @@ int main() {
 	c = c + d + e;
 	d = c + d;
 	write(d);
-	write(e);
+	write(c + d + e);
 	write(c + d);
+	return d + e;
 }
