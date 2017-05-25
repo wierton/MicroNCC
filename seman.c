@@ -1,7 +1,7 @@
 #include "common.h"
 
 bool is_syntax_error = false;
-bool is_print_inter_code = false;
+bool is_print_inter_code = true;
 int last_syntax_error;
 
 typedef struct tagVarElement {
@@ -14,6 +14,14 @@ typedef struct tagVarElement {
 static int asptr, actionlevel;
 VarElement actionscope[102400];//action scope of variable
 
+
+char *strseek(char *s, char ch) {
+	while(*s) {
+		if(*s == ch)
+			return s;
+		s ++;
+	}
+}
 
 /* IN[0]: char *
  *   specify the output string, assume
@@ -984,7 +992,7 @@ void print_intercode(Node *root) {
 		Node *funcdec = get_child_node_w(root, FuncDec);
 		Node *idnode = get_child_node_w(funcdec, ID);
 		Node *stmtlist = get_child_node_dw(root, 2, CompSt, StmtList);
-		printf("\nFUNCTION %s:\n", idnode->idtype->cons.supval.st);
+		printf("\nFUNCTION %s :\n", idnode->idtype->cons.supval.st);
 		if(funcdec->reduce_rule == AST_FuncDec_is_ID_LP_FuncDefArgList_RP) {
 			int argcnt = 0;
 			Node *arglist = get_child_node_w(funcdec, FuncDefArgList);
@@ -1038,10 +1046,10 @@ void print_intercode(Node *root) {
 				//va bind to `VarDec` node
 				if(!type_is_btype(vardec->idtype)) {//pure num
 					if(vardec->idtype->width > 4) {
-						vardec->va->hn = sformat("s%d", scnt++);
+						char *sn = sformat("s%d", scnt++);
 						vardec->va->rw = vardec->idtype->width;
-						printf("DEC %s %d\n", vardec->va->hn, (vardec->idtype->width + 3) & ~3);
-						printf("%s := &%s\n", vardec->va->hn, vardec->va->hn);
+						printf("DEC %s %d\n", sn, (vardec->idtype->width + 3) & ~3);
+						vardec->va->hn = sformat("&%s", sn);
 					}
 				}
 				declist = get_child_node(root, DecList);
@@ -1062,7 +1070,7 @@ void print_intercode(Node *root) {
 			print_intercode(exp);
 			printf("IF %s GOTO l%d\n", exp->va->hn, label);
 			print_intercode(stmt);
-			printf("LABEL l%d:\n", label);
+			printf("LABEL l%d :\n", label);
 		}else if(root->reduce_rule == AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt){
 			int label1 = lbase ++;
 			int label2 = lbase ++;
@@ -1074,26 +1082,26 @@ void print_intercode(Node *root) {
 			printf("IF %s GOTO l%d\n", exp->va->hn, label1);
 			print_intercode(stmt1);
 			printf("GOTO l%d\n", label2);
-			printf("LABEL l%d:\n", label1);
+			printf("LABEL l%d :\n", label1);
 			print_intercode(stmt2);
-			printf("LABEL l%d:\n", label2);
+			printf("LABEL l%d :\n", label2);
 		}else if(root->reduce_rule == AST_Stmt_is_WHILE_LP_Exp_RP_Stmt) {
 			int label1 = lbase ++;
 			int label2 = lbase ++;
 			Node *exp = get_child_node_w(root, Exp);
 			Node *stmt = get_child_node_w(root, Stmt);
-			printf("LABEL l%d:\n", label1);
+			printf("LABEL l%d :\n", label1);
 			exp->va->via = 2;
 			print_intercode(exp);
 			printf("IF %s GOTO l%d\n", exp->va->hn, label2);
 			print_intercode(stmt);
 			printf("GOTO l%d\n", label1);
-			printf("LABEL l%d:\n", label2);
+			printf("LABEL l%d :\n", label2);
 		}else if(root->reduce_rule == AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI) {
 			int label = lbase ++;
 			Node *exp = get_child_node_w(root, Exp);
 			Node *stmt = get_child_node_w(root, Stmt);
-			printf("LABEL l%d:\n", label);
+			printf("LABEL l%d :\n", label);
 			print_intercode(stmt);
 			exp->va->via = 1;
 			print_intercode(exp);
@@ -1106,14 +1114,14 @@ void print_intercode(Node *root) {
 			Node *exp3 = get_child_node_with_skip_w(root, Exp, 2);
 			Node *stmt = get_child_node_w(root, Stmt);
 			print_intercode(exp1);
-			printf("LABEL l%d:\n", label1);
+			printf("LABEL l%d :\n", label1);
 			exp2->va->via = 2;
 			print_intercode(exp2);
 			printf("IF %s GOTO l%d\n", exp2->va->hn, label2);
 			print_intercode(stmt);
 			print_intercode(exp3);
 			printf("GOTO l%d\n", label1);
-			printf("LABEL l%d:\n", label2);
+			printf("LABEL l%d :\n", label2);
 		}
 
 		if(!root->sibling || root->sibling->token != StmtList)
@@ -1243,13 +1251,24 @@ void print_intercode(Node *root) {
 				if(root->reduce_rule == AST_Exp_is_Exp_ASSIGNOP_Exp) {
 					//assign expression, a = b
 					if(exp2->reduce_rule == AST_Exp_is_READ_LP_RP){
-						printf("READ %s\n", exp1->va->hn);
+						if(exp1->va->hn[0] != '*')
+							printf("READ %s\n", exp1->va->hn);
+						else {
+							printf("READ t%d\n", exp_base + 1);
+							printf("%s := t%d\n", exp1->va->hn, exp_base + 1);
+						}
 						root->va->hn = exp1->va->hn;
 					}else{
 						exp_base ++;
 						print_intercode(exp2);
 						exp_base ++;
-						printf("%s := %s\n", exp1->va->hn, exp2->va->hn);
+						if(exp1->va->hn[0] == '*'
+						&& strseek(exp2->va->hn, ' ')) {
+							printf("t%d := %s\n", exp_base, exp2->va->hn);
+							printf("%s := t%d\n", exp1->va->hn, exp_base);
+						} else {
+							printf("%s := %s\n", exp1->va->hn, exp2->va->hn);
+						}
 						root->va->hn = exp1->va->hn;
 					}
 				}else{
