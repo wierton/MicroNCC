@@ -1202,7 +1202,9 @@ void print_intercode(Node *root) {
 				//TODO:Exp [ Exp ]
 				char *tvar = NULL;
 				print_intercode(exp1);
+				//printf("--\n");
 				print_intercode(exp2);
+				//printf("--\n");
 				if(exp2->idtype->btype == SpecTypeConst) {
 					tvar = sformat("#%d", root->idtype->width * exp2->idtype->cons.supval.i);
 				}else{
@@ -1223,8 +1225,8 @@ void print_intercode(Node *root) {
 							printf("s%d := %s + %s\n", scnt, tvar, exp1->va->hn);
 							root->va->hn = sformat("*s%d", scnt);
 						}else{
-							printf("t%d := %s + %s\n", exp_base + 1, tvar, exp1->va->hn);
-							root->va->hn = sformat("*t%d", exp_base + 1);
+							printf("t%d := %s + %s\n", exp_base, tvar, exp1->va->hn);
+							root->va->hn = sformat("*t%d", exp_base);
 						}
 					}
 				}else{
