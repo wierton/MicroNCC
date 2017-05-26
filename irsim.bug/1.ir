@@ -1,0 +1,10 @@
+FUNCTION main :
+DEC s0 160
+DEC s1 160
+DEC s2 160
+*&s1 := #1
+*&s2 := #1
+WRITE *&s0
+WRITE *&s1
+WRITE *&s2
+RETURN #0

@@ -68,6 +68,8 @@ int yydebug(int lineno, int column, int tokenlen, enum ErrorType errortype)
 
 int yyerr(const char *format, ...)
 {
+	return 0;
+	/*
 	int done;
 	va_list arg;
 	extern int curlineno;
@@ -76,9 +78,13 @@ int yyerr(const char *format, ...)
 	done = vfprintf(stderr, format, arg);
 	va_end(arg);
 	return done;
+	*/
 }
 
 int yyerrtype(int errortype, ...) {
+	return 0;
+
+	/*
 	int done;
 	va_list arg;
 	extern int curlineno;
@@ -89,6 +95,7 @@ int yyerrtype(int errortype, ...) {
 	fprintf(stderr, "\n");
 	va_end(arg);
 	return done;
+	*/
 }
 
 

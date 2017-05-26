@@ -833,7 +833,7 @@ void reset_spec_state() {
 void init_spec() {
 
 #undef __DEBUG__
-#warning "don't forget it!"
+//#warning "don't forget it!"
 #ifdef __DEBUG__
 
 	UNIT_TEST_START;

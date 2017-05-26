@@ -934,7 +934,7 @@ int semantic_analysis(Node *root)
 				register_idlist(idlist, type);
 				break;
 			case AST_Block_is_StructDec_SEMI:
-				register_type_struct(get_child_node_w(block, StructDec));
+				type = register_type_struct(get_child_node_w(block, StructDec));
 				break;
 			case AST_Block_is_VarDef:
 				analyse_vardef(get_child_node_w(block, VarDef));
@@ -959,6 +959,7 @@ void print_intercode(Node *root) {
 	static int lbase = 0;
 	static int tlock = -1;
 	static int exp_base = 0, scnt = 0;
+	static int argcnt = 0;
 	static char *operators[] = {
 		[BITAND] = "&",
 		[BITOR] = "|",
@@ -999,7 +1000,6 @@ void print_intercode(Node *root) {
 		Node *stmtlist = get_child_node_dw(root, 2, CompSt, StmtList);
 		printf("\nFUNCTION %s :\n", idnode->idtype->cons.supval.st);
 		if(funcdec->reduce_rule == AST_FuncDec_is_ID_LP_FuncDefArgList_RP) {
-			int argcnt = 0;
 			Node *arglist = get_child_node_w(funcdec, FuncDefArgList);
 			while(arglist) {
 				Node *arg = get_child_node_w(arglist, FuncDefArg);
@@ -1213,7 +1213,7 @@ void print_intercode(Node *root) {
 				}
 				if(type_is_btype(root->idtype)) {
 					//FIXME:root, t%d ==> s%d
-					if(strcmp(tvar, "#0") == 0) {
+					if(false && strcmp(tvar, "#0") == 0) {
 						if(root->va->via & LevelNoTemp) {
 							printf("s%d := %s\n", scnt, exp1->va->hn);
 							root->va->hn = sformat("*s%d", scnt);

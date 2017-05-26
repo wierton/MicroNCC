@@ -2330,14 +2330,14 @@ int double_buffer(void **buf, int size)
 	return 0;
 }
 
-int next_number(char **str, int base)
-{
+int next_number(char **str, int base) {
 	int retval = 0;
 	/* 0xff,088,255 at most 4 nums */
-	for(int i = 0; i < 3; i++)
+	for(int i = 0; *str[0]; i++)
 	{
 		bool cur_valid = false;
-		int ch = *(str[0]++);
+		int ch = *(str[0]);
+		str[0]++;
 		switch(base)
 		{
 			case 16:
@@ -2364,7 +2364,6 @@ int next_number(char **str, int base)
 				break;
 		}
 		if(!cur_valid) {str[0]--;break;}
-		if(retval > 256) break;
 	}
 	return retval;
 }
