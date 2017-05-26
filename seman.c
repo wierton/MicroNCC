@@ -1199,6 +1199,7 @@ void print_intercode(Node *root) {
 			}
 		}else if(exp2) {//two operands
 			if(root->reduce_rule == AST_Exp_is_Exp_LB_Exp_RB) {
+
 				//TODO:Exp [ Exp ]
 				char *tvar = NULL;
 				print_intercode(exp1);
@@ -1209,6 +1210,13 @@ void print_intercode(Node *root) {
 					tvar = sformat("#%d", root->idtype->width * exp2->idtype->cons.supval.i);
 				}else{
 					printf("t%d := #%d * %s\n", exp_base, root->idtype->width, exp2->va->hn);
+					if(exp1->reduce_rule == AST_Exp_is_Exp_DOT_ID
+							&& exp1->va->off > 0) {
+						// WARNING!!!
+						root->va->hn = sformat("t%d", exp_base);
+						printf("t%d := t%d + #%d\n", exp_base,
+								exp_base, exp1->va->off);
+					}
 					tvar = sformat("t%d", exp_base);
 				}
 				if(type_is_btype(root->idtype)) {
@@ -1350,7 +1358,9 @@ void print_intercode(Node *root) {
 					}else{
 						root->va->hn = exp->va->hn;
 					}
+
 				}else{
+					// FIXME!!!
 					root->va->hn = exp->va->hn;
 				}
 			}else{

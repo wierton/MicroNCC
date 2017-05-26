@@ -10,3 +10,7 @@ for file in `find test -name "*.c"`;do
 	$exe $file 1>${dir}/${bname/c/out} 2>${dir}/${bname/cmm/err}
 	echo
 done
+
+for i in test/case3.*.c;do
+	./compiler $i 2>/dev/null 1>`echo $i|sed "s/test/output/g"|sed "s/\.c/.ir/g"`;
+done

@@ -742,14 +742,15 @@ void print_spec(Spec *type) {
 		int i;
 		for(int j = 0; j < indent - 2; j++)
 			printf(" ");
-		printf("struct %s:%d {\n", type->struc.struc_name, type->aslevel);
+		printf("struct %s:%d:%d {\n", type->struc.struc_name, type->aslevel, type->width);
 		Spec *old_spec = type->struc.argv[0].spec;
 		for(int j = 0; j < indent + 2; j++)
 			printf(" ");
 		indent += 2;
 		print_spec(type->struc.argv[0].spec);
 		indent -= 2;
-		printf("%s(%d)", type->struc.argv[0].varname, type->struc.argv[0].offset);
+		printf("%s(%d)", type->struc.argv[0].varname,
+				type->struc.argv[0].offset);
 		for(i = 1; i < type->struc.size; i++) {
 			if(old_spec != type->struc.argv[i].spec) {
 				printf(";\n");
