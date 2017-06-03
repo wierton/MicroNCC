@@ -114,10 +114,11 @@ void ast2ir_print_intercode(node_t *root) {
 
 	if(root->production == AST_Exp_is_WRITE_LP_Exp_RP) {
 		node_t *parent = root->parent;
+		/*
 		while(parent->production != Stmt)
 			parent = parent->parent;
 		stmt_print(parent);
-
+*/
 		node_t *exp = get_child_node_w(root, Exp);
 		exp_print(exp);
 		printf("WRITE %s\n", exp->id);
