@@ -30,7 +30,7 @@ extern Node *astroot;
 	ID READ WRITE
 
 %left COMMA
-%left ASSIGNOP
+%right ASSIGNOP
 %left OR
 %left AND
 %left BITOR
