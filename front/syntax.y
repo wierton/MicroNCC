@@ -8,13 +8,7 @@ extern node_t *astroot;
 
 extern char *yytext;
 
-void register_function_declnspec_declr_declnlist(node_t *declnspec, node_t *declr, node_t *declnlist);
-
-void register_function_declnspec_declr(node_t *declnspec, node_t *declr);
-
-void register_function_declr_declnlist(node_t *declr, node_t *declnlist);
-
-void register_function_declr(node_t *declr);
+void push_function_parameters(node_t *declnspec, node_t *declr);
 
 %}
 
@@ -106,7 +100,6 @@ void register_function_declr(node_t *declr);
 	StmtList
 	ExpStmt
 	CompSt
-	DeclnList
 	STRING_LIST
 	Stmt
 	Exp
@@ -129,20 +122,12 @@ ExtDecln
 ;
 
 FuncDef
-	:DeclnSpec Declr DeclnList {register_function_declnspec_declr_declnlist($1, $2, $3);} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_DeclnList_CompSt, &@$, $1, $2, $3, $5);}
-	|DeclnSpec Declr {register_function_declnspec_declr($1, $2);} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_CompSt, &@$, $1, $2, $4);}
-	|Declr DeclnList {register_function_declr_declnlist($1, $2);} CompSt {$$ = build_subast(AST_FuncDef_is_Declr_DeclnList_CompSt, &@$, $1, $2, $4);}
-	|Declr {register_function_declr($1);} CompSt {$$ = build_subast(AST_FuncDef_is_Declr_CompSt, &@$, $1, $3);}
+	:DeclnSpec Declr {push_function_parameters($1, $2);} CompSt {$$ = build_subast(AST_FuncDef_is_DeclnSpec_Declr_CompSt, &@$, $1, $2, $4);}
 ;
 
 ExpList
 	:Exp %prec ASSIGNOP {$$ = build_subast(AST_ExpList_is_Exp, &@$, $1);}
 	|ExpList COMMA Exp {$$ = build_subast(AST_ExpList_is_ExpList_COMMA_Exp, &@$, $1, $2, $3);}
-;
-
-DeclnList
-	:Decln {$$ = build_subast(AST_DeclnList_is_Decln, &@$, $1);}
-	|DeclnList Decln {$$ = build_subast(AST_DeclnList_is_DeclnList_Decln, &@$, $1, $2);}
 ;
 
 Decln

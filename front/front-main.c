@@ -2,7 +2,6 @@
 
 // some function declarations
 int semantic_analysis(node_t *root);
-void ast2ir_print_intercode(node_t *root);
 void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
 int init_lexical(), init_macro();
@@ -36,15 +35,16 @@ bool is_print_reduce_step = false;
 bool is_file = false;
 
 void init_front_global_variables() {
+#define SET_ONOFF(cmd, onoff) \
+	if(get_cmd_onoff(cmd)) onoff = true;
+
 	extern vec_t cmd_files;
-	if(get_cmd_onoff(CmdPrintSyntaxTree))
-		is_print_ast = true;
-	if(get_cmd_onoff(CmdPrintReduceStep))
-		is_print_reduce_step = true;
-	if(get_cmd_onoff(CmdPreprocessOnly))
-		is_only_preprocessor = true;
-	if(get_cmd_onoff(CmdNoSemanticAnalysis))
-		is_no_semantic_analysis = true;
+
+	SET_ONOFF(CmdPrintSyntaxTree,    is_print_ast);
+	SET_ONOFF(CmdPrintReduceStep,    is_print_reduce_step);
+	SET_ONOFF(CmdPreprocessOnly,     is_only_preprocessor);
+	SET_ONOFF(CmdNoSemanticAnalysis, is_no_semantic_analysis);
+
 
 	char **files = vector_ptr(&cmd_files);
 	if(vector_size(&cmd_files) == 0)
@@ -95,7 +95,6 @@ int init_front() {
 		/*print ast structure*/
 		if(is_print_ast)
 			print_ast(astroot);
-		ast2ir_print_intercode(astroot);
 	}
 
 	/*close file descriptor*/

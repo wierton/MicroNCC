@@ -5,7 +5,7 @@
 
 #define __DEBUG__
 #define __DEBUG_LEVEL_2__
-#define DEBUG_MODULE "front/ast2ir.c"
+#define DEBUG_MODULE "front/seman-.c"
 
 #define __32__
 

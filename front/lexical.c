@@ -3061,14 +3061,16 @@ static int node_reg(int token) {
 			pnd->id = copy_string_l(yytext, yyleng);
 
 			ident_info_t *find_identifier(char *id);
-			ident_info_t *ii = find_identifier(yytext);
-			if(last_node->token != CompType
-			&& ii && (ii->vi.qulfr & QulfrTypedef)) {
-				set_break();
+
+			char *redef_id = stradd(".rd.", yytext);
+
+			ident_info_t *ii = find_identifier(redef_id);
+			if(ii && last_node->token != CompType) {
 				pnd->token = TYPE_NAME;
 				token = TYPE_NAME;
 				pnd->dt = ii->dt;
 			}
+			free(redef_id);
 		}
 		break;
 	}
@@ -3079,7 +3081,7 @@ static int reg_macro_line() {
 	node_t *pnd = new_node();
 	NODE_SET_VALUE(pnd, NUM, 0);
 
-	pnd->dt = new_spec(); // FIXME:overflow of int
+	pnd->dt = new_spec();
 
 	pnd->eni.i32 = yylineno;
 	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);

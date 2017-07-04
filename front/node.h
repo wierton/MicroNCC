@@ -137,10 +137,20 @@ enum {
 	ExpTypeComplexValue = 2,
 };
 
+
+/* defined for linker */
 enum {
-	SymbolStrong,
-	SymbolWeak,
-	SymbolFuncDecln,
+	SYMBOL_TYPE_NOTYPE  = 0,
+	SYMBOL_TYPE_OBJECT  = 1,
+	SYMBOL_TYPE_FUNC    = 2,
+	SYMBOL_TYPE_SECTION = 3,
+};
+
+enum {
+	SYMBOL_BIND_LOCAL  = 0,
+	SYMBOL_BIND_GLOBAL = 1,
+	SYMBOL_BIND_WEAK   = 2,
+	SYMBOL_BIND_DECL   = 3, // function declaration but not definition
 };
 
 /* =========================================================== */
@@ -151,45 +161,28 @@ struct func_arg_t;
 struct uos_field_t;
 struct nodelist_t;
 
-typedef struct vi_t {
-	// for variable
-	int bt;       // 0 for code area
-				  // 1 for global data
-				  // 2 for local stack
-				  // 3 for register
-				  // 4 for const
-	uintptr_t ba; // base addr
-	uint32_t ref;
-	int qulfr;
-	int symness;
-} vi_t;
-
 typedef struct ident_info_t {
-	char *id;
-	struct type_t *dt;  // type system
-	vi_t vi;
-	struct node_t *node;
+	uint32_t ref;             // how many times is this identifier referenced
+
+	uint8_t syminfo;          // used in linker
+#define ST_BIND(info) ((info) >> 4)
+#define ST_TYPE(info) ((info) & 0xf)
+#define ST_INFO(bind, type) ((bind) << 4 | (type & 0xf))
+
+							  // char *id; // deprecated
+	struct type_t *dt;        // what is the type of this identifier
+	struct node_t *origin;    // where is the identifier defined
 } ident_info_t;
 
-enum {
-	ImmTypeCommon,   // {0, 1}
-	ImmTypeIndex,    // {[0] = 12, [1] = 27}
-	ImmTypeMember,   // {.field = 27}
-};
 
-typedef struct imm_t {
-	int bt;
+#define MAKE_IDENT_POINTER(_syminfo, _dt, _origin) ({ \
+		ident_info_t *ii = (ident_info_t *)malloc(sizeof(ident_info_t)); \
+		ii->syminfo = _syminfo; \
+		ii->dt      = _dt; \
+		ii->origin  = _origin; \
+		ii; \
+	})
 
-	union {
-		int index;
-		char *member;
-	};
-
-	struct node_t *exp;
-
-	struct imm_t *child;
-	struct imm_t *next;
-} imm_t;
 
 typedef struct extra_node_info_t {
 	struct type_t **bkt;    // data type need to be backfilled
@@ -318,8 +311,6 @@ typedef struct node_t {
 	struct node_t *child;
 	struct node_t *parent; // for reverse-travel
 
-	int refcount;
-	int height;
 	struct node_t *pat;
 
 	/* semantic structure */
@@ -328,14 +319,20 @@ typedef struct node_t {
 
 
 	char *id;              // identifier
-	char *expr;            // expr
-	type_t *dt;            // data type
+	type_t *dt;            // data type: exp, initor
 	extra_node_info_t eni; // extra node info
 
-	ident_info_t *ii;
 
-	location_t location;
+	location_t location;   // position of this token 
 } node_t;
+
+
+
+#define BASIC_TYPE_OF(a) a->dt->bt
+#define QUALIFIER_OF(a) a->eni.qulfr
+
+
+
 
 /* function alloc a new type descriptor */
 type_t *new_spec();
@@ -387,6 +384,6 @@ char *lexval_format(int lexval);
 ident_info_t *find_identifier(char *id);
 
 /* push identifier into hash table */
-ident_info_t *push_identifier(char *id, type_t *type, node_t *node);
+void push_identifier(char *id, ident_info_t *ii);
 
 #endif

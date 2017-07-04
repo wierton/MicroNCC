@@ -10,6 +10,9 @@ char *sformat_t(const char *format, ...);
 /* repeat `dup` times of given string `str` */
 char *strmul(char *s, size_t dup);
 
+/* add two string */
+char *stradd(char *s, char *t);
+
 /* join all string in `strlist` by `delim` */
 char *strjoin(char **strlist, int size, char *delim);
 

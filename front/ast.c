@@ -6,7 +6,6 @@ node_t *active_node;
 
 void optimize(node_t *root);
 
-static mem_pool_t ndpool;
 node_t *astroot = NULL;
 
 extern bool is_print_reduce_step;
@@ -15,7 +14,9 @@ extern bool is_no_semantic_analysis;
 void decrease_scope_depth();
 
 node_t* new_node() {
-	return (node_t*)mempool_new(&ndpool);
+	node_t *pnd = (node_t *)malloc(sizeof(node_t));
+	memset(pnd, 0, sizeof(node_t));
+	return pnd;
 }
 
 node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
@@ -79,7 +80,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 		syntax_analysis(parent_node);
 	}
 
-	optimize(parent_node);
+	// optimize(parent_node);
 
 	return parent_node;
 }
@@ -273,6 +274,5 @@ void print_ast(node_t *root) {
 }
 
 int init_ast() {
-	mempool_init(&ndpool, sizeof(node_t));
 	return 0;
 }

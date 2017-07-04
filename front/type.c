@@ -98,10 +98,7 @@ static const char *btype_format_string[] = {
 };
 
 size_t get_width_of_btype(uint32_t bt) {
-	if(bt >= sizeof(btype_width) / sizeof(btype_width[0])) {
-		logw("check here.\n");
-		return 0;
-	}
+	assert(bt < sizeof(btype_width) / sizeof(btype_width[0]));
 	return btype_width[bt];
 }
 

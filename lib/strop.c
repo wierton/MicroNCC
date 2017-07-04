@@ -39,6 +39,22 @@ char *strmul(char *s, size_t dup) {
 	return ret;
 }
 
+
+/*
+ * concat two strings
+ */
+char *stradd(char *s, char *t) {
+	int slen = strlen(s);
+	int dlen = strlen(t);
+
+	char *ret = malloc(slen + dlen + 1);
+
+	strcpy(ret, s);
+	strcpy(ret + slen, t);
+	return ret;
+}
+
+
 /*
  * join alist of string `strlist` by `delim`
  */

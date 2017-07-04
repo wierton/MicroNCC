@@ -29,6 +29,8 @@ static struct {
 	[CmdHelp] = {"h", "help"},
 };
 
+#define NR_CMD (sizeof(cmd_args) / sizeof(cmd_args[0]))
+
 bool get_cmd_onoff(int arg) {
 	if(arg < sizeof(cmd_args) / sizeof(cmd_args[0])) {
 		return cmd_args[arg].onoff;
@@ -76,9 +78,17 @@ void print_help_information() {
 void load_opt(int argc, char *argv[]) {
 	for(int i = 1; i < argc; i++) {
 		int match_state = 0;
-		for(int j = 0; j < sizeof(cmd_args) / sizeof(cmd_args[0]); j++) {
+		for(int j = 0; j < NR_CMD; j++) {
 			if(argv[i][0] == '-' && argv[i][1] == '-') {
-				//long opt
+				// -- files
+				if(!argv[i][2]) {
+					for(i++; i < argc; i++){
+						vector_push(&cmd_files, &argv[i]);
+					}
+					break;
+				}
+
+				// long opt
 				char *long_opt = cmd_args[j].long_opt;
 				if(!long_opt) continue;
 				int len = strlen(long_opt);
@@ -92,14 +102,14 @@ void load_opt(int argc, char *argv[]) {
 					logd2("short: %s%s\n", long_opt, cmd_args[j].value);
 				}
 			}else if(argv[i][0] == '-') {
-				//short opt
+				// short opt
 				char *short_opt = cmd_args[j].short_opt;
 				if(!short_opt) continue;
 				if(argv[i][1] && argv[i][1] == short_opt[0]) {
 					match_state = 1;
 					cmd_args[j].onoff = true;
 					if(short_opt[1] == ':') {
-						//fetch value
+						// fetch value
 						if(i + 1 < argc) {
 							if(argv[i][2]) {
 								cmd_args[j].value = &argv[i][2];
@@ -114,7 +124,7 @@ void load_opt(int argc, char *argv[]) {
 					logd2("long: %s%s\n", short_opt, cmd_args[j].value);
 				}
 			}else{
-				//files
+				// files
 				match_state = 2;
 			}
 
