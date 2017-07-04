@@ -9,11 +9,13 @@ static node_t *active_function;
 void check_type_assignable(type_t *dt, node_t *node);
 void check_type_if_mismatch(node_t *node1, node_t *node2);
 
+void backward_analysis(node_t *root);
+
 /************************
  * register identifier  *
  ************************/
 void push_identifier(char *id, ident_info_t *ii) {
-	logd2("push variable @%d'%s':%s\n", scope_depth, id, uos_format(ii->dt));
+	logd2("push a new identifier into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format(ii->dt));
 
 	hash_table_t *ht = asv.p;
 	ident_info_t *pvii = NULL;
@@ -33,14 +35,14 @@ void push_identifier(char *id, ident_info_t *ii) {
  *  enter and leave scope  *
  ***************************/
 void increase_scope_depth() {
-	logd2("depth: %d --> %d\n", scope_depth, scope_depth + 1);
+	logd2("enter a new/inner action scope, scope_depth changed: %d --> %d\n", scope_depth, scope_depth + 1);
 	scope_depth ++;
 	hash_table_t *ht = vector_new(&asv);
 	vector_init(&(ht->full), sizeof(int));
 }
 
 void decrease_scope_depth() {
-	logd2("depth: %d --> %d\n", scope_depth, scope_depth - 1);
+	logd2("exit a inner action scope, scope_depth resumed: %d --> %d\n", scope_depth, scope_depth - 1);
 	scope_depth --;
 	hash_table_t *ht = vector_pop(&asv);
 	hash_destroy_element(ht);
@@ -50,24 +52,19 @@ void decrease_scope_depth() {
 
 /* find identifier in hash table */
 ident_info_t *find_identifier(char *id) {
-	/* for struct and union: struct.id, union.id
-	 * for scope_depth info, line@id
-	 * combine: line@struct.id
-	 */
 
-	logd2("find variable @%d'%s'\n", scope_depth, id);
+	logd2("upper caller tries to find identifier @%d'%s'\n", scope_depth, id);
 
 	hash_table_t *ht = asv.p;
 	for(int i = scope_depth; i >= 0; i--) {
 		ident_info_t *ii = hash_get(&ht[i], (void*)id, strlen(id));
 		if(ii) {
 			ii->ref ++;
-			// logd2("==> found %s\n", uos_format(ve->dt));
 			return ii;
 		}
 	}
 
-	logd2("==> not found\n");
+	logd2("the identifier @%d'%s' hasn't been pushed into hash table\n", scope_depth, id);
 	return NULL;
 }
 
@@ -202,6 +199,7 @@ void push_function_parameters(node_t *declnspec, node_t *declr) {
  *  FuncDef  *
  *************/
 void analyse_funcdef_is_declnspec_declr(node_t *root) {
+	// FIXME:
 	// push_identifier();
 }
 
@@ -216,151 +214,112 @@ void analyse_decln_is_declnspec(node_t *root) {
 	// do nothing
 }
 
+void backward_analyse_initorlist_is_initor(node_t *root) {
+	node_t *initor = get_child_node_w(root, Initor);
+
+	if(BASIC_TYPE_OF(root) == SpecTypeStruct
+	|| BASIC_TYPE_OF(root) == SpecTypeUnion) {
+		uos_field_t *uf = root->dt->uf;
+
+		if(!uf) {
+			error_at(uf->node, "excess elements in struct initializer");
+		}
+
+		if(initor->production == AST_Initor_is_Exp
+		|| initor->production == AST_Initor_is_LC_InitorList_RC
+		|| initor->production == AST_Initor_is_LC_InitorList_COMMA_RC) {
+			initor->dt = uf->dt;
+			backward_analysis(initor);
+			root->eni.uf = uf;
+		}
+	}
+}
+
 /* check if initializer valid */
-void check_initor(type_t *dt, node_t *initor);
-/* check if initializer list valid */
-void check_initorlist(type_t *dt, node_t *initorlist);
+void backward_analyse_initorlist_is_initorlist_initor(node_t *root) {
+	/* eni.uf store uf for struct
+	 * eni.dt store the type of InitorList 
+	 * */
 
-void check_initorlist_with_uos(type_t *dt, node_t *initorlist) {
-	uos_field_t *uf = dt->uf;
-	nodelist_t *nl = initorlist->eni.ndh;
+	node_t *initorlist = get_child_node_w(root, InitorList);
 
-	while(nl) {
-		if(nl->node->production == AST_Initor_is_Exp) {
-			node_t *exp = get_child_node_w(nl->node, Exp);
-			if(!uf)
-				warning_at(nl->node, "excess elements in scalar initializer");
-			else
-				check_type_assignable(uf->dt, exp);
-		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
-			node_t *idnode = get_child_node_w(nl->node, ID);
-			uos_field_t *tuf = find_member(dt, idnode->id);
+	initorlist->dt = root->dt;
+	backward_analysis(initorlist);
+
+	if(BASIC_TYPE_OF(root) == SpecTypeStruct
+	|| BASIC_TYPE_OF(root) == SpecTypeUnion) {
+		
+		uos_field_t *uf = initorlist->eni.uf;
+
+		node_t *initor = get_child_node_w(root, Initor);
+
+		if(initor->production == AST_Initor_is_Exp) {
+			initor->dt = uf->dt;
+			backward_analysis(initor);
+			root->eni.uf = uf->next;
+		} else if(initor->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
+			node_t *idnode = get_child_node_w(initor, ID);
+			uos_field_t *tuf = find_member(initorlist->dt, idnode->id);
 
 			if(!tuf) {
-				if(!uf)
-					warning_at(nl->node, "excess elements in scalar initializer");
-				error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
-				nl = nl->next;
-				continue;
+				initor->dt = uf->dt;
+
+				uf = tuf->next;
 			} else {
-				node_t *initor = get_child_node_w(nl->node, Initor);
-				check_initor(tuf->dt, initor);
-				uf = tuf;
+				root->eni.uf = uf->next;
 			}
-		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
-			node_t *exp = get_child_node_w(nl->node, Exp);
-			error_at(exp, "subscripted something not a array");
-		} else {
-			node_t *subnl = get_child_node_w(nl->node, InitorList);
-			check_initorlist(dt, subnl);
 		}
-
-		nl = nl->next;
-		if(uf) uf = uf->next;
 	}
 
 }
 
-void check_initorlist_with_array(type_t *dt, node_t *initorlist) {
-	nodelist_t *nl = initorlist->eni.ndh;
 
-	while(nl) {
-		if(nl->node->production == AST_Initor_is_Exp) {
-			node_t *exp = get_child_node_w(nl->node, Exp);
-			check_type_assignable(dt->dt, exp);
-		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
-			node_t *idnode = get_child_node_w(nl->node, ID);
-			error_at(idnode, "member reference in something not a struct or union");
-		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
-			node_t *index = get_child_node_w(nl->node, Exp);
-			node_t *initor = get_child_node_w(nl->node, Initor);
-			int rel = get_type_relation(BASIC_TYPE_OF(index), BASIC_TYPE_OF(index));
-
-			if(!(rel & CBitop))
-				error_at(index, "array index is not a integer");
-			else
-				check_initor(dt->dt, initor);
-
-		} else {
-			node_t *subnl = get_child_node_w(nl->node, InitorList);
-			check_initorlist(dt, subnl);
-		}
-		nl = nl->next;
-	}
+void backward_analyse_initor_is_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+	check_type_assignable(root->dt, exp);
 }
 
-void check_initorlist_with_id(type_t *dt, node_t *initorlist) {
-	nodelist_t *nl = initorlist->eni.ndh;
+void backward_analyse_initor_is_dot_id_assignop_initor(node_t *root) {
+	node_t *idnode = get_child_node_w(root, ID);
+	if(BASIC_TYPE_OF(root) == SpecTypeUnion
+	|| BASIC_TYPE_OF(root) == SpecTypeStruct) {
+		uos_field_t *uf = find_member(root->dt, idnode->id);
 
-	while(nl) {
-		if(nl->node->production == AST_Initor_is_Exp) {
-			node_t *exp = get_child_node_w(nl->node, Exp);
-			check_type_assignable(dt, exp);
-		} else if(nl->node->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
-			node_t *idnode = get_child_node_w(nl->node, ID);
-			error_at(idnode, "member reference in something not a struct or union");
-		} else if(nl->node->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
-			node_t *exp = get_child_node_w(nl->node, Exp);
-			error_at(exp, "subscripted something not a array");
+		if(!uf) {
+			error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
 		} else {
-			node_t *subnl = get_child_node_w(nl->node, InitorList);
-			check_initorlist(dt, subnl);
-		}
-		nl = nl->next;
-		break;
-	}
-
-	while(nl) {
-		warning_at(nl->node, "excess elements in scalar initializer");
-		nl = nl->next;
-	}
-}
-
-void check_initorlist(type_t *dt, node_t *initorlist) {
-	if(dt->bt == SpecTypeArray) {
-		check_initorlist_with_array(dt, initorlist);
-	} else if(dt->bt == SpecTypeStruct
-			|| dt->bt == SpecTypeUnion) {
-		check_initorlist_with_uos(dt, initorlist);
-	} else {
-		check_initorlist_with_id(dt, initorlist);
-	}
-}
-
-
-void check_initor(type_t *dt, node_t *initor) {
-	if(initor->production == AST_Initor_is_Exp) {
-		node_t *exp = get_child_node_w(initor, Exp);
-		check_type_assignable(dt, exp);
-	} else if(initor->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
-		node_t *idnode = get_child_node_w(initor, ID);
-		if(dt->bt == SpecTypeUnion || dt->bt == SpecTypeStruct) {
-			uos_field_t *uf = find_member(dt, idnode->id);
-
-			if(!uf) {
-				error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
-			} else {
-				node_t *exp = get_child_node_w(initor, Exp);
-				check_initor(uf->dt, exp);
-			}
-		} else {
-			error_at(idnode, "member reference in something not a struct or union");
-		}
-	} else if(initor->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
-		if(dt->bt == SpecTypeArray) {
-			node_t *exp = get_child_node_with_skip_w(initor, Exp, 1);
-			check_initor(dt->dt, exp);
-		} else {
-			node_t *exp = get_child_node_w(initor, Exp);
-			error_at(exp, "array index in non-array initializer");
+			node_t *initor = get_child_node_w(root, Initor);
+			backward_analysis(initor);
 		}
 	} else {
-		node_t *initorlist = get_child_node_w(initor, InitorList);
-		check_initorlist(dt, initorlist);
+		error_at(idnode, "member reference in something not a struct or union");
 	}
 }
 
-void back_analyse_initordeclr_is_declr(node_t *root) {
+void backward_analyse_initor_is_lb_exp_rb_assignop_initor(node_t *root) {
+	if(BASIC_TYPE_OF(root) == SpecTypeArray) {
+		node_t *subinitor = get_child_node_w(root, Initor);
+		subinitor->dt = root->dt->dt;
+		backward_analysis(subinitor);
+	} else {
+		node_t *exp = get_child_node_w(root, Exp);
+		error_at(exp, "array index in non-array initializer");
+	}
+}
+
+void backward_analyse_initor_is_initorlist(node_t *root) {
+	if(BASIC_TYPE_OF(root) == SpecTypeArray) {
+		node_t *subinitor = get_child_node_w(root, Initor);
+		subinitor->dt = root->dt->dt;
+		backward_analysis(subinitor);
+	} else {
+		node_t *exp = get_child_node_w(root, Exp);
+		error_at(exp, "array index in non-array initializer");
+	}
+}
+
+
+void backward_analyse_initordeclr_is_declr(node_t *root) {
 	if(QUALIFIER_OF(root) == QulfrTypedef) {
 		char *redef_id = stradd(".rd.", root->id);
 		push_identifier(redef_id, MAKE_IDENT_POINTER(0, root->dt, root));
@@ -369,7 +328,7 @@ void back_analyse_initordeclr_is_declr(node_t *root) {
 	}
 
 	if(BASIC_TYPE_OF(root) == SpecTypeFunction) {
-		logd2("func declaration of '%s':%s\n",
+		logd2("parsing a function declaration in InitorDeclr_is_Declr, '%s':%s\n",
 				root->id, type_format(root->dt));
 		push_function_symbol(root, SYMBOL_BIND_DECL);
 	} else {
@@ -378,7 +337,7 @@ void back_analyse_initordeclr_is_declr(node_t *root) {
 
 }
 
-void back_analyse_initordeclr_is_declr_assignop_initor(node_t *root) {
+void backward_analyse_initordeclr_is_declr_assignop_initor(node_t *root) {
 	if(QUALIFIER_OF(root) == QulfrTypedef) {
 		error_at(root, "type B: illegal initilizer for typedef statement (only variables can be initilzied)");
 		return;
@@ -389,16 +348,12 @@ void back_analyse_initordeclr_is_declr_assignop_initor(node_t *root) {
 
 	declr->dt = root->dt;
 
-	check_initor(declr->dt, initor);
+	initor->dt = declr->dt;
+	backward_analysis(initor);
+
+	push_identifier(declr->id, MAKE_IDENT_POINTER(0, root->dt, root));
 }
 
-void back_analyse_initordeclr(node_t *root) {
-	if(root->production == AST_InitorDeclr_is_Declr) {
-		back_analyse_initordeclr_is_declr(root);
-	} else {
-		back_analyse_initordeclr_is_declr_assignop_initor(root);
-	}
-}
 
 /* typedef struct {} a, b, c; // no '=' */
 void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
@@ -417,7 +372,7 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 		backfill_datatype(initordeclr, dt);
 		backfill_typesize(initordeclr->dt);
 
-		back_analyse_initordeclr(initordeclr);
+		backward_analysis(initordeclr);
 
 		iter_idl = get_child_node(iter_idl, InitorDeclrList);
 	}
@@ -1581,17 +1536,21 @@ void analyse_stmt_is_return_exp(node_t *root) {
 		return;
 	}
 
-	if(BASIC_TYPE_OF(exp) == SpecTypeBad || dt->bt == SpecTypeBad) {
+	if(BASIC_TYPE_OF(exp) == SpecTypeBad
+	|| dt->bt == SpecTypeBad) {
 		return;
 	}
 	
-	int rel = compare_type(dt, exp->dt);
-	if(rel < 0) {
-		if(BASIC_TYPE_OF(exp) != SpecTypeBad)
-			error_at(exp, "return value type mismatched for function '%s'", active_function->id);
-	} else if((rel & CMoreAccurate) && !(rel & CLessAccurate)) {
+	if(!is_type_equivalent(dt, exp->dt)) {
+		error_at(exp, "return value type mismatched for function '%s'", active_function->id);
+		return;
+	}
+
+	int rel = CEqualAccurate & get_type_relation(dt->bt, exp->dt->bt);
+
+	if(rel == CMoreAccurate) {
 		warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
-	} else if(!(rel & CMoreAccurate) && (rel & CLessAccurate)) {
+	} else if(rel == CLessAccurate) {
 		warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
 	}
 }
@@ -1751,7 +1710,6 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	while(fa && elp) {
 		// FIXME:
 		int rel = compare_type(fa->dt, elp->node->dt);
-		// logw("%s, %s\n", type_format(fa->dt), type_format(elp->exp->dt));
 
 		if(rel < 0) {
 			if(is_type_equivalent(fa->dt, elp->node->dt)) {
@@ -2075,7 +2033,7 @@ void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 	int rel = get_type_relation(BASIC_TYPE_OF(exp1), BASIC_TYPE_OF(exp2));
 
 	if(!(rel & CMultDiv)) {
-		error_at(root, "invalid operands to binary expression");
+		error_at(root, "invalid operands to binary(mul or div) expression");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -2097,7 +2055,8 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 	int rel = get_type_relation(BASIC_TYPE_OF(exp1), BASIC_TYPE_OF(exp2));
 
 	if(!(rel & CAddSub)) {
-		error_at(root, "invalid operands to binary expression");
+		logi("%d, %d, %x\n", BASIC_TYPE_OF(exp1), BASIC_TYPE_OF(exp2), rel);
+		error_at(root, "invalid operands to binary(add or sub) expression");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
 	}
@@ -2363,26 +2322,46 @@ static node_handler_t analyse_function[] = {
 	[AST_Exp_is_WRITE_LP_Exp_RP] = analyse_exp_is_write,
 };
 
-node_handler_t get_safe_seman_func(int production) {
-	if(production < sizeof(analyse_function)/sizeof(analyse_function[0])) {
-		return analyse_function[production];
-	}else{
-		return NULL;
-	}
-}
+#define NR_ANALYSE_FUNCTION ( sizeof(analyse_function)/sizeof(analyse_function[0]) )
 
-void syntax_analysis(node_t *root) {
+
+void basic_analysis(node_t *root, node_handler_t handler_table[], size_t table_size) {
 	if(root->production != 0) {
-		int production = root->production;
-		node_handler_t func = get_safe_seman_func(production);
+		uint32_t production = root->production;
+
+		assert(production < table_size);
+
+		node_handler_t func = handler_table[production];
+
 		if(func) func(root);
 		/* --------------- */
 		if(root->token == Exp)
 			assert(root->dt);
 	}
-
-	assert((intptr_t)root->dt < INT_MAX);
 }
+
+void syntax_analysis(node_t *root) {
+	basic_analysis(root, analyse_function, NR_ANALYSE_FUNCTION);
+}
+
+
+node_handler_t backward_analyse_function[] = {
+	[AST_Initor_is_Exp] = backward_analyse_initor_is_exp,
+	[AST_Initor_is_DOT_ID_ASSIGNOP_Initor] = backward_analyse_initor_is_dot_id_assignop_initor,
+	[AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor] = backward_analyse_initor_is_lb_exp_rb_assignop_initor,
+	[AST_Initor_is_LC_InitorList_RC] = backward_analyse_initor_is_initorlist,
+	[AST_Initor_is_LC_InitorList_COMMA_RC] = backward_analyse_initor_is_initorlist,
+
+	[AST_InitorDeclr_is_Declr] = backward_analyse_initordeclr_is_declr,
+	[AST_InitorDeclr_is_Declr_ASSIGNOP_Initor] = backward_analyse_initordeclr_is_declr_assignop_initor,
+};
+
+#define NR_BACKWARD_ANALYSE_FUNCTION ( sizeof(backward_analyse_function)/sizeof(backward_analyse_function[0]) )
+
+void backward_analysis(node_t *root) {
+	basic_analysis(root, backward_analyse_function, NR_BACKWARD_ANALYSE_FUNCTION);
+}
+
 
 void free_seman() {
 	mempool_free(&idinfopool);
@@ -2513,19 +2492,10 @@ int init_seman() {
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
-		logdw("test case #%d:%s\n", i, test_case[i].sample);
+		logd2("test case #%d:%s\n", i, test_case[i].sample);
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, test_case[i].token);
 		char *sol = uos_format(target->dt);
-
-		if(strcmp(test_case[i].format_string, sol) != 0) {
-			logw("fail at %d@%s\n", i, test_case[i].sample);
-		}
-
-		if(test_case[i].width != 0
-		&& test_case[i].width != target->dt->w) {
-			logw("fail at %d@%s\n", i, test_case[i].sample);
-		}
 
 		UNIT_TEST_STR_EQUAL(test_case[i].format_string, sol);
 		if(test_case[i].width != 0)
@@ -2534,7 +2504,7 @@ int init_seman() {
 		reset_action_scope();
 	}
 
-	logd2("action scope depth: %d\n", scope_depth);
+	assert(scope_depth == 0);
 	UNIT_TEST_END;
 #endif
 	return 0;

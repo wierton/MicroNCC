@@ -120,10 +120,11 @@ node_t* get_child_node_with_skip_w(node_t *root, int token, int skip) {
 node_t* get_child_node_w(node_t *root, int token) {
 	if(!root)
 		logw("invalid parameter: 'root'=(nil)\n");
+
 	node_t *ret = get_child_node(root, token);
-	if(!ret) {
-		logw("unsucessful search:{'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
-	}
+
+	ASSERT(ret, "fail to get child node: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
+
 	return ret;
 }
 

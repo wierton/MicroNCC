@@ -72,7 +72,7 @@ int report_at(location_t *location) {
 		line_end = line_width;
 	}
 
-	wt_assert(last_line < vector_size(&yylines),
+	ASSERT(last_line < vector_size(&yylines),
 			"last_line:%d, sizeof(yylines):%lu, newest_line:%s$\n",
 			last_line, vector_size(&yylines), lps[vector_size(&yylines) - 1]);
 

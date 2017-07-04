@@ -341,8 +341,6 @@ int match_macro() {
 	}else if(lexval == NEWLINE){
 		ma->bt = MacroNil;
 		lexval = swallow_blank_and_newline();
-		logdw("match macro with quited token %s\n", lexval_format(lexval));
-		logdw("%s\n", macro_format(ma));
 		hash_delete(&macro_buffer, (void *)name, strlen(name));
 		hash_push(&macro_buffer, (void *)name, strlen(name), ma);
 		return lexval;
@@ -371,8 +369,6 @@ int match_macro() {
 
 	hash_delete(&macro_buffer, (void *)name, strlen(name));
 	hash_push(&macro_buffer, (void *)name, strlen(name), ma);
-	logdw("match macro with quited token %s\n", lexval_format(lexval));
-	logdw("%s\n", macro_format(ma));
 	return lexval;
 }
 
@@ -670,7 +666,6 @@ void macro_expansion_push_token_concat(macro_token_t *pmt, vec_t *paralist, vec_
 	}
 
 	new_s = require_memory(s_len + 1);
-	logdw("new_s: %s\n", new_s);
 
 	tokenize_string_to_queue(new_s);
 }
@@ -751,7 +746,6 @@ void macro_expansion(macro_t *ma) {
 	
 	if(queue_size(token_queue_ptr) != 0) {
 		// nested macro expansion
-		logdw("nested macro, switch token_queue_ptr\n");
 		token_queue_ptr = malloc(sizeof(queue_t));
 		queue_init(token_queue_ptr, sizeof(buffered_token_t));
 		need_to_be_joined = true;
@@ -762,7 +756,6 @@ void macro_expansion(macro_t *ma) {
 
 	if(need_to_be_joined) {
 		// join two queue
-		logdw("join two queue\n");
 		queue_cat(token_queue_ptr, old_token_queue);
 		free(old_token_queue);
 	}
@@ -981,7 +974,6 @@ int preprocessor_undef() {
 int preprocessor_macro_expansion() {
 	macro_t *ma = find_macro_by_id(yylval.pnd->id);
 	if(ma){
-		logdw("expand macro: %s\n", macro_format(ma));
 		macro_expansion(ma);
 		return next_token_from_all();
 	}else{
@@ -1201,7 +1193,6 @@ int init_macro() {
 	};
 
 	for(int i = 0; i < sizeof(test_macro_scan_string)/sizeof(test_macro_scan_string[0]); i++) {
-		// logdw("#%d: %s\n", i, test_macro_scan_string[i].ans);
 		tokenize_from_string(test_macro_scan_string[i].sample);
 		macro_t *pma = hash_get(&macro_buffer, (void*)"macro", 5);
 		UNIT_TEST_STR_EQUAL(macro_format(pma), test_macro_scan_string[i].ans);
@@ -1303,7 +1294,6 @@ int init_macro() {
 	};
 
 	for(int i = 0; i < sizeof(test_macro_expansion_string)/sizeof(test_macro_expansion_string[0]); i++) {
-		logdw("new case\n");
 		yycolumn = 1;
 		char *string = test_macro_expansion_string[i].sample;
 		yycurline = string;

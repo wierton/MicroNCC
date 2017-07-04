@@ -116,7 +116,7 @@ void construct_type_relations() {
 	}
 
 	for(int i = SpecTypeInt8; i <= SpecTypeFloat64; i++) {
-		//float and/or bit
+		// float and/or bit
 		type_relations[i][SpecTypeFloat32] &= ~CBitop;
 		type_relations[SpecTypeFloat32][i] &= ~CBitop;
 		type_relations[i][SpecTypeFloat64] &= ~CBitop;
@@ -124,7 +124,7 @@ void construct_type_relations() {
 	}
 
 	for(int i = SpecTypeInt8; i <= SpecTypeUint64; i++) {
-		//ptr op bit
+		// ptr op bit
 		type_relations[i][SpecTypePointer] |= CAssign | CAddSub | CRelop | CLogic;
 		type_relations[SpecTypePointer][i] |= CAssign | CAddSub | CRelop | CLogic;
 		type_relations[i][SpecTypeFunction] |= CAssign | CAddSub | CRelop | CLogic;
@@ -141,6 +141,9 @@ void construct_type_relations() {
 
 
 	for(int i = SpecTypeFloat32; i <= SpecTypeFloat64; i++) {
+		// integer constant op float
+		type_relations[SpecTypeInt][i] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+		type_relations[i][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
 		// float constant op float
 		type_relations[SpecTypeFloat][i] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
 		type_relations[i][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
@@ -148,7 +151,7 @@ void construct_type_relations() {
 
 	type_relations[SpecTypeInt][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic | CLessAccurate | CMoreAccurate;
 	type_relations[SpecTypeFloat][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
-	type_relations[SpecTypeInt][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
+	type_relations[SpecTypeInt][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
 	type_relations[SpecTypeFloat][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
 
 	int ptr[] = {SpecTypePointer, SpecTypeFunction, SpecTypeString};
@@ -192,23 +195,24 @@ void free_spec() {
 
 uos_field_t *find_member(type_t *dt, char *id) {
 	uos_field_t *uf = dt->uf;
-	logd("find member '%s' in dt %s\n", id, uos_format(dt));
+	logd2("upper caller tries to find member identifier '%s' in data type:\n %s\n", id, uos_format(dt));
 
 	while(uf) {
 		if(strcmp(uf->id, id) == 0) {
-			logd("==> found %s\n", uos_format(uf->dt));
+			logd2("identifier '%s' exists in searched type\n", id);
 			return uf;
 		}
 
 		uf = uf->next;
 	}
 
-	logd("==> not found\n");
+	logd2("identifier '%s' doesn't exist in searched type\n", id);
 	return NULL;
 }
 
 int is_type_equivalent(type_t *dt1, type_t *dt2) {
-	if(!dt1 || !dt2) return false;
+	assert(dt1 && dt2);
+
 	if(dt1 == dt2) return true;
 	if(dt1->bt != dt2->bt) return false;
 
@@ -264,10 +268,7 @@ int is_structural_equivalent(type_t *dt1, type_t *dt2) {
  *
  */
 int compare_type(type_t *dtA, type_t *dtB) {
-	if(!dtA || !dtB) {
-		logw("check here\n");
-		return -1;
-	}
+	assert(dtA && dtB);
 
 	int rel = get_type_relation(dtA->bt, dtB->bt);
 	if(rel == 0) {

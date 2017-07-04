@@ -3,7 +3,12 @@
 
 #include "error.h"
 
-int __attribute__((noinline)) set_break();
+#define ASSERT(cond, ...) do {		\
+	if(!(cond)) {						\
+		fprintf(stderr, __VA_ARGS__);	\
+		exit(-1);						\
+	}									\
+} while(0)
 
 /*output style*/
 #define YYLOG_STYLE_NORMAL    "0"
@@ -26,76 +31,48 @@ int __attribute__((noinline)) set_break();
 #define veprintf(fmt...) vfprintf (stderr, fmt)
 #define eprintf(fmt...) fprintf (stderr, fmt)
 
+
+/* [error] */
 #define loge(fmt, ...) do {\
-	eprintf("\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_RED "m" fmt "\033[0m", ## __VA_ARGS__); \
+	eprintf("\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_RED "m[ERROR]\033[0m " fmt, ## __VA_ARGS__); \
 	exit(-1); \
 } while(0)
 
+/* [warning] */
 #define logw(fmt, ...) do { \
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[WARNING] \033[0m" "%s:%d: " "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__); \
 } while(0)
 
-#ifdef DEBUG_MODULE
-#define logi(...) do { \
-	if(strcmp(__FILE__, DEBUG_MODULE) == 0) { \
-		eprintf(__VA_ARGS__); \
-	} \
-} while(0)
-#else
+/* [info] */
 #define logi(...) eprintf(__VA_ARGS__)
-#endif
 
+/* temporary */
 #define logl() \
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "line: %d, func:%s\n", __LINE__, __func__)
 
+
+/* [debug] */
 #ifdef __DEBUG__
-#define logd(fmt, ...) \
+#  define logd(fmt, ...) \
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "%s:%d: " fmt, __func__, __LINE__, ## __VA_ARGS__)
 #else
-#define logd(...) do{}while(0)
+#  define logd(...) do{}while(0)
 #endif
 
-#ifdef __DEBUG_LEVEL_2__
-#ifdef DEBUG_MODULE
-#define logd2(fmt, ...) do {\
-	if(strcmp(__FILE__, DEBUG_MODULE) == 0) { \
-		eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG]\033[0m %s: %d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__); \
-	} \
-}while(0)
-#else
-#define logd2(fmt, ...) \
+/* [LEVEL_2] */
+#ifdef __DEBUG_2__
+#  define logd2(fmt, ...) \
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG]\033[0m %s: %d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__);
-#endif
 #else
-#define logd2(...) do{}while(0)
+#  define logd2(...) do{}while(0)
 #endif
 
-#ifdef __DEBUG_LEVEL_2__
-#ifdef DEBUG_MODULE
-#define logdw(fmt, ...) do { \
-	if(strcmp(__FILE__, DEBUG_MODULE) == 0) { \
-		eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[DEBUG] \033[0m" "%s:%d:\n\t" "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__); \
-	} \
-} while(0)
-#else
-#define logdw(fmt, ...) \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[DEBUG] \033[0m" "%s:%d:\n\t" "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__)
-#endif
-#else
-#define logdw(...) do {} while(0)
-#endif
 
-#define logG(...) do { \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_GREEN "m"); \
-	eprintf(__VA_ARGS__); \
-	eprintf("\033[0m"); \
-} while(0)
+#define logG(fmt, ...)  \
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_GREEN "m" fmt "\033[0m", ## __VA_ARGS__)
 
-#define logR(...) do { \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_RED "m"); \
-	eprintf(__VA_ARGS__); \
-	eprintf("\033[0m"); \
-} while(0)
+#define logR(fmt, ...)  \
+	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_RED "m" fmt "\033[0m", ## __VA_ARGS__)
 
 
 #define __TEST_START__(info)\

@@ -59,7 +59,7 @@ static int is_unary_op[] = {
 };
 
 // for debugging
-#ifdef __DEBUG_LEVEL_2__
+#if 0
 static char *op_s[] = {
 	[MacroOpEOF] = "EOF",
 	[MacroOpLP] = "(", [MacroOpRP] = ")",
@@ -93,7 +93,6 @@ int match_const_macro_exp() {
 #define return_false() do { \
 	vector_free(&opstack); \
 	vector_free(&outstack); \
-	logd2("macro exp return false\n"); \
 	return false; \
 }while(0)
 
@@ -115,7 +114,6 @@ int match_const_macro_exp() {
 		if(pnd->token == NUM) {
 			if(pnd->dt->bt == SpecTypeInt32){
 				cur_num = pnd->eni.i32;
-				logd2("push num:%d\n", cur_num);
 				vector_push(&outstack, &cur_num);
 			}else{
 				report_error("only 32bit interger can appear in macro expression");
@@ -143,9 +141,7 @@ int match_const_macro_exp() {
 		report_error("missing operand"); \
 		return_false(); \
 	} \
-	logd2("%s %d\n", #_op, op1[0]); \
 	op1[0] = _op op1[0]; \
-	logd2("===>%d\n", op1[0]); \
 }while(0)
 
 		int *top = NULL;
@@ -156,15 +152,12 @@ int match_const_macro_exp() {
 			int pair = -1, lexval = -1;
 			do {
 				lexval = swallow_space();
-				logd2("defined meet '%s'\n", lexval_format(lexval));
 				pair ++;
 			} while(lexval && lexval == LP);
 
 			if(lexval == ID) {
 				char *id = yylval.pnd->id;
-				logd2("defined meet id '%s'\n", id);
 				cur_num = !!find_macro_by_id(id);
-				logd2("push num: %d\n", cur_num);
 				vector_push(&outstack, &cur_num);
 			}else{
 				report_error("expected identifier here");
@@ -173,7 +166,6 @@ int match_const_macro_exp() {
 
 			for(;pair > 0; pair--) {
 				lexval = swallow_space();
-				logd2("defined meet '%s'\n", lexval_format(lexval));
 				if(lexval != RP) {
 					return_false();
 				}
@@ -189,7 +181,6 @@ int match_const_macro_exp() {
 			// pop unary op
 			do {
 				int *op1;
-				logd2("extract op:%s\n", op_s[top[0]]);
 				vector_pop(&opstack);
 				switch(top[0]){
 					// calculate result
@@ -205,7 +196,6 @@ int match_const_macro_exp() {
 					&& is_unary_op[top[0]]);
 			continue;
 		}else{
-			logd2("encounter op in stream:%s\n", op_s[cur_op]);
 			top = vector_top(&opstack);
 
 			if(top &&
@@ -216,7 +206,6 @@ int match_const_macro_exp() {
 			  ) {
 				// push all operator except ')'
 				//   even if current operator if '('
-				logd2("push op:%s\n", op_s[cur_op]);
 				vector_push(&opstack, &cur_op);
 				continue;
 			}
@@ -232,10 +221,7 @@ int match_const_macro_exp() {
 		report_error("missing right operand for operator '%s'", #_op); \
 		return_false(); \
 	} \
-	logd2("%d %s %d\n", op1[0], #_op, op2[0]); \
 	op1[0] = op1[0] _op op2[0]; \
-	logd2("===>%d\n", op1[0]); \
-	logd2("cur_size:%lu\n", vector_size(&outstack)); \
 }while(0)
 
 #define macro_div_op(_op) do { \
@@ -266,10 +252,8 @@ int match_const_macro_exp() {
 		while((top = vector_top(&opstack)) != NULL
 			&& priority[cur_op] <= priority[top[0]]) {
 			int *op1, *op2;
-			logd2("extract op:%s\n", op_s[top[0]]);
 			vector_pop(&opstack);
 			if(cur_op == MacroOpRP && top[0] == MacroOpLP) {
-				logd2("delete pair parentheses.\n");
 				break;
 			}
 			switch(top[0]){
@@ -303,14 +287,12 @@ int match_const_macro_exp() {
 					op1[0] = op2[0];
 					break;
 				default:
-					logd2("meet operator '%s'\n", op_s[top[0]]);
 					assert(0);
 			}
 		}
 
 		if(cur_op == MacroOpEOF) break;
 		if(cur_op != MacroOpRP) {
-			logd2("push op:%s\n", op_s[cur_op]);
 			vector_push(&opstack, &cur_op);
 		}
 	}
@@ -318,6 +300,5 @@ int match_const_macro_exp() {
 	ret = ((int*)vector_top(&outstack))[0];
 	vector_free(&opstack);
 	vector_free(&outstack);
-	logd2("macro exp return %d\n", ret);
 	return ret;
 }

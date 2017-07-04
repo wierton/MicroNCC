@@ -4,8 +4,7 @@
 /* some common macro will be defined in this file  */
 
 #define __DEBUG__
-#define __DEBUG_LEVEL_2__
-#define DEBUG_MODULE "front/seman-.c"
+// #define __DEBUG_2__
 
 #define __32__
 
@@ -54,11 +53,16 @@ typedef unsigned char bool;
 #define DWORD4_PART3(a) (((a)>> 8) & 0xff)
 #define DWORD4_PART4(a) ((a) & 0xff)
 
-#define wt_assert(cond, ...) do { \
-	if(!(cond)) { \
-		fprintf(stderr, __VA_ARGS__); \
-		assert(0); \
-	} \
+#define ASSERT(cond, ...) do {		\
+	if(!(cond)) {						\
+		fprintf(stderr, __VA_ARGS__);	\
+		exit(-1);						\
+	}									\
 } while(0)
+
+
+/* finite state machine */
+#define GOTO(s) goto _state_ ## s
+#define STATE(s) _state_ ## s:
 
 #endif

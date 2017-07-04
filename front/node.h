@@ -185,39 +185,41 @@ typedef struct ident_info_t {
 
 
 typedef struct extra_node_info_t {
-	struct type_t **bkt;    // data type need to be backfilled
+	struct type_t **bkt;      // data type need to be backfilled
 
 	union {
 		struct {
 			int ct;
 			int qulfr;
-		};                  // TypeSpec, DeclnSpec
-		                    // StarList, TypeQulfrList, TypeQulfr
-							// InitorDeclr(backfilled by Spec)
+		};                    // TypeSpec, DeclnSpec
+		                      // StarList, TypeQulfrList, TypeQulfr
+							  // InitorDeclr(backfilled by Spec)
+
+		struct type_t *dt;
 
 		struct {
 			struct nodelist_t *ndh;
 			struct nodelist_t *ndt;
 		};
-							// ExpList, InitorList
+							  // ExpList, InitorList
 
 		struct {
 			struct func_arg_t *idh;
 			struct func_arg_t *idt;
-		};                  // IdList, ParaList
+		};                    // IdList, ParaList
 
 		struct uos_field_t *uf;
-		                    // used in `exp.id` and `exp->id`
-							// node to record field info,
-							// so that back end can use directly
+		                      // used in `exp.id` and `exp->id`
+							  // node to record field info,
+							  // so that back end can use directly
 
 		struct {
 			// union of struct member
 			struct uos_field_t *ufh;
 			struct uos_field_t *uft;
-			                // used in CompDecln, CompDeclnList
-							//   CompDeclr, CompDeclrList
-							//   CompDeclnSpec
+			                  // used in CompDecln, CompDeclnList
+							  //   CompDeclr, CompDeclrList
+							  //   CompDeclnSpec
 		};
 
 		struct {
