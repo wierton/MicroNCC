@@ -11,9 +11,9 @@ void check_type_if_mismatch(node_t *node1, node_t *node2);
 
 void backward_analysis(node_t *root);
 
-/************************
- * register identifier  *
- ************************/
+/*************************
+ *  register identifier  *
+ *************************/
 void push_identifier(char *id, ident_info_t *ii) {
 	logd2("push a new identifier into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format(ii->dt));
 
@@ -214,24 +214,49 @@ void analyse_decln_is_declnspec(node_t *root) {
 	// do nothing
 }
 
-void backward_analyse_initorlist_is_initor(node_t *root) {
+void backward_analyse_initorlist_is_initor_type_uos(node_t *root) {
 	node_t *initor = get_child_node_w(root, Initor);
 
-	if(BASIC_TYPE_OF(root) == SpecTypeStruct
-	|| BASIC_TYPE_OF(root) == SpecTypeUnion) {
+
+	if(initor->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
+		initor->dt = root->dt;
+		backward_analysis(initor);
+		root->eni.uf = initor->eni.uf;
+	} else {
 		uos_field_t *uf = root->dt->uf;
 
 		if(!uf) {
 			error_at(uf->node, "excess elements in struct initializer");
 		}
 
-		if(initor->production == AST_Initor_is_Exp
-		|| initor->production == AST_Initor_is_LC_InitorList_RC
-		|| initor->production == AST_Initor_is_LC_InitorList_COMMA_RC) {
-			initor->dt = uf->dt;
-			backward_analysis(initor);
-			root->eni.uf = uf;
-		}
+		initor->dt = uf->dt;
+		backward_analysis(initor);
+		root->eni.uf = uf;
+	}
+}
+
+void backward_analyse_initorlist_is_initor_type_array(node_t *root) {
+	node_t *initor = get_child_node_w(root, Initor);
+
+	if(initor->production == AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor) {
+		initor->dt = root->dt;
+		backward_analysis(initor);
+	} else {
+		initor->dt = root->dt->dt;
+		backward_analysis(initor);
+	}
+}
+
+void backward_analyse_initorlist_is_initor(node_t *root) {
+	if(BASIC_TYPE_OF(root) == SpecTypeStruct
+	|| BASIC_TYPE_OF(root) == SpecTypeUnion) {
+		backward_analyse_initorlist_is_initor_type_uos(root);
+	} else if(BASIC_TYPE_OF(root) == SpecTypeArray) {
+		backward_analyse_initorlist_is_initor_type_array(root);
+	} else {
+		node_t *initor = get_child_node_w(root, Initor);
+		initor->dt = root->dt;
+		backward_analysis(initor);
 	}
 }
 
@@ -240,37 +265,11 @@ void backward_analyse_initorlist_is_initorlist_initor(node_t *root) {
 	/* eni.uf store uf for struct
 	 * eni.dt store the type of InitorList 
 	 * */
-
 	node_t *initorlist = get_child_node_w(root, InitorList);
 
-	initorlist->dt = root->dt;
 	backward_analysis(initorlist);
 
-	if(BASIC_TYPE_OF(root) == SpecTypeStruct
-	|| BASIC_TYPE_OF(root) == SpecTypeUnion) {
-		
-		uos_field_t *uf = initorlist->eni.uf;
-
-		node_t *initor = get_child_node_w(root, Initor);
-
-		if(initor->production == AST_Initor_is_Exp) {
-			initor->dt = uf->dt;
-			backward_analysis(initor);
-			root->eni.uf = uf->next;
-		} else if(initor->production == AST_Initor_is_DOT_ID_ASSIGNOP_Initor) {
-			node_t *idnode = get_child_node_w(initor, ID);
-			uos_field_t *tuf = find_member(initorlist->dt, idnode->id);
-
-			if(!tuf) {
-				initor->dt = uf->dt;
-
-				uf = tuf->next;
-			} else {
-				root->eni.uf = uf->next;
-			}
-		}
-	}
-
+	backward_analyse_initorlist_is_initor(root);
 }
 
 
@@ -288,6 +287,7 @@ void backward_analyse_initor_is_dot_id_assignop_initor(node_t *root) {
 		if(!uf) {
 			error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
 		} else {
+			root->eni.uf = uf;
 			node_t *initor = get_child_node_w(root, Initor);
 			backward_analysis(initor);
 		}
@@ -2442,6 +2442,7 @@ int init_seman() {
 		{TypeName, "int main(){sizeof(int (*)(int(*p)(float,short), char));}", "*->@ int (*->@ int (float, short), char)", 4},
 		{TypeName, "int main(){sizeof(int (**[2])(int, float));}", "array(2, *->*->@ int (int, float))", 8},
 
+		{Exp, "int * b;b;", "*->int", 4},
 		{Declr, "int * b;", "*->int", 4},
 		{Declr, "int (* b);", "*->int", 4},
 		{Declr, "int ** b;", "*->*->int", 4},

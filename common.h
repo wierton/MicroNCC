@@ -53,13 +53,6 @@ typedef unsigned char bool;
 #define DWORD4_PART3(a) (((a)>> 8) & 0xff)
 #define DWORD4_PART4(a) ((a) & 0xff)
 
-#define ASSERT(cond, ...) do {		\
-	if(!(cond)) {						\
-		fprintf(stderr, __VA_ARGS__);	\
-		exit(-1);						\
-	}									\
-} while(0)
-
 
 /* finite state machine */
 #define GOTO(s) goto _state_ ## s

@@ -107,23 +107,21 @@ node_t* get_child_node(node_t *root, int token) {
 }
 
 node_t* get_child_node_with_skip_w(node_t *root, int token, int skip) {
-	if(!root)
-		logw("invalid parameter: 'root'=(nil)\n");
+	ASSERT(root, ERROR_PREFIX "invalid parameter: 'root'=(nil)\n");
+
 	node_t *ret = get_child_node_with_skip(root, token, skip);
-	if(!ret) {
-		logw("unsucessful search:{'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
-		assert(0);
-	}
+
+	ASSERT(ret, ERROR_PREFIX "unsucessful search:{'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
+
 	return ret;
 }
 
 node_t* get_child_node_w(node_t *root, int token) {
-	if(!root)
-		logw("invalid parameter: 'root'=(nil)\n");
+	ASSERT(root, ERROR_PREFIX "invalid parameter: 'root'=(nil)\n");
 
 	node_t *ret = get_child_node(root, token);
 
-	ASSERT(ret, "fail to get child node: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
+	ASSERT(ret, ERROR_PREFIX "fail to get child node: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
 
 	return ret;
 }
@@ -131,8 +129,7 @@ node_t* get_child_node_w(node_t *root, int token) {
 node_t* __attribute__((noinline))get_child_node_dw(node_t *root, int depth, ...) {
 	va_list vlist;
 	va_start(vlist, depth);
-	if(!root)
-		logw("invalid parameter: 'root'=(nil)\n");
+	ASSERT(root, ERROR_PREFIX "invalid parameter: 'root'=(nil)\n");
 	for(int i = 0; root && i < depth; i++) {
 		int token = va_arg(vlist, int);
 		root = get_child_node_w(root, token);
@@ -154,8 +151,7 @@ node_t* find_child_node(node_t *root, int token) {
 
 node_t* find_child_node_w(node_t *root, int token) {
 	node_t *ret = find_child_node(root, token);
-	if(!ret)
-		logw("Unsuccessful search:{root:%s, target:%s}\n", str_lexval[root->token], str_lexval[token]);
+	ASSERT(ret, ERROR_PREFIX "Unsuccessful search:{root:%s, target:%s}\n", str_lexval[root->token], str_lexval[token]);
 	return ret;
 }
 

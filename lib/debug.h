@@ -3,44 +3,52 @@
 
 #include "error.h"
 
-#define ASSERT(cond, ...) do {		\
-	if(!(cond)) {						\
-		fprintf(stderr, __VA_ARGS__);	\
-		exit(-1);						\
-	}									\
-} while(0)
+/* reset terminal style and color */
+#define VT_RESET           "\033[0m"
 
 /*output style*/
-#define YYLOG_STYLE_NORMAL    "0"
-#define YYLOG_STYLE_BOLD      "1"
-#define YYLOG_STYLE_DARK      "2"
-#define YYLOG_STYLE_BACK      "3"
-#define YYLOG_STYLE_UNDERLINE "4"
+#define VT_STYLE_BOLD      "\033[1m"
+#define VT_STYLE_DARK      "\033[2m"
+#define VT_STYLE_BACK      "\033[3m"
+#define VT_STYLE_UNDERLINE "\033[4m"
 
 /*output color*/
-#define YYLOG_COLOR_BLACK    "30"
-#define YYLOG_COLOR_RED      "31"
-#define YYLOG_COLOR_GREEN    "32"
-#define YYLOG_COLOR_YELLOW   "33"
-#define YYLOG_COLOR_BLUE     "34"
-#define YYLOG_COLOR_PURPLE   "35"
-#define YYLOG_COLOR_SKYBLUE  "36"
-#define YYLOG_COLOR_WHITE    "37"
-#define YYLOG_COLOR_NORMAL   "38"
+#define VT_COLOR_BLACK     "\033[30m"
+#define VT_COLOR_RED       "\033[31m"
+#define VT_COLOR_GREEN     "\033[32m"
+#define VT_COLOR_YELLOW    "\033[33m"
+#define VT_COLOR_BLUE      "\033[34m"
+#define VT_COLOR_PURPLE    "\033[35m"
+#define VT_COLOR_SKYBLUE   "\033[36m"
+#define VT_COLOR_WHITE     "\033[37m"
+#define VT_COLOR_NORMAL    "\033[38m"
+
+
+#define ERROR_PREFIX    VT_COLOR_RED    "[ERROR] "    VT_RESET
+#define WARNING_PREFIX  VT_COLOR_YELLOW "[WARNING] "  VT_RESET
+#define DEBUG_PREFIX    VT_COLOR_BLUE   "[DEBUG] "    VT_RESET
+
 
 #define veprintf(fmt...) vfprintf (stderr, fmt)
 #define eprintf(fmt...) fprintf (stderr, fmt)
 
+#define ASSERT(cond, ...) do {		    \
+	if(!(cond)) {						\
+		eprintf(__VA_ARGS__);	        \
+		exit(-1);						\
+	}									\
+} while(0)
+
 
 /* [error] */
-#define loge(fmt, ...) do {\
-	eprintf("\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_RED "m[ERROR]\033[0m " fmt, ## __VA_ARGS__); \
-	exit(-1); \
+#define loge(fmt, ...) do {						\
+	eprintf(ERROR_PREFIX fmt, ## __VA_ARGS__);  \
+	exit(-1);									\
 } while(0)
 
 /* [warning] */
-#define logw(fmt, ...) do { \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_YELLOW "m[WARNING] \033[0m" "%s:%d: " "\033[" YYLOG_STYLE_BOLD ";" YYLOG_COLOR_WHITE "m" fmt "\033[0m", __func__, __LINE__, ## __VA_ARGS__); \
+#define logw(fmt, ...) do {							 \
+	eprintf(WARNING_PREFIX "%s:%d: " VT_STYLE_BOLD VT_COLOR_WHITE fmt VT_RESET, __func__, __LINE__, ## __VA_ARGS__);	\
 } while(0)
 
 /* [info] */
@@ -48,13 +56,13 @@
 
 /* temporary */
 #define logl() \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "line: %d, func:%s\n", __LINE__, __func__)
+	eprintf(DEBUG_PREFIX "line: %d, func:%s\n", __LINE__, __func__)
 
 
 /* [debug] */
 #ifdef __DEBUG__
 #  define logd(fmt, ...) \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "%s:%d: " fmt, __func__, __LINE__, ## __VA_ARGS__)
+	eprintf(DEBUG_PREFIX "%s:%d: " fmt, __func__, __LINE__, ## __VA_ARGS__)
 #else
 #  define logd(...) do{}while(0)
 #endif
@@ -62,99 +70,91 @@
 /* [LEVEL_2] */
 #ifdef __DEBUG_2__
 #  define logd2(fmt, ...) \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG]\033[0m %s: %d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__);
+	eprintf(DEBUG_PREFIX " %s: %d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__);
 #else
 #  define logd2(...) do{}while(0)
 #endif
 
 
-#define logG(fmt, ...)  \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_GREEN "m" fmt "\033[0m", ## __VA_ARGS__)
-
-#define logR(fmt, ...)  \
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_RED "m" fmt "\033[0m", ## __VA_ARGS__)
+#define logC(vt_escape, fmt, ...) \
+	eprintf(vt_escape fmt VT_RESET, ##__VA_ARGS__)
 
 
-#define __TEST_START__(info)\
-	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[%-5s test]\033[0m func:%s, line:%d...", #info, __func__, __LINE__);
 
-#define __TEST_AVOID__(info, cond) \
-	if(cond) {\
-		logR("FAIL\n"); \
+/* test template */
+#define __TEST_START__(info) \
+	eprintf(VT_COLOR_BLUE "[%-5s test] " VT_RESET "func:%s, line:%d...", #info, __func__, __LINE__);
+
+#define __TEST_AVOID__(info, cond)						 \
+	if(cond) {											 \
+		logC(VT_COLOR_RED, "FAIL\n");					 \
 		logw(#cond " should not be true, test failed!"); \
-		exit(0); \
+		exit(0);										 \
 	}
 
-#define __TEST_EQUAL__(info, a, b) \
-	if((a) != (b)) {\
-		logR("FAIL\n"); \
-		logw(#a "=%d <> %d=" #b ", test failed!\n", (int)(a), (int)(b)); \
-		exit(0); \
+#define __TEST_EQUAL__(info, a, b)						 \
+	if((a) != (b)) {									 \
+		logC(VT_COLOR_RED, "FAIL\n");					 \
+		logw(#a "=%d <> %d=" #b ", test failed!\n", (int)(a), (int)(b));													\
+		exit(0);										 \
 	}
 
-#define __TEST_STR_EQUAL__(info, a, b) \
-	if(strcmp((a), (b)) != 0) {\
-		logR("FAIL\n"); \
-		logw( "%s <> %s, test failed!\n", a, b); \
-		exit(0); \
+#define __TEST_STR_EQUAL__(info, a, b)					 \
+	if(strcmp((a), (b)) != 0) {							 \
+		logC(VT_COLOR_RED, "FAIL\n");					 \
+		logw( "%s <> %s, test failed!\n", a, b);		 \
+		exit(0);										 \
 	}
 
-#define __TEST_FAIL__(info) do {\
-	logR("FAIL\n"); \
-	exit(0); \
+#define __TEST_FAIL__(info) do {						 \
+	logC(VT_COLOR_RED, "FAIL\n");						 \
+	exit(0);											 \
 }while(0);
 
-#define __TEST_ASSERT__(info, cond, ...) \
-	if(!(cond)) { \
-		logR("FAIL\n"); \
-		logw(__VA_ARGS__); \
-		exit(0); \
+#define __TEST_ASSERT__(info, cond, ...)				 \
+	if(!(cond)) {										 \
+		logC(VT_COLOR_RED, "FAIL\n");					 \
+		logw(__VA_ARGS__);								 \
+		exit(0);										 \
 	}
 
 #define __TEST_END__(info) \
-	logG("PASS\n");
-
-
-#define STATE_TEST_START \
-	__TEST_START__(state);
-
-#define STATE_TEST_AVOID(cond) \
-	__TEST_AVOID__(state, cond);
-
-#define STATE_TEST_EQUAL(a, b) \
-	__TEST_EQUAL__(state, a, b);
-
-#define STATE_TEST_END \
-	__TEST_END__(state);
+	logC(VT_COLOR_GREEN, "PASS\n")
 
 
 
-#define UNIT_TEST_START \
-	__TEST_START__(unit);
+/* state test */
+#define STATE_TEST_START       __TEST_START__(state);
 
-#define UNIT_TEST_AVOID(cond) \
-	__TEST_AVOID__(unit, cond);
+#define STATE_TEST_AVOID(cond) __TEST_AVOID__(state, cond);
 
-#define UNIT_TEST_ASSERT(cond, ...) \
-	__TEST_ASSERT__(unit, cond, __VA_ARGS__);
+#define STATE_TEST_EQUAL(a, b) __TEST_EQUAL__(state, a, b);
 
-#define UNIT_TEST_EQUAL(a, b) \
-	__TEST_EQUAL__(unit, a, b);
+#define STATE_TEST_END         __TEST_END__(state);
 
-#define UNIT_TEST_STR_EQUAL(a, b) \
-	__TEST_STR_EQUAL__(unit, a, b);
 
-#define UNIT_TEST_FAIL \
-	__TEST_FAIL__(unit);
+/* unit test */
+#define UNIT_TEST_START             __TEST_START__(unit);
 
-#define UNIT_TEST_END \
-	__TEST_END__(unit);
+#define UNIT_TEST_AVOID(cond)       __TEST_AVOID__(unit, cond);
 
-#define save_cursor() fprintf(stderr, "\033[s")
-#define load_cursor() fprintf(stderr, "\033[u")
-#define cursor_up(step) fprintf(stderr, "\033[%dA", step)
-#define cursor_down(step) fprintf(stderr, "\033[%dB", step)
-#define cursor_left(step) fprintf(stderr, "\033[%dC", step)
-#define cursor_right(step) fprintf(stderr, "\033[%dD", step)
+#define UNIT_TEST_ASSERT(cond, ...) __TEST_ASSERT__(unit, cond, __VA_ARGS__);
+
+#define UNIT_TEST_EQUAL(a, b)       __TEST_EQUAL__(unit, a, b);
+
+#define UNIT_TEST_STR_EQUAL(a, b)   __TEST_STR_EQUAL__(unit, a, b);
+
+#define UNIT_TEST_FAIL              __TEST_FAIL__(unit);
+
+#define UNIT_TEST_END               __TEST_END__(unit);
+
+
+/* some other macro */
+#define SAVE_CURSOR()      eprintf("\033[s")
+#define LOAD_CURSOR()      eprintf("\033[u")
+#define CURSOR_UP(step)    eprintf("\033[%dA", step)
+#define CURSOR_DOWN(step)  eprintf("\033[%dB", step)
+#define CURSOR_LEFT(step)  eprintf("\033[%dC", step)
+#define CURSOR_RIGHT(step) eprintf("\033[%dD", step)
 
 #endif

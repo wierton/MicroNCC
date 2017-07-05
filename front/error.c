@@ -85,7 +85,7 @@ int report_at(location_t *location) {
 	logw("column_start:%d, column_end:%d\n", column_start, column_end);
 	*/
 
-	eprintf("\033[1;37m%s:%d:%d:\033[0m %s: %s\n",
+	eprintf(VT_STYLE_BOLD VT_COLOR_WHITE "%s:%d:%d: " VT_RESET "%s: %s\n",
 			global_current_filename, location->first_line, column,
 			report_tag, yy_error_text);
 
@@ -129,10 +129,10 @@ int report_at(location_t *location) {
 		fputc(' ', stderr);
 	}
 
-	eprintf("\033[32m");
+	eprintf(VT_COLOR_GREEN);
 	for(int i = 0; i < tag_token_length; i++)
 		eprintf("^");
-	eprintf("\033[0m\n");
+	eprintf(VT_RESET "\n");
 
 	return 0;
 }
