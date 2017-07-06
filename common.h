@@ -53,6 +53,7 @@ typedef unsigned char bool;
 #define DWORD4_PART3(a) (((a)>> 8) & 0xff)
 #define DWORD4_PART4(a) ((a) & 0xff)
 
+int __attribute__((noinline)) set_break();
 
 /* finite state machine */
 #define GOTO(s) goto _state_ ## s

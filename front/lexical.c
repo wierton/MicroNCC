@@ -3019,10 +3019,11 @@ static int node_invalid_num() {
 
 	NODE_SET_VALUE(pnd, NUM, 0);
 
-	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
+	pnd->dt = convert_btype_to_pointer(SpecTypeInt);
 
 	if(strseek(yytext, '.')) {
 		error_at(pnd, "type A: invalid digit '%s' in floating constant", yytext);
+		pnd->dt = convert_btype_to_pointer(SpecTypeFloat);
 	}else if(yytext[0] == '0') {
 		if(yytext[1] == 'x' || yytext[1] == 'X') {
 			error_at(pnd, "type A: invalid digit '%s' in hexadecimal constant", yytext);

@@ -6,6 +6,8 @@ void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
 int init_lexical(), init_macro();
 
+bool front_has_been_inited = false;
+
 void reset_yylines();
 
 /*global declaration*/
@@ -81,6 +83,8 @@ int init_front() {
 	yyrestart(fp);
 	// set line header
 	yycurline = yytext;
+
+	front_has_been_inited = true;
 
 	if(is_only_preprocessor) {
 		preprocessor();

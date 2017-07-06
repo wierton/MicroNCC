@@ -22,7 +22,6 @@ void func7() { }
 
 void func8(int, int);
 void func8(int a, int a) { }
-
 void func8();
 void func8(int);
 

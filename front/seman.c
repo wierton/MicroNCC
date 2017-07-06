@@ -17,14 +17,21 @@ struct {
 /*************************
  *  register identifier  *
  *************************/
+
+
+ident_info_t *find_identifier_in_current_scope(char *id) {
+	hash_table_t *ht = asv.p;
+	return hash_get(&ht[scope_depth], (void*)id, strlen(id));
+}
+
 void push_identifier(char *id, ident_info_t *ii) {
 	logd2("push a new identifier into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format(ii->dt));
 
 	hash_table_t *ht = asv.p;
-	ident_info_t *pvii = NULL;
+	ident_info_t *pvii = find_identifier_in_current_scope(id);
 
 	// there are no weak or strong symbols in compiling term
-	if((pvii = hash_get(&ht[scope_depth], (void*)id, strlen(id))) != NULL) {
+	if(pvii != NULL) {
 		error_at(ii->origin, "redefinition of identifier '%s'", id);
 		note_at(pvii->origin, "previous definition here");
 	}
@@ -133,27 +140,42 @@ void push_function_arguments(node_t *declr) {
 }
 
 void push_function_symbol(node_t *declr, int bind_attr) {
-	ident_info_t *ii = find_identifier(declr->id);
+	ident_info_t *ii = find_identifier_in_current_scope(declr->id);
 
 	if(!ii) {
 		push_identifier(declr->id, MAKE_IDENT_POINTER(ST_INFO(bind_attr, SYMBOL_TYPE_FUNC), declr->dt, declr));
 		return;
 	}
-	
 
-	if(ST_TYPE(ii->syminfo) != SYMBOL_TYPE_FUNC
-	|| ST_BIND(ii->syminfo) != SYMBOL_BIND_DECL) {
+	/* function declaration:
+	 *     SYMBOL_TYPE_FUNC | SYMBOL_BIND_DECL
+	 * function definition
+	 *     SYMBOL_TYPE_FUNC | SYMBOL_BIND_GLOBAL
+	 */
+
+	bool prev_duplicated_id_is_funcdef = ST_TYPE(ii->syminfo) == SYMBOL_TYPE_FUNC && ST_BIND(ii->syminfo) == SYMBOL_BIND_GLOBAL;
+	
+	if(prev_duplicated_id_is_funcdef
+	&& bind_attr == SYMBOL_BIND_GLOBAL) {
 		error_at(declr, "redefinition of function '%s'", declr->id);
 		note_at(ii->origin, "previous definition here");
+		/* two function definition, overwrite identifier */
+		ii->origin = declr;
+		ii->dt = declr->dt;
 		return;
 	}
 
+
+	const char *prev_decl_def_here = prev_duplicated_id_is_funcdef ?
+		"previous definition here" : "previous declaration here";
+
+	/* check function conflicts */
 	type_t *dt1 = ii->dt;
 	type_t *dt2 = declr->dt;
 
 	if(dt1->ret != dt2->ret) {
 		error_at(declr, "conflicting return types for function '%s'", declr->id);
-		note_at(ii->origin, "previous declaration here");
+		note_at(ii->origin, prev_decl_def_here);
 
 		ii->origin = declr;
 		ii->dt = declr->dt;
@@ -166,7 +188,7 @@ void push_function_symbol(node_t *declr, int bind_attr) {
 	while(fa1 && fa2) {
 		if(fa1->dt != fa2->dt) {
 			error_at(fa1->node, "conflicting argument types for function '%s'", declr->id);
-			note_at(fa2->node, "previous declaration here");
+			note_at(fa2->node, prev_decl_def_here);
 			break;
 		}
 
@@ -176,12 +198,25 @@ void push_function_symbol(node_t *declr, int bind_attr) {
 
 	if((!fa1 && fa2) || (fa1 && !fa2)) {
 		error_at(declr, "conflicting argument types for function '%s'", declr->id);
-		note_at(ii->origin, "previous declaration here");
+		note_at(ii->origin, prev_decl_def_here);
 	}
 
-	ii->origin = declr;
-	ii->dt = declr->dt;
-	ii->syminfo = ST_INFO(bind_attr, SYMBOL_TYPE_FUNC);
+
+	/* function declaration vs. function definition
+	 *                          ^^^^^^^^^^^^^^^^^^^
+	 *
+	 * function definition vs. function declaration
+	 * ^^^^^^^^^^^^^^^^^^^
+	 *
+	 * function declaration vs. function declaration
+	 *                          ^^^^^^^^^^^^^^^^^^^^
+	 * */
+	if(ST_BIND(ii->syminfo) == SYMBOL_BIND_DECL) {
+		/* update this identifier */
+		ii->origin = declr;
+		ii->dt = declr->dt;
+		ii->syminfo = ST_INFO(bind_attr, SYMBOL_TYPE_FUNC);
+	}
 }
 
 
@@ -2131,6 +2166,9 @@ void analyse_exp_is_assignop(node_t *root) {
 
 	root->dt = exp1->dt;
 	root->eni.et.lrv = exp1->eni.et.lrv;
+
+	if(exp1->eni.et.lrv == ExpTypeRightValue)
+		error_at(exp1, "expression is not assignable");
 
 	check_type_assignable(exp1, exp2);
 }
