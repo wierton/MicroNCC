@@ -210,6 +210,23 @@ uos_field_t *find_member(type_t *dt, char *id) {
 	return NULL;
 }
 
+
+/* 0:compatible, 1:need implicit type conversion -1:incompatible */
+int type_compatibility_between(type_t *dt1, type_t *dt2) {
+	assert(dt1 && dt2);
+
+	if(dt1 == dt2) return true;
+
+	int rel = get_type_relation(dt1->bt, dt2->bt);
+	if((rel & CEqualAccurate) == CEqualAccurate)
+		return 0;
+	else if(rel & CAssign)
+		return 1;
+	else
+		return -1;
+}
+
+/* can assigned to each other without implicit conversion */
 int is_type_equivalent(type_t *dt1, type_t *dt2) {
 	assert(dt1 && dt2);
 

@@ -16,6 +16,7 @@ enum {
 	SpecTypeUint64 = 9,
 	SpecTypeFloat32 = 10,
 	SpecTypeFloat64 = 11,
+#define IS_VALUE_TYPE(a) ((a) <= SpecTypeFloat64)
 	/*number*/
 	SpecTypeString = 12,  // char *s="hello";equivalent to `char *`
 	SpecTypeVoid = 13,
@@ -387,5 +388,8 @@ ident_info_t *find_identifier(char *id);
 
 /* push identifier into hash table */
 void push_identifier(char *id, ident_info_t *ii);
+
+/* calculate type compatibility */
+int type_compatibility_between(type_t *dt1, type_t *dt2);
 
 #endif

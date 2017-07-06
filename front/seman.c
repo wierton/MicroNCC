@@ -4,12 +4,15 @@ int scope_depth = -1;
 static mem_pool_t idinfopool;
 vec_t asv;      // hash table vector
 
-static node_t *active_function;
-
-void check_type_assignable(type_t *dt, node_t *node);
-void check_type_if_mismatch(node_t *node1, node_t *node2);
+void check_type_assignable(node_t *node1, node_t *node2);
 
 void backward_analysis(node_t *root);
+
+
+struct {
+	node_t *ret_node;
+	node_t *declr_node;
+} active_function;
 
 /*************************
  *  register identifier  *
@@ -191,7 +194,8 @@ void push_function_parameters(node_t *declnspec, node_t *declr) {
 
 	push_function_arguments(declr);
 
-	active_function = declr;
+	active_function.ret_node = declnspec;
+	active_function.declr_node = declr;
 }
 
 
@@ -199,8 +203,8 @@ void push_function_parameters(node_t *declnspec, node_t *declr) {
  *  FuncDef  *
  *************/
 void analyse_funcdef_is_declnspec_declr(node_t *root) {
-	// FIXME:
-	// push_identifier();
+	node_t *declr = get_child_node_w(root, Declr);
+	push_function_symbol(declr, SYMBOL_BIND_GLOBAL);
 }
 
 
@@ -275,7 +279,7 @@ void backward_analyse_initorlist_is_initorlist_initor(node_t *root) {
 
 void backward_analyse_initor_is_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
-	check_type_assignable(root->dt, exp);
+	check_type_assignable(root, exp);
 }
 
 void backward_analyse_initor_is_dot_id_assignop_initor(node_t *root) {
@@ -1520,19 +1524,40 @@ void analyse_stmt_is_break(node_t *root) {
 
 void analyse_stmt_is_return(node_t *root) {
 	// TODO: check the return type
-	type_t *dt = active_function->dt->ret;
+	type_t *dt = active_function.ret_node->dt;
 
 	if(dt->bt != SpecTypeVoid) {
-		error_at(root, "non-void function '%s' should return a value", active_function->id);
+		error_at(root, "non-void function '%s' should return a value", active_function.declr_node->id);
+	}
+}
+
+/* node1 op node2 */
+void check_type_compatility_between(node_t *node1, node_t *node2) {
+	int rel = get_type_relation(BASIC_TYPE_OF(node1), BASIC_TYPE_OF(node2));
+
+	if((rel & CEqualAccurate) == CEqualAccurate) {
+		// do nothing
+	} else if(rel & CMoreAccurate) {
+		warning_at(node2, "implicit type conversion from '%s' to '%s'", type_format(node2->dt), type_format(node1->dt));
+	} else if(rel & CLessAccurate) {
+		warning_at(node1, "implicit type conversion from '%s' to '%s'", type_format(node1->dt), type_format(node2->dt));
+	} else if(rel & CAssign) {
+		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
+	} else {
+		if(is_structural_equivalent(node1->dt, node2->dt)) {
+			warning_at(node2, "use of structural equivalence is not suggested");
+		} else {
+			error_at(node2, "type mismatched: no known conversion from '%s' to '%s'", type_format(node1->dt), type_format(node2->dt));
+		}
 	}
 }
 
 void analyse_stmt_is_return_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
-	type_t *dt = active_function->dt->ret;
+	type_t *dt = active_function.ret_node->dt;
 
 	if(dt->bt == SpecTypeVoid) {
-		error_at(exp, "void function '%s' should not return a value", active_function->id);
+		error_at(exp, "void function '%s' should not return a value", active_function.declr_node->id);
 		return;
 	}
 
@@ -1541,18 +1566,7 @@ void analyse_stmt_is_return_exp(node_t *root) {
 		return;
 	}
 	
-	if(!is_type_equivalent(dt, exp->dt)) {
-		error_at(exp, "return value type mismatched for function '%s'", active_function->id);
-		return;
-	}
-
-	int rel = CEqualAccurate & get_type_relation(dt->bt, exp->dt->bt);
-
-	if(rel == CMoreAccurate) {
-		warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
-	} else if(rel == CLessAccurate) {
-		warning_at(exp, "implicit type conversion from '%s' to '%s'", type_format(exp->dt), type_format(dt));
-	}
+	check_type_assignable(active_function.ret_node, exp);
 }
 
 
@@ -1709,21 +1723,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	struct nodelist_t *elp = explist->eni.ndh;
 	while(fa && elp) {
 		// FIXME:
-		int rel = compare_type(fa->dt, elp->node->dt);
-
-		if(rel < 0) {
-			if(is_type_equivalent(fa->dt, elp->node->dt)) {
-				// do nothing
-			} else if(is_structural_equivalent(fa->dt, elp->node->dt)) {
-				warning_at(elp->node, "use of structural equivalence is not suggested");
-			} else {
-				error_at(elp->node, "candidate function not viable: no known conversion from '%s' to '%s'", type_format(elp->node->dt), type_format(fa->dt));
-			}
-		} else if((rel & CMoreAccurate) && !(rel & CLessAccurate)) {
-			warning_at(elp->node, "implicit type conversion from '%s' to '%s'", type_format(elp->node->dt), type_format(fa->dt));
-		} else if(!(rel & CMoreAccurate) && (rel & CLessAccurate)) {
-			warning_at(elp->node, "implicit type conversion from '%s' to '%s'", type_format(elp->node->dt), type_format(fa->dt));
-		}
+		check_type_assignable(fa->node, elp->node);
 
 		fa = fa->next;
 		elp = elp->next;
@@ -2101,38 +2101,27 @@ void analyse_exp_is_logic_and_or(node_t *root) {
 	analyse_binary_operator(root, CLogic);
 }
 
-void check_type_assignable(type_t *dt, node_t *node) {
-	int rel = get_type_relation(dt->bt, BASIC_TYPE_OF(node));
+/* node1 assignop node2 */
+void check_type_assignable(node_t *node1, node_t *node2) {
+	int rel = get_type_relation(BASIC_TYPE_OF(node1), BASIC_TYPE_OF(node2));
 	// printf("%s, %s\n", type_format(dt), type_format(node->dt));
-
-	if(is_type_equivalent(dt, node->dt)) {
+	
+	if((rel & CEqualAccurate) == CEqualAccurate) {
 		// do nothing
+	} else if(rel & CEqualAccurate) {
+		warning_at(node2, "implicit conversion from '%s' to '%s'", type_format(node2->dt), type_format(node1->dt));
 	} else if(rel & CAssign) {
-		if((rel & CLessAccurate) && (rel & CMoreAccurate)) {
-		} else {
-			warning_at(node, "implicit conversion from '%s' to '%s'", type_format(node->dt), type_format(dt));
-		}
+		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
+		warning_at(node2, "implicit conversion from '%s' to '%s'", type_format(node2->dt), type_format(node1->dt));
+	} else if(node1->dt == node2->dt) {
+		// do nothing
+	} else if(is_structural_equivalent(node1->dt, node2->dt)) {
+		warning_at(node2, "use of structural equivalence is not suggested");
 	} else {
-		if(is_structural_equivalent(dt, node->dt)) {
-			warning_at(node, "use of structural equivalence is not suggested");
-		} else {
-			error_at(node, "type mismatched for assignment");
-		}
+		error_at(node2, "type mismatched for assignment");
 	}
 }
 
-void check_type_if_mismatch(node_t *node1, node_t *node2) {
-	if(BASIC_TYPE_OF(node1) == SpecTypeBad
-	|| BASIC_TYPE_OF(node2) == SpecTypeBad)
-		return;
-
-	if(node1->eni.et.lrv == ExpTypeRightValue) {
-		error_at(node1, "rvalue is not assignable");
-		return;
-	}
-
-	check_type_assignable(node1->dt, node2);
-}
 
 // a = b
 // struct = struct
@@ -2143,7 +2132,7 @@ void analyse_exp_is_assignop(node_t *root) {
 	root->dt = exp1->dt;
 	root->eni.et.lrv = exp1->eni.et.lrv;
 
-	check_type_if_mismatch(exp1, exp2);
+	check_type_assignable(exp1, exp2);
 }
 
 void analyse_exp_is_equop(node_t *root) {
@@ -2442,7 +2431,7 @@ int init_seman() {
 		{TypeName, "int main(){sizeof(int (*)(int(*p)(float,short), char));}", "*->@ int (*->@ int (float, short), char)", 4},
 		{TypeName, "int main(){sizeof(int (**[2])(int, float));}", "array(2, *->*->@ int (int, float))", 8},
 
-		{Exp, "int * b;b;", "*->int", 4},
+		{Exp, "int * b;int main(){b;}", "*->int", 4},
 		{Declr, "int * b;", "*->int", 4},
 		{Declr, "int (* b);", "*->int", 4},
 		{Declr, "int ** b;", "*->*->int", 4},
