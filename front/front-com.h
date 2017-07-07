@@ -4,6 +4,7 @@
 #include "error.h"
 #include "syntax.h"
 #include "node.h"
+#include "register.h"
 #include "ast.h"
 
 #endif

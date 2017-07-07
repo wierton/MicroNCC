@@ -1,6 +1,8 @@
 #ifndef NODE_H
 #define NODE_H
 
+#include "register.h"
+
 // basic data type
 enum {
 	/*number*/
@@ -161,11 +163,42 @@ struct type_t;
 struct func_arg_t;
 struct uos_field_t;
 struct nodelist_t;
+struct reg_info_t;
+
+
+enum addr_type_t {
+	ADDR_TYPE_STACK,
+	ADDR_TYPE_STATIC,
+	ADDR_TYPE_REG,
+};
+
+typedef struct addr_t {
+	enum addr_type_t addr_type;
+
+	union {
+		reg_info_t *reg;
+		uintptr_t static_addr;
+		off_t relative_addr;
+	};
+} addr_t;
+
+typedef struct active_function_t {
+	struct node_t *ret_node;
+	struct node_t *declr_node;
+
+	uint32_t stack_size;
+} active_function_t;
 
 typedef struct ident_info_t {
-	uint32_t ref;             // how many times is this identifier referenced
+
+	uint16_t ref;             // how many times is this identifier referenced
 
 	uint8_t syminfo;          // used in linker
+
+	bool has_inited;          // is this identifer has been inited
+
+	struct node_t *init_node; // where is this identifer inited
+
 #define ST_BIND(info) ((info) >> 4)
 #define ST_TYPE(info) ((info) & 0xf)
 #define ST_INFO(bind, type) ((bind) << 4 | (type & 0xf))
@@ -173,15 +206,18 @@ typedef struct ident_info_t {
 							  // char *id; // deprecated
 	struct type_t *dt;        // what is the type of this identifier
 	struct node_t *origin;    // where is the identifier defined
+
+	addr_t addr;
+
 } ident_info_t;
 
 
 #define MAKE_IDENT_POINTER(_syminfo, _dt, _origin) ({ \
 		ident_info_t *ii = (ident_info_t *)malloc(sizeof(ident_info_t)); \
-		ii->syminfo = _syminfo; \
-		ii->dt      = _dt; \
-		ii->origin  = _origin; \
-		ii; \
+		ii->syminfo = _syminfo;                       \
+		ii->dt      = _dt;                            \
+		ii->origin  = _origin;                        \
+		ii;                                           \
 	})
 
 
@@ -196,7 +232,7 @@ typedef struct extra_node_info_t {
 		                      // StarList, TypeQulfrList, TypeQulfr
 							  // InitorDeclr(backfilled by Spec)
 
-		struct type_t *dt;
+		struct type_t *dt;    // initor
 
 		struct {
 			struct nodelist_t *ndh;
@@ -224,6 +260,7 @@ typedef struct extra_node_info_t {
 		};
 
 		struct {
+			addr_t addr;
 			struct {
 				uint32_t lrv  :1;  // left or right value
 				uint32_t cont :2;  // constant
@@ -334,6 +371,7 @@ typedef struct node_t {
 #define BASIC_TYPE_OF(a) a->dt->bt
 #define QUALIFIER_OF(a) a->eni.qulfr
 
+#define REG_OF(a) a->eni.addr.reg
 
 
 

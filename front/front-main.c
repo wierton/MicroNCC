@@ -6,6 +6,8 @@ void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
 int init_lexical(), init_macro();
 
+void init_to_mips();
+
 bool front_has_been_inited = false;
 
 void reset_yylines();
@@ -78,6 +80,9 @@ int init_front() {
 
 	/*init semantic module*/
 	init_seman();
+
+	/* init to mips mudole */
+	init_to_mips();
 
 	/*restart parser*/
 	yyrestart(fp);

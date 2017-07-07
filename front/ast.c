@@ -6,10 +6,14 @@ node_t *active_node;
 
 void optimize(node_t *root);
 
+extern bool front_has_been_inited;
+
 node_t *astroot = NULL;
 
 extern bool is_print_reduce_step;
 extern bool is_no_semantic_analysis;
+
+void to_mips_translate(node_t *root);
 
 void decrease_scope_depth();
 
@@ -77,7 +81,13 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 			decrease_scope_depth();
 
 		active_node = parent_node;
+
+		/* bottom-up syntax analysis */
 		syntax_analysis(parent_node);
+
+		/* bottom-up translate */
+		if(front_has_been_inited)
+			to_mips_translate(parent_node);
 	}
 
 	// optimize(parent_node);
