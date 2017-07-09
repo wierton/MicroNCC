@@ -13,7 +13,7 @@ int init_vector();
 void print_ast(Node*);
 void yyrestart(FILE *);
 int semantic_analysis(Node *root);
-void print_intercode(Node *root);
+void translate(Node *root);
 
 FILE *fp = NULL;
 extern Node *astroot;
@@ -90,8 +90,8 @@ int main(int argc, char *argv[])
 	if(fp && fp != stdin) fclose(fp);
 #endif
 	semantic_analysis(astroot);
-	logd("call print_intercode(astroot), is_print_inter_code=%d.\n", is_print_inter_code);
-	if(is_print_inter_code) print_intercode(astroot);
+	logd("call translate(astroot), is_print_inter_code=%d.\n", is_print_inter_code);
+	if(is_print_inter_code) translate(astroot);
 	logd("normal exit.\n");
     return 0;
 }
