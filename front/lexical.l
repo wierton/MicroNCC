@@ -107,8 +107,6 @@ nb               [ \t\f\r]*
 linecomment      \/\/.*$
 
 %%
-"read"              {return node_sym(READ);}
-"write"             {return node_sym(WRITE);}
 ^{nb}#{nb}define    {return node_sym(MACRO_DEFINE);}
 ^{nb}#{nb}undef     {return node_sym(MACRO_UNDEF);}
 ^{nb}#{nb}ifdef     {return node_sym(MACRO_IFDEF);}

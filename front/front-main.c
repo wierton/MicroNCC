@@ -81,9 +81,6 @@ int init_front() {
 	/*init semantic module*/
 	init_seman();
 
-	/* init to mips mudole */
-	init_to_mips();
-
 	/*restart parser*/
 	yyrestart(fp);
 	// set line header

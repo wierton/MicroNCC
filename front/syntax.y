@@ -44,7 +44,6 @@ void push_function_parameters(node_t *declnspec, node_t *declr);
 	MACRO_LINE MACRO_WARNING MACRO_ERROR MACRO_INCLUDE
 	IDELLIPSIS STRINGIFY CONCAT SPACE VA_ARGS DEFINED
 	NONTERMINAL_SYMBOL_END BAD_NODE
-	READ WRITE
 
 %nonassoc LOWWEST
 %left COMMA
@@ -95,8 +94,8 @@ void push_function_parameters(node_t *declnspec, node_t *declr);
 	TypeName
 	AbstDeclr
 	DirectAbstDeclr
-	Initor
-	InitorList
+	Listor
+	ListorList
 	StmtList
 	ExpStmt
 	CompSt
@@ -149,7 +148,7 @@ InitorDeclrList
 
 InitorDeclr
 	:Declr {$$ = build_subast(AST_InitorDeclr_is_Declr, &@$, $1);}
-	|Declr ASSIGNOP Initor {$$ = build_subast(AST_InitorDeclr_is_Declr_ASSIGNOP_Initor, &@$, $1, $2, $3);}
+	|Declr ASSIGNOP Exp %prec ASSIGNOP {$$ = build_subast(AST_InitorDeclr_is_Declr_ASSIGNOP_Exp, &@$, $1, $2, $3);}
 ;
 
 TypeSpec
@@ -282,17 +281,15 @@ DirectAbstDeclr
 	|DirectAbstDeclr LP ParaTypeList RP {$$ = build_subast(AST_DirectAbstDeclr_is_DirectAbstDeclr_LP_ParaTypeList_RP, &@$, $1, $2, $3, $4);}
 ;
 
-Initor
-	:Exp %prec ASSIGNOP {$$ = build_subast(AST_Initor_is_Exp, &@$, $1);}
-	|DOT ID ASSIGNOP Initor %prec ASSIGNOP {$$ = build_subast(AST_Initor_is_DOT_ID_ASSIGNOP_Initor, &@$, $1, $2, $3, $4);}
-	|LB Exp RB ASSIGNOP Initor %prec ASSIGNOP {$$ = build_subast(AST_Initor_is_LB_Exp_RB_ASSIGNOP_Initor, &@$, $1, $2, $3, $4, $5);}
-	|LC InitorList RC {$$ = build_subast(AST_Initor_is_LC_InitorList_RC, &@$, $1, $2, $3);}
-	|LC InitorList COMMA RC {$$ = build_subast(AST_Initor_is_LC_InitorList_COMMA_RC, &@$, $1, $2, $3, $4);}
+Listor
+	:Exp %prec ASSIGNOP {$$ = build_subast(AST_Listor_is_Exp, &@$, $1);}
+	|DOT ID ASSIGNOP Exp %prec ASSIGNOP {$$ = build_subast(AST_Listor_is_DOT_ID_ASSIGNOP_Exp, &@$, $1, $2, $3, $4);}
+	|LB Exp RB ASSIGNOP Exp %prec ASSIGNOP {$$ = build_subast(AST_Listor_is_LB_Exp_RB_ASSIGNOP_Exp, &@$, $1, $2, $3, $4, $5);}
 ;
 
-InitorList
-	:Initor {$$ = build_subast(AST_InitorList_is_Initor, &@$, $1);}
-	|InitorList COMMA Initor {$$ = build_subast(AST_InitorList_is_InitorList_COMMA_Initor, &@$, $1, $2, $3);}
+ListorList
+	:Listor {$$ = build_subast(AST_ListorList_is_Listor, &@$, $1);}
+	|ListorList COMMA Listor {$$ = build_subast(AST_ListorList_is_ListorList_COMMA_Listor, &@$, $1, $2, $3);}
 ;
 
 StmtList
@@ -383,8 +380,8 @@ Exp
 	|Exp QOP Exp COLON Exp {$$ = build_subast(AST_Exp_is_Exp_QOP_Exp_COLON_Exp, &@$, $1, $2, $3, $4, $5);}
 	|LP LC StmtList RC RP {$$ = build_subast(AST_Exp_is_LP_LC_StmtList_RC_RP, &@$, $1, $2, $3, $4, $5);}
 	|BAD_NODE {$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, $1);}
-	|READ LP RP {$$ = build_subast(AST_Exp_is_READ_LP_RP, &@$, $1, $2, $3);}
-	|WRITE LP Exp RP {$$ = build_subast(AST_Exp_is_WRITE_LP_Exp_RP, &@$, $1, $2, $3, $4);}
+	|LC ListorList RC {$$ = build_subast(AST_Exp_is_LC_ListorList_RC, &@$, $1, $2, $3);}
+	|LC ListorList COMMA RC {$$ = build_subast(AST_Exp_is_LC_ListorList_COMMA_RC, &@$, $1, $2, $3, $4);}
 ;
 
 /* error recovery */

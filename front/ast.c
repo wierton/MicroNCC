@@ -85,9 +85,6 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 		/* bottom-up syntax analysis */
 		syntax_analysis(parent_node);
 
-		/* bottom-up translate */
-		if(front_has_been_inited)
-			to_mips_translate(parent_node);
 	}
 
 	// optimize(parent_node);

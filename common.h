@@ -56,7 +56,7 @@ typedef unsigned char bool;
 int __attribute__((noinline)) set_break();
 
 /* finite state machine */
-#define GOTO(s) goto _state_ ## s
+#define GO(s) goto _state_ ## s
 #define STATE(s) _state_ ## s:
 
 #endif
