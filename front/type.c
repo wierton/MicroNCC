@@ -4,15 +4,14 @@
 
 #define MAX_SIZE 1000000
 
-static mem_pool_t specpool;
+static type_t *basic_type_array = NULL;
 
 void print_spec(type_t *type);
 type_t *register_type_declnspec(node_t *root);
 
 type_t *convert_btype_to_pointer(uint32_t bt) {
 	if(bt >= SpecBTSeparator) return NULL;
-	type_t *specptr = specpool.p[0];
-	return &specptr[bt];
+	return &basic_type_array[bt];
 }
 
 int convert_ctype2type(int ct) {
@@ -177,9 +176,7 @@ int get_type_relation(int btA, int btB) {
  *   return a new spec pointer point to a clean spec element
  */
 type_t *new_spec() {
-	type_t *spec = (type_t *)mempool_new(&specpool);
-	memset(spec, 0, sizeof(type_t));
-	return spec;
+	return (type_t *) zalloc(sizeof(type_t));
 }
 
 type_t *new_btype(int bt) {
@@ -189,9 +186,6 @@ type_t *new_btype(int bt) {
 	return dt;
 }
 
-void free_spec() {
-	mempool_free(&specpool);
-}
 
 uos_field_t *find_member(type_t *dt, char *id) {
 	uos_field_t *uf = dt->uf;
@@ -419,25 +413,29 @@ char *uos_format(type_t *type) {
  *   return the basic size of bt
  */
 
-void reset_spec_state() {
-	type_t *specptr = specpool.p[0];
-	int cnt = mempool_size(&specpool);
-	for(int i = 0; i < (int)(SpecBTSeparator - cnt); i++)
-		mempool_new(&specpool);
+void reset_btarr_state() {
 	for(int i = 0; i < SpecBTSeparator; i++) {
-		specptr[i].bt = i;
-		specptr[i].w = btype_width[i];
+		basic_type_array[i].bt = i;
+		basic_type_array[i].w = btype_width[i];
 	}
-	//char*/string
-	specptr[SpecTypeString].bt = SpecTypePointer;
-	specptr[SpecTypeString].dt = &specptr[SpecTypeInt8];
+
+	/* char* vs. string */
+	basic_type_array[SpecTypeString].bt = SpecTypePointer;
+	basic_type_array[SpecTypeString].dt = &basic_type_array[SpecTypeInt8];
+}
+
+
+void free_module_type() {
+	free(basic_type_array);
 }
 
 void init_spec() {
-	mempool_init(&specpool, sizeof(type_t));
-	assert(specpool.bs[0] > 32);//leave space for bt
+	basic_type_array = zalloc(sizeof(type_t) * SpecBTSeparator);
+
 	construct_type_relations();
-	reset_spec_state();
+
+	reset_btarr_state();
+
 #ifdef __DEBUG__
 	UNIT_TEST_START;
 

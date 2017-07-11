@@ -13,7 +13,6 @@ node_t *astroot = NULL;
 extern bool is_print_reduce_step;
 extern bool is_no_semantic_analysis;
 
-void to_mips_translate(node_t *root);
 
 void decrease_scope_depth();
 
@@ -34,7 +33,16 @@ node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
 }
 
 node_t* astnode_join_string(node_t *s1, node_t *s2) {
-	s1->eni.str = sformat("%s%s", s1->eni.str, s2->eni.str);
+
+	char *join_string = stradd(s1->eni.str, s2->eni.str);
+
+	free(s1->eni.str);
+	free(s2->eni.str);
+
+	free(s2);
+
+	s1->eni.str = join_string;
+
 	return s1;
 }
 

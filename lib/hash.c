@@ -2,8 +2,6 @@
 
 #define TEST_HASH_SIZE 3
 
-static mem_pool_t hashpool;
-
 typedef int (*hash_func_t)(const uint8_t*, size_t);
 
 hash_func_t hash_func = NULL;
@@ -28,7 +26,9 @@ void hash_init(hash_table_t *ht) {
 void hash_push(hash_table_t *ht, const uint8_t *keybuf, size_t size, const void *value) {
 	int key = hash_func(keybuf, size);
 	if(!ht->pool[key]) vector_push(&(ht->full), &key);
-	hash_element_t *he = (hash_element_t *)mempool_new(&hashpool);
+
+	hash_element_t *he = (hash_element_t *)zalloc(sizeof(hash_element_t));
+
 	he->keybuf = (void *)keybuf;
 	he->size = size;
 	he->next = ht->pool[key];
@@ -85,11 +85,10 @@ void hash_free(hash_table_t *ht) {
 }
 
 void free_hash() {
-	mempool_free(&hashpool);
+
 }
 
 int init_hash() {
-	mempool_init(&hashpool, sizeof(hash_element_t));
 #ifdef __DEBUG__
 	UNIT_TEST_START;
 	hash_func = test_hash;

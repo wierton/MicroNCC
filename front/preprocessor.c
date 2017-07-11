@@ -321,8 +321,8 @@ int match_macro_store_all_token(macro_t  *ma) {
 // #define macro() int a;
 int match_macro() {
 	logd2("match_macro called\n");
-	macro_t *ma = malloc(sizeof(macro_t));
-	memset(ma, 0, sizeof(macro_t));
+	macro_t *ma = zalloc(sizeof(macro_t));
+
 	int lexval = swallow_space();
 	if(lexval != ID) {
 		report_error("expected identifier here");
@@ -1202,7 +1202,7 @@ int init_macro() {
 	struct {
 		char *sample;
 		int a[64];
-	}test_macro_expansion_string[] = {
+	} test_macro_expansion_string[] = {
 		{"#define macro(a) a \n"
 			"macro( 1 2 ( 3 4 ) );",
 			{NUM, NUM, LP, NUM, NUM, RP, SEMI}},

@@ -1,6 +1,5 @@
 #include <time.h>
 
-static mem_pool_t queue_element_pool;
 
 void queue_init(queue_t *q, size_t unit_size) {
 	q->head = NULL;
@@ -9,7 +8,8 @@ void queue_init(queue_t *q, size_t unit_size) {
 }
 
 void queue_push(queue_t *q, void *p) {
-	queue_element_t *qe = mempool_new(&queue_element_pool);
+	queue_element_t *qe = zalloc(sizeof(queue_element_t));
+
 	qe->p = malloc(q->unit_size);
 	memcpy(qe->p, p, q->unit_size);
 	if(q->size == 0) {
@@ -72,7 +72,6 @@ size_t queue_size(queue_t *q) {
 }
 
 int init_queue() {
-	mempool_init(&queue_element_pool, sizeof(queue_element_t));
 #ifdef __DEBUG__
 	srand(time(NULL));
 	UNIT_TEST_START;

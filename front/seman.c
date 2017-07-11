@@ -1,7 +1,6 @@
 #include "front-com.h"
 
 int scope_depth = -1;
-static mem_pool_t idinfopool;
 vec_t asv;      // hash table vector
 
 void check_type_assignable(node_t *node1, node_t *node2);
@@ -2412,7 +2411,6 @@ void backward_analysis(node_t *root) {
 
 
 void free_seman() {
-	mempool_free(&idinfopool);
 	vector_free(&asv);
 }
 
@@ -2424,7 +2422,6 @@ void reset_action_scope() {
 }
 
 int init_seman() {
-	mempool_init(&idinfopool, sizeof(ident_info_t));
 	vector_init(&asv, sizeof(hash_table_t));
 	increase_scope_depth();
 #ifdef __DEBUG__

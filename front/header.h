@@ -1,0 +1,18 @@
+#ifndef HEADER_H
+#define HEADER_H
+
+#include "qualifier.h"
+
+struct node_t;
+
+struct type_t;
+
+struct func_arg_t;
+
+struct uos_field_t;
+
+struct nodelist_t;
+
+struct reg_info_t;
+
+#endif
