@@ -14,7 +14,7 @@ extern bool is_print_reduce_step;
 extern bool is_no_semantic_analysis;
 
 
-void decrease_scope_depth();
+void leave_scope();
 
 node_t* new_node() {
 	node_t *pnd = (node_t *)malloc(sizeof(node_t));
@@ -86,7 +86,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 
 	if(!is_no_semantic_analysis) {
 		if(get_child_node(parent_node, RC))
-			decrease_scope_depth();
+			leave_scope();
 
 		active_node = parent_node;
 

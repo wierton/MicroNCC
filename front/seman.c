@@ -1,7 +1,6 @@
 #include "front-com.h"
+#include "scope.h"
 
-int scope_depth = -1;
-vec_t asv;      // hash table vector
 
 void check_type_assignable(node_t *node1, node_t *node2);
 
@@ -15,64 +14,7 @@ active_function_t active_function;
  *************************/
 
 
-ident_info_t *find_identifier_in_current_scope(char *id) {
-	hash_table_t *ht = asv.p;
-	return hash_get(&ht[scope_depth], (void*)id, strlen(id));
-}
 
-void push_identifier(char *id, ident_info_t *ii) {
-	logd2("push a new identifier into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format(ii->dt));
-
-	hash_table_t *ht = asv.p;
-	ident_info_t *pvii = find_identifier_in_current_scope(id);
-
-	// there are no weak or strong symbols in compiling term
-	if(pvii != NULL) {
-		error_at(ii->origin, "redefinition of identifier '%s'", id);
-		note_at(pvii->origin, "previous definition here");
-	}
-
-	hash_push(&ht[scope_depth], (void*)id, strlen(id), ii);
-}
-
-
-
-/***************************
- *  enter and leave scope  *
- ***************************/
-void increase_scope_depth() {
-	logd2("enter a new/inner action scope, scope_depth changed: %d --> %d\n", scope_depth, scope_depth + 1);
-	scope_depth ++;
-	hash_table_t *ht = vector_new(&asv);
-	vector_init(&(ht->full), sizeof(int));
-}
-
-void decrease_scope_depth() {
-	logd2("exit a inner action scope, scope_depth resumed: %d --> %d\n", scope_depth, scope_depth - 1);
-	scope_depth --;
-	hash_table_t *ht = vector_pop(&asv);
-	hash_destroy_element(ht);
-}
-
-
-
-/* find identifier in hash table */
-ident_info_t *find_identifier(char *id) {
-
-	logd2("upper caller tries to find identifier @%d'%s'\n", scope_depth, id);
-
-	hash_table_t *ht = asv.p;
-	for(int i = scope_depth; i >= 0; i--) {
-		ident_info_t *ii = hash_get(&ht[i], (void*)id, strlen(id));
-		if(ii) {
-			ii->ref ++;
-			return ii;
-		}
-	}
-
-	logd2("the identifier @%d'%s' hasn't been pushed into hash table\n", scope_depth, id);
-	return NULL;
-}
 
 /* combine qualifier */
 int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
@@ -130,7 +72,7 @@ void backfill_datatype(node_t *root, type_t *dt) {
 void push_function_arguments(node_t *declr) {
 	func_arg_t *fa = declr->dt->fa;
 	while(fa) {
-		push_identifier(fa->id, MAKE_IDENT_POINTER(0, fa->dt, fa->node));
+		push_unique_ident(fa->id, MAKE_IDENT_POINTER(0, fa->dt, fa->node));
 		fa = fa->next;
 	}
 }
@@ -140,12 +82,13 @@ void push_function_symbol(node_t *declr, int bind_attr) {
 	active_function.ret_node = NULL;
 	active_function.declr_node = NULL;
 
-	ident_info_t *ii = find_identifier_in_current_scope(declr->id);
 
-	if(!ii) {
-		push_identifier(declr->id, MAKE_IDENT_POINTER(ST_INFO(bind_attr, SYMBOL_TYPE_FUNC), declr->dt, declr));
+	if(!is_ident_declared(declr->id)) {
+		push_unique_ident(declr->id, MAKE_IDENT_POINTER(ST_INFO(bind_attr, SYMBOL_TYPE_FUNC), declr->dt, declr));
 		return;
 	}
+
+	ident_info_t *ii = find_ident(declr->id);
 
 	/* function declaration:
 	 *     SYMBOL_TYPE_FUNC | SYMBOL_BIND_DECL
@@ -361,7 +304,7 @@ void backward_analyse_initor_is_initorlist(node_t *root) {
 void backward_analyse_initordeclr_is_declr(node_t *root) {
 	if(QUALIFIER_OF(root) == QulfrTypedef) {
 		char *redef_id = stradd(".rd.", root->id);
-		push_identifier(redef_id, MAKE_IDENT_POINTER(0, root->dt, root));
+		push_unique_ident(redef_id, MAKE_IDENT_POINTER(0, root->dt, root));
 		free(redef_id);
 		return;
 	}
@@ -371,7 +314,7 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 				root->id, type_format(root->dt));
 		push_function_symbol(root, SYMBOL_BIND_DECL);
 	} else {
-		push_identifier(root->id, MAKE_IDENT_POINTER(0, root->dt, root));
+		push_unique_ident(root->id, MAKE_IDENT_POINTER(0, root->dt, root));
 	}
 
 }
@@ -390,7 +333,7 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 	listor->dt = declr->dt;
 	backward_analysis(listor);
 
-	push_identifier(declr->id, MAKE_IDENT_POINTER(0, root->dt, root));
+	push_unique_ident(declr->id, MAKE_IDENT_POINTER(0, root->dt, root));
 }
 
 
@@ -531,7 +474,7 @@ void analyse_enumor_is_id(node_t *root) {
 	node_t *idnode = get_child_node_w(root, ID);
 	char *id = idnode->id;
 	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
-	push_identifier(id, MAKE_IDENT_POINTER(0, type, idnode));
+	push_unique_ident(id, MAKE_IDENT_POINTER(0, type, idnode));
 }
 
 void analyse_enumor_is_id_assign_exp(node_t *root) {
@@ -544,7 +487,7 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 		if(rel & CBitop) {
 			// valid case, register constant
 			root->eni = exp->eni;
-			push_identifier(id, MAKE_IDENT_POINTER(0, type, idnode));
+			push_unique_ident(id, MAKE_IDENT_POINTER(0, type, idnode));
 		} else {
 			error_at(exp, "type B: enumerator value for '%s' is not an integer constant", id);
 		}
@@ -1195,7 +1138,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 
 
 	char *struct_name = sformat_t("%s %s", is_union ? "union" : "struct", id);
-	ident_info_t *ii = find_identifier(struct_name);
+	ident_info_t *ii = find_ident(struct_name);
 	if(ii) {
 		assert((intptr_t)ii->dt < INT_MAX);
 		root->dt = ii->dt;
@@ -1203,7 +1146,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 		error_at(idnode, "struct identifier '%s' has not been declared\n", id);
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 
-		push_identifier(struct_name, MAKE_IDENT_POINTER(0, root->dt, root));
+		push_unique_ident(struct_name, MAKE_IDENT_POINTER(0, root->dt, root));
 	}
 }
 
@@ -1227,7 +1170,7 @@ void analyse_compspec_is_comptype_lc_rc(node_t *root) {
 	if(idnode) {
 		char *id = idnode->id;
 		rdt->uos_name = id;
-		push_identifier(
+		push_unique_ident(
 				sformat("%s %s", is_union ? "union" : "struct", id),
 				MAKE_IDENT_POINTER(0, rdt, idnode)
 				);
@@ -1254,7 +1197,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 	uos_field_t *uft = NULL;
 
-	increase_scope_depth();
+	enter_scope();
 
 	// backfill offset and bitwise width
 	int offset = 0, union_w = 0;
@@ -1275,7 +1218,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 				while(uf) {
 					if(uf->id)
-						push_identifier(uf->id, MAKE_IDENT_POINTER(0, uf->dt, uf->node));
+						push_unique_ident(uf->id, MAKE_IDENT_POINTER(0, uf->dt, uf->node));
 
 					uf->off = offset;
 					if(uf->bw >= uos_w) {
@@ -1292,7 +1235,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 				while(uf) {
 					if(uf->id)
-						push_identifier(uf->id, MAKE_IDENT_POINTER(0, uf->dt, uf->node));
+						push_unique_ident(uf->id, MAKE_IDENT_POINTER(0, uf->dt, uf->node));
 
 					uf->off = offset + uos_w;
 					uos_w += uf->bw;
@@ -1315,7 +1258,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 
 			while(uf) {
 				if(uf->id)
-				   push_identifier(uf->id, MAKE_IDENT_POINTER(0, uf->dt, uf->node));
+				   push_unique_ident(uf->id, MAKE_IDENT_POINTER(0, uf->dt, uf->node));
 
 				uf->off = offset;
 
@@ -1334,7 +1277,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 		iter_cdl = get_child_node(iter_cdl, CompDeclnList);
 	}
 
-	decrease_scope_depth();
+	leave_scope();
 
 	if(is_union)
 		rdt->w = (union_w + 7) / 8;
@@ -1347,7 +1290,7 @@ void analyse_compspec_is_compdeclnlist(node_t *root) {
 	if(idnode) {
 		char *id = idnode->id;
 		rdt->uos_name = id;
-		push_identifier(sformat("%s %s", is_union ? "union" : "struct", id), MAKE_IDENT_POINTER(0, rdt, idnode));
+		push_unique_ident(sformat("%s %s", is_union ? "union" : "struct", id), MAKE_IDENT_POINTER(0, rdt, idnode));
 	}
 }
 
@@ -1630,11 +1573,11 @@ void analyse_exp_is_id(node_t *root) {
 	// FIXME
 	node_t *idnode = get_child_node_w(root, ID);
 	char *id = idnode->id;
-	ident_info_t *ii = find_identifier(id);
+	ident_info_t *ii = find_ident(id);
 	if(!ii) {
 		error_at(idnode, "undeclared identifier '%s'", id);
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		push_identifier(id, MAKE_IDENT_POINTER(0, root->dt, idnode));
+		push_unique_ident(id, MAKE_IDENT_POINTER(0, root->dt, idnode));
 	} else {
 		root->dt = ii->dt;
 	}
@@ -2411,19 +2354,12 @@ void backward_analysis(node_t *root) {
 
 
 void free_seman() {
-	vector_free(&asv);
+
 }
 
-void reset_action_scope() {
-	while(scope_depth >= 0) {
-		decrease_scope_depth();
-	}
-	increase_scope_depth();
-}
 
 int init_seman() {
-	vector_init(&asv, sizeof(hash_table_t));
-	increase_scope_depth();
+	enter_scope();
 #ifdef __DEBUG__
 	UNIT_TEST_START;
 	extern node_t *astroot;
@@ -2550,8 +2486,11 @@ int init_seman() {
 		reset_action_scope();
 	}
 
-	assert(scope_depth == 0);
+
 	UNIT_TEST_END;
 #endif
+
+	extern int scope_depth;
+	assert(scope_depth == 0);
 	return 0;
 }

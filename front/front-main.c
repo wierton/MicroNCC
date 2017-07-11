@@ -4,7 +4,7 @@
 int semantic_analysis(node_t *root);
 void print_ast(node_t *), yyrestart(FILE *), preprocessor();
 int yyparse(), init_ast(), init_spec(), init_seman();
-int init_lexical(), init_macro();
+int init_lexical(), init_macro(), init_scope();
 
 void init_to_mips();
 
@@ -71,6 +71,9 @@ int init_front() {
 
 	/*init type system*/
 	init_spec();
+
+	/* init scope */
+	init_scope();
 
 	/*init lexical file*/
 	init_lexical();

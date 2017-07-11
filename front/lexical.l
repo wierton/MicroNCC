@@ -7,36 +7,39 @@
  * yy_hold_char: the character at the end of token
  */
 
-// parse number from given string in base `base`
+/* parse number from given string in base `base` */
 int next_number(char **str, int base);
 
-// register char into string pool
+/* register char into string pool */
 char register_literal(const char *str);
 
-// register string into string pool
+/* register string into string pool */
 char* register_string(const char *str);
 
-// register id into id pool
+/* register id into id pool */
 char* register_id(const char *text);
 
-// get fileno of FILE pointer
+/* get fileno of FILE pointer */
 int fileno(FILE *stream);
 
-// increase current action scope depth
-void increase_scope_depth();
-// decrease current action scope depth
-void decrease_scope_depth();
+/* increase current action scope depth */
+void enter_scope();
+/* decrease current action scope depth */
+void leave_scope();
 
-// store line head
+/* store line head */
 void store_current_line_head(char *);
 
-// point to current line header
+/* find identifier from scope */
+ident_info_t *find_ident(char *id);
+
+/* point to current line header */
 char *yycurline;
 
-// point to last_node
+/* point to last_node */
 node_t *active_node = NULL;
 
-// store all available line head
+/* store all available line head */
 vec_t yylines;
 
 #define YY_NO_UNPUT
@@ -169,7 +172,7 @@ linecomment      \/\/.*$
 ")"                 {return node_sym(RP);}
 "["                 {return node_sym(LB);}
 "]"                 {return node_sym(RB);}
-"{"                 {increase_scope_depth();return node_sym(LC);}
+"{"                 {enter_scope();return node_sym(LC);}
 "}"                 {return node_sym(RC);}
 "."                 {return node_sym(DOT);}
 "->"                {return node_sym(PTR);}
@@ -441,7 +444,7 @@ static int node_reg(int token) {
 
 			char *redef_id = stradd(".rd.", yytext);
 
-			ident_info_t *ii = find_identifier(redef_id);
+			ident_info_t *ii = find_ident(redef_id);
 			if(ii && last_node->token != CompType) {
 				pnd->token = TYPE_NAME;
 				token = TYPE_NAME;
