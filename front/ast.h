@@ -1,5 +1,5 @@
-#ifndef AST_H
-#define AST_H
+#ifndef FRONT_AST_H
+#define FRONT_AST_H
 
 enum {
 	NONTERMINALBEGIN = 512,
@@ -60,7 +60,7 @@ enum {
 	AST_DeclnSpec_is_TypeQulfr,
 	AST_DeclnSpec_is_TypeQulfr_DeclnSpec,
 	AST_InitorDeclrList_is_InitorDeclr,
-	AST_InitorDeclrList_is_InitorDeclr_COMMA_InitorDeclrList,
+	AST_InitorDeclrList_is_InitorDeclrList_COMMA_InitorDeclr,
 	AST_InitorDeclr_is_Declr,
 	AST_InitorDeclr_is_Declr_ASSIGNOP_Exp,
 	AST_TypeSpec_is_TYPE,
@@ -75,11 +75,11 @@ enum {
 	AST_CompType_is_STRUCT,
 	AST_CompType_is_UNION,
 	AST_CompDeclnList_is_CompDecln,
-	AST_CompDeclnList_is_CompDecln_CompDeclnList,
+	AST_CompDeclnList_is_CompDeclnList_CompDecln,
 	AST_CompDecln_is_DeclnSpec_SEMI,
 	AST_CompDecln_is_DeclnSpec_CompDeclrList_SEMI,
 	AST_CompDeclrList_is_CompDeclr,
-	AST_CompDeclrList_is_CompDeclr_COMMA_CompDeclrList,
+	AST_CompDeclrList_is_CompDeclrList_COMMA_CompDeclr,
 	AST_CompDeclr_is_Declr,
 	AST_CompDeclr_is_COLON_Exp,
 	AST_CompDeclr_is_Declr_COLON_Exp,
@@ -145,6 +145,7 @@ enum {
 	AST_Stmt_is_SEMI,
 	AST_Stmt_is_Decln,
 	AST_Stmt_is_Exp_SEMI,
+	AST_Stmt_is_ASM_LP_STRING_LIST_RP,
 	AST_Stmt_is_CompSt,
 	AST_Stmt_is_GOTO_ID_SEMI,
 	AST_Stmt_is_ID_COLON,
@@ -299,7 +300,7 @@ static ReduceRules syntax_rules[] = {
 	[AST_DeclnSpec_is_TypeQulfr] = {1, DeclnSpec, "AST_DeclnSpec_is_TypeQulfr", "DeclnSpec"},
 	[AST_DeclnSpec_is_TypeQulfr_DeclnSpec] = {2, DeclnSpec, "AST_DeclnSpec_is_TypeQulfr_DeclnSpec", "DeclnSpec"},
 	[AST_InitorDeclrList_is_InitorDeclr] = {1, InitorDeclrList, "AST_InitorDeclrList_is_InitorDeclr", "InitorDeclrList"},
-	[AST_InitorDeclrList_is_InitorDeclr_COMMA_InitorDeclrList] = {3, InitorDeclrList, "AST_InitorDeclrList_is_InitorDeclr_COMMA_InitorDeclrList", "InitorDeclrList"},
+	[AST_InitorDeclrList_is_InitorDeclrList_COMMA_InitorDeclr] = {3, InitorDeclrList, "AST_InitorDeclrList_is_InitorDeclrList_COMMA_InitorDeclr", "InitorDeclrList"},
 	[AST_InitorDeclr_is_Declr] = {1, InitorDeclr, "AST_InitorDeclr_is_Declr", "InitorDeclr"},
 	[AST_InitorDeclr_is_Declr_ASSIGNOP_Exp] = {3, InitorDeclr, "AST_InitorDeclr_is_Declr_ASSIGNOP_Exp", "InitorDeclr"},
 	[AST_TypeSpec_is_TYPE] = {1, TypeSpec, "AST_TypeSpec_is_TYPE", "TypeSpec"},
@@ -314,11 +315,11 @@ static ReduceRules syntax_rules[] = {
 	[AST_CompType_is_STRUCT] = {1, CompType, "AST_CompType_is_STRUCT", "CompType"},
 	[AST_CompType_is_UNION] = {1, CompType, "AST_CompType_is_UNION", "CompType"},
 	[AST_CompDeclnList_is_CompDecln] = {1, CompDeclnList, "AST_CompDeclnList_is_CompDecln", "CompDeclnList"},
-	[AST_CompDeclnList_is_CompDecln_CompDeclnList] = {2, CompDeclnList, "AST_CompDeclnList_is_CompDecln_CompDeclnList", "CompDeclnList"},
+	[AST_CompDeclnList_is_CompDeclnList_CompDecln] = {2, CompDeclnList, "AST_CompDeclnList_is_CompDeclnList_CompDecln", "CompDeclnList"},
 	[AST_CompDecln_is_DeclnSpec_SEMI] = {2, CompDecln, "AST_CompDecln_is_DeclnSpec_SEMI", "CompDecln"},
 	[AST_CompDecln_is_DeclnSpec_CompDeclrList_SEMI] = {3, CompDecln, "AST_CompDecln_is_DeclnSpec_CompDeclrList_SEMI", "CompDecln"},
 	[AST_CompDeclrList_is_CompDeclr] = {1, CompDeclrList, "AST_CompDeclrList_is_CompDeclr", "CompDeclrList"},
-	[AST_CompDeclrList_is_CompDeclr_COMMA_CompDeclrList] = {3, CompDeclrList, "AST_CompDeclrList_is_CompDeclr_COMMA_CompDeclrList", "CompDeclrList"},
+	[AST_CompDeclrList_is_CompDeclrList_COMMA_CompDeclr] = {3, CompDeclrList, "AST_CompDeclrList_is_CompDeclrList_COMMA_CompDeclr", "CompDeclrList"},
 	[AST_CompDeclr_is_Declr] = {1, CompDeclr, "AST_CompDeclr_is_Declr", "CompDeclr"},
 	[AST_CompDeclr_is_COLON_Exp] = {2, CompDeclr, "AST_CompDeclr_is_COLON_Exp", "CompDeclr"},
 	[AST_CompDeclr_is_Declr_COLON_Exp] = {3, CompDeclr, "AST_CompDeclr_is_Declr_COLON_Exp", "CompDeclr"},
@@ -384,6 +385,7 @@ static ReduceRules syntax_rules[] = {
 	[AST_Stmt_is_SEMI] = {1, Stmt, "AST_Stmt_is_SEMI", "Stmt"},
 	[AST_Stmt_is_Decln] = {1, Stmt, "AST_Stmt_is_Decln", "Stmt"},
 	[AST_Stmt_is_Exp_SEMI] = {2, Stmt, "AST_Stmt_is_Exp_SEMI", "Stmt"},
+	[AST_Stmt_is_ASM_LP_STRING_LIST_RP] = {4, Stmt, "AST_Stmt_is_ASM_LP_STRING_LIST_RP", "Stmt"},
 	[AST_Stmt_is_CompSt] = {1, Stmt, "AST_Stmt_is_CompSt", "Stmt"},
 	[AST_Stmt_is_GOTO_ID_SEMI] = {3, Stmt, "AST_Stmt_is_GOTO_ID_SEMI", "Stmt"},
 	[AST_Stmt_is_ID_COLON] = {2, Stmt, "AST_Stmt_is_ID_COLON", "Stmt"},
@@ -589,6 +591,7 @@ static char* str_lexval[] = {
 	[SEMI] = "SEMI",
 	[TYPE] = "TYPE",
 	[NIL] = "NIL",
+	[ASM] = "ASM",
 	[CHAR] = "CHAR",
 	[SHORT] = "SHORT",
 	[INT] = "INT",
@@ -684,6 +687,8 @@ node_t* new_node();
 node_t* new_sym_node(int lexval, YYLTYPE *yyinfo);
 node_t* astnode_join_string(node_t *s1, node_t *s2);
 node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...);
+node_t* build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node);
+node_t* build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t *nodelist, node_t *node);
 node_t* get_child_node_with_skip(node_t *root, int token, int skip);
 node_t* get_child_node(node_t *root, int token);
 node_t* get_child_node_with_skip_w(node_t *root, int token, int skip);

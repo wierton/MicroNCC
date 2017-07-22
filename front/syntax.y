@@ -33,7 +33,7 @@ void push_function_parameters(node_t *declnspec, node_t *declr);
 	STRUCT UNION ENUM ELLIPSIS
 	CASE DEFAULT IF ELSE SWITCH WHILE DO FOR GOTO CONTINUE BREAK RETURN
 	LC RC LB RB LP RP SEMI
-	TYPE NIL
+	TYPE NIL ASM
 	CHAR SHORT INT LONG SIGNED UNSIGNED FLOAT DOUBLE VOID
 	BOOL INT8T INT16T INT32T INT64T UINT8T UINT16T UINT32T UINT64T
 	FLOAT32T FLOAT64T SIZET OFFT UINTPTRT
@@ -107,12 +107,12 @@ void push_function_parameters(node_t *declnspec, node_t *declr);
 %%
 
 Program
-	:ExtDeclnList {astroot=build_subast(AST_Program_is_ExtDeclnList, &@$, $1);}
+	:ExtDeclnList {astroot = build_subast(AST_Program_is_ExtDeclnList, &@$, $1);}
 ;
 
 ExtDeclnList
-	:ExtDecln {astroot=build_subast(AST_ExtDeclnList_is_ExtDecln, &@$, $1);}
-	|ExtDeclnList ExtDecln {$$ = build_subast(AST_ExtDeclnList_is_ExtDeclnList_ExtDecln, &@$, $1, $2);}
+	:ExtDecln {$$ = build_nodelist_is_node(AST_ExtDeclnList_is_ExtDecln, &@$, $1);}
+	|ExtDeclnList ExtDecln {$$ = build_nodelist_is_nodelist_node(AST_ExtDeclnList_is_ExtDeclnList_ExtDecln, &@$, $1, $2);}
 ;
 
 ExtDecln
@@ -125,8 +125,8 @@ FuncDef
 ;
 
 ExpList
-	:Exp %prec ASSIGNOP {$$ = build_subast(AST_ExpList_is_Exp, &@$, $1);}
-	|ExpList COMMA Exp {$$ = build_subast(AST_ExpList_is_ExpList_COMMA_Exp, &@$, $1, $2, $3);}
+	:Exp %prec ASSIGNOP {$$ = build_nodelist_is_node(AST_ExpList_is_Exp, &@$, $1);}
+	|ExpList COMMA Exp {$$ = build_nodelist_is_nodelist_node(AST_ExpList_is_ExpList_COMMA_Exp, &@$, $1, $3);}
 ;
 
 Decln
@@ -142,8 +142,8 @@ DeclnSpec
 ;
 
 InitorDeclrList
-	:InitorDeclr {$$ = build_subast(AST_InitorDeclrList_is_InitorDeclr, &@$, $1);}
-	|InitorDeclr COMMA InitorDeclrList {$$ = build_subast(AST_InitorDeclrList_is_InitorDeclr_COMMA_InitorDeclrList, &@$, $1, $2, $3);}
+	:InitorDeclr {$$ = build_nodelist_is_node(AST_InitorDeclrList_is_InitorDeclr, &@$, $1);}
+	|InitorDeclrList COMMA InitorDeclr {$$ = build_nodelist_is_nodelist_node(AST_InitorDeclrList_is_InitorDeclrList_COMMA_InitorDeclr, &@$, $1, $3);}
 ;
 
 InitorDeclr
@@ -172,8 +172,8 @@ CompType
 ;
 
 CompDeclnList
-	:CompDecln {$$ = build_subast(AST_CompDeclnList_is_CompDecln, &@$, $1);}
-	|CompDecln CompDeclnList {$$ = build_subast(AST_CompDeclnList_is_CompDecln_CompDeclnList, &@$, $1, $2);}
+	:CompDecln {$$ = build_nodelist_is_node(AST_CompDeclnList_is_CompDecln, &@$, $1);}
+	|CompDeclnList CompDecln {$$ = build_nodelist_is_nodelist_node(AST_CompDeclnList_is_CompDeclnList_CompDecln, &@$, $1, $2);}
 ;
 
 CompDecln
@@ -182,8 +182,8 @@ CompDecln
 ;
 
 CompDeclrList
-	:CompDeclr {$$ = build_subast(AST_CompDeclrList_is_CompDeclr, &@$, $1);}
-	|CompDeclr COMMA CompDeclrList {$$ = build_subast(AST_CompDeclrList_is_CompDeclr_COMMA_CompDeclrList, &@$, $1, $2, $3);}
+	:CompDeclr {$$ = build_nodelist_is_node(AST_CompDeclrList_is_CompDeclr, &@$, $1);}
+	|CompDeclrList COMMA CompDeclr {$$ = build_nodelist_is_nodelist_node(AST_CompDeclrList_is_CompDeclrList_COMMA_CompDeclr, &@$, $1, $3);}
 ;
 
 CompDeclr
@@ -201,8 +201,8 @@ EnumSpec
 ;
 
 EnumorList
-	:Enumor {$$ = build_subast(AST_EnumorList_is_Enumor, &@$, $1);}
-	|EnumorList COMMA Enumor {$$ = build_subast(AST_EnumorList_is_EnumorList_COMMA_Enumor, &@$, $1, $2, $3);}
+	:Enumor {$$ = build_nodelist_is_node(AST_EnumorList_is_Enumor, &@$, $1);}
+	|EnumorList COMMA Enumor {$$ = build_nodelist_is_nodelist_node(AST_EnumorList_is_EnumorList_COMMA_Enumor, &@$, $1, $3);}
 ;
 
 Enumor
@@ -243,8 +243,8 @@ ParaTypeList
 ;
 
 ParaList
-	:ParaDecln {$$ = build_subast(AST_ParaList_is_ParaDecln, &@$, $1);}
-	|ParaList COMMA ParaDecln {$$ = build_subast(AST_ParaList_is_ParaList_COMMA_ParaDecln, &@$, $1, $2, $3);}
+	:ParaDecln {$$ = build_nodelist_is_node(AST_ParaList_is_ParaDecln, &@$, $1);}
+	|ParaList COMMA ParaDecln {$$ = build_nodelist_is_nodelist_node(AST_ParaList_is_ParaList_COMMA_ParaDecln, &@$, $1, $3);}
 ;
 
 ParaDecln
@@ -254,8 +254,8 @@ ParaDecln
 ;
 
 IdList
-	:ID {$$ = build_subast(AST_IdList_is_ID, &@$, $1);}
-	|ID COMMA IdList {$$ = build_subast(AST_IdList_is_ID_COMMA_IdList, &@$, $1, $2, $3);}
+	:ID {$$ = build_nodelist_is_node(AST_IdList_is_ID, &@$, $1);}
+	|ID COMMA IdList {$$ = build_nodelist_is_nodelist_node(AST_IdList_is_ID_COMMA_IdList, &@$, $1, $3);}
 ;
 
 TypeName
@@ -288,13 +288,13 @@ Listor
 ;
 
 ListorList
-	:Listor {$$ = build_subast(AST_ListorList_is_Listor, &@$, $1);}
-	|ListorList COMMA Listor {$$ = build_subast(AST_ListorList_is_ListorList_COMMA_Listor, &@$, $1, $2, $3);}
+	:Listor {$$ = build_nodelist_is_node(AST_ListorList_is_Listor, &@$, $1);}
+	|ListorList COMMA Listor {$$ = build_nodelist_is_nodelist_node(AST_ListorList_is_ListorList_COMMA_Listor, &@$, $1, $3);}
 ;
 
 StmtList
-	:Stmt {$$ = build_subast(AST_StmtList_is_Stmt, &@$, $1);}
-	|StmtList Stmt {$$ = build_subast(AST_StmtList_is_StmtList_Stmt, &@$, $1, $2);}
+	:Stmt {$$ = build_nodelist_is_node(AST_StmtList_is_Stmt, &@$, $1);}
+	|StmtList Stmt {$$ = build_nodelist_is_nodelist_node(AST_StmtList_is_StmtList_Stmt, &@$, $1, $2);}
 ;
 
 ExpStmt
@@ -312,6 +312,7 @@ Stmt
 	:SEMI {$$ = build_subast(AST_Stmt_is_SEMI, &@$, $1);}
 	|Decln {$$ = build_subast(AST_Stmt_is_Decln, &@$, $1);}
 	|Exp SEMI {$$ = build_subast(AST_Stmt_is_Exp_SEMI, &@$, $1, $2);}
+	|ASM LP STRING_LIST RP {$$ = build_subast(AST_Stmt_is_ASM_LP_STRING_LIST_RP, &@$, $1, $2, $3, $4);}
 	|CompSt {$$ = build_subast(AST_Stmt_is_CompSt, &@$, $1);}
 	|GOTO ID SEMI {$$ = build_subast(AST_Stmt_is_GOTO_ID_SEMI, &@$, $1, $2, $3);}
 	|ID COLON {$$ = build_subast(AST_Stmt_is_ID_COLON, &@$, $1, $2);}

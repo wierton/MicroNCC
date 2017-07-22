@@ -37,7 +37,7 @@ size_t get_size_of_btype(int btype) {
  * function:
  *   return a new spec pointer point to a clean spec element
  */
-Spec *new_spec() {
+Spec *new_type() {
 	assert(specptr < MAX_SIZE);
 	Spec *spec = &specpool[specptr ++];
 	memset(spec, 0, sizeof(Spec));
@@ -216,7 +216,7 @@ Spec *convert_btype_to_pointer(int btype, int lr) {
  *   return a copy of input type
  */
 Spec *copy_spec(Spec *s) {
-	Spec *t = new_spec();
+	Spec *t = new_type();
 	memcpy(t, s, sizeof(Spec));
 	t->format_string = NULL;
 	return t;
@@ -344,7 +344,7 @@ bool compare_type(Spec *s, Spec *t) {
 Spec *register_type_function(Node *root) {
 	if(!root) return NULL;
 	assert(root->token == FuncDec);
-	Spec *newspec = new_spec();
+	Spec *newspec = new_type();
 	char *funcname = get_child_node_w(root, ID)->idtype->cons.supval.st;
 	newspec->btype = SpecTypeFunction;
 	newspec->width = 0;
@@ -424,7 +424,7 @@ Spec *register_type_function(Node *root) {
 Spec *register_complex_var_with_type(Spec *type, Node *root, char **varname) {
 	if(!root || !type) return NULL;
 	assert(root->token == Decln);
-	Spec *newspec = new_spec();
+	Spec *newspec = new_type();
 	newspec->comp.plevel = 0;
 	newspec->btype = SpecTypeComplex;
 	newspec->width = 1;
@@ -494,7 +494,7 @@ Spec *register_complex_var_with_type(Spec *type, Node *root, char **varname) {
 Spec *register_type_complex_var(Node *root, char **varname) {
 	if(!root) return NULL;
 	assert(root->token == Decln);
-	Spec *newspec = new_spec();
+	Spec *newspec = new_type();
 	newspec->btype = SpecTypeArray;
 	newspec->width = 1;
 	Node *vardef = root;
@@ -544,7 +544,7 @@ Spec *register_type_struct(Node *root) {
 	assert(root->token == StructDecln);
 	int nr_var = 0, struct_width = 0;
 	char *struct_id = get_child_node_w(root, ID)->idtype->cons.supval.st;
-	Spec *newspec = new_spec();
+	Spec *newspec = new_type();
 	newspec->btype = SpecTypeStruct;
 	newspec->width = 0;//just init
 	newspec->struc.struc_name = struct_id;

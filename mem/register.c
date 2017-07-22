@@ -1,4 +1,4 @@
-#include "front-com.h"
+#include "mem.h"
 
 static reg_info_t *reglist = NULL;
 static reg_info_t *reglist_free = NULL;
@@ -69,10 +69,12 @@ void free_reg(reg_info_t *reg) {
 	reglist_free = reg;
 
 	/* detach reg from the identifier */
+	/*
 	if(reg->ii) {
 		// FIXME:
 		// reg->ii->reg = NULL;
 	}
+	*/
 }
 
 reg_info_t *select_register_from_fulllist(int (*eval_weight_handler)(reg_info_t *reg)) {

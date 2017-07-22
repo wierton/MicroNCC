@@ -35,7 +35,7 @@
 #define ASSERT(cond, ...) do {		    \
 	if(!(cond)) {						\
 		eprintf(__VA_ARGS__);	        \
-		exit(-1);						\
+		assert(0);						\
 	}									\
 } while(0)
 
@@ -62,7 +62,7 @@
 /* [debug] */
 #ifdef __DEBUG__
 #  define logd(fmt, ...) \
-	eprintf(DEBUG_PREFIX "%s:%d: " fmt, __func__, __LINE__, ## __VA_ARGS__)
+	eprintf(DEBUG_PREFIX "%s:%d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__)
 #else
 #  define logd(...) do{}while(0)
 #endif

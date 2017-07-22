@@ -175,12 +175,12 @@ int get_type_relation(int btA, int btB) {
  * function:
  *   return a new spec pointer point to a clean spec element
  */
-type_t *new_spec() {
+type_t *new_type() {
 	return (type_t *) zalloc(sizeof(type_t));
 }
 
 type_t *new_btype(int bt) {
-	type_t *dt = new_spec();
+	type_t *dt = new_type();
 	dt->bt = bt;
 	dt->w = get_width_of_btype(bt);
 	return dt;

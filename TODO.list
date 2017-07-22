@@ -3,7 +3,7 @@
 3.  [END] unary operator 
 4.  [END] find character repeated by flex at token end 
 5.  [END] improve report_error 
-6.  pointer to self in struct or union
+6.  * pointer to self in struct or union *
 7.  backfill weak symbol
 8.  [END] redefinition member in struct or union 
 9.  [END] return value of function 
@@ -20,3 +20,4 @@
 19. [FIXED] case2.4.c
 20. [FIXED] case2.e.1.c
 21. typedef
+22. test/scope.c: redefinition of struct member isn't detected

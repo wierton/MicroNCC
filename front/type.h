@@ -1,5 +1,5 @@
-#ifndef TYPE_H
-#define TYPE_H
+#ifndef FRONT_TYPE_H
+#define FRONT_TYPE_H
 
 #include "header.h"
 #include "node.h"
@@ -107,8 +107,8 @@ typedef struct uos_field_t {
 	size_t bw;                     // bitwise width
 	uint32_t off;                  // bitwise offset
 	struct type_t *dt;             // data type
+	struct node_t *origin;         // bind to node
 	struct uos_field_t *next;      // next member
-	struct node_t *node;           // bind node
 } uos_field_t;
 
 
@@ -116,8 +116,8 @@ typedef struct uos_field_t {
 typedef struct func_arg_t {
 	char *id;                      // NULL for ellipsis
 	struct type_t *dt;
+	struct node_t *origin;         // where is this funcarg from
 	struct func_arg_t *next;
-	struct node_t *node;           // bind node
 } func_arg_t;
 
 
@@ -136,9 +136,9 @@ typedef struct type_t {
 
 		// for function
 		struct {
-			int ellipsis;
 			struct type_t *ret;
 			struct func_arg_t *fa;
+			int ellipsis;
 		};
 
 		// for array, pointer
@@ -154,7 +154,7 @@ typedef struct type_t {
 
 
 /* function alloc a new type descriptor */
-type_t *new_spec();
+type_t *new_type();
 
 /* function alloc a new basic type descriptor */
 type_t *new_btype(int bt);
@@ -187,5 +187,9 @@ type_t *convert_btype_to_pointer(uint32_t btype);
 
 /* covert combine-type to `bt` */
 int convert_ctype2type(int ct);
+
+
+/* calculate type compatibility */
+int type_compatibility_between(type_t *dt1, type_t *dt2);
 
 #endif

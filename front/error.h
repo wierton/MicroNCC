@@ -1,5 +1,5 @@
-#ifndef ERROR_H
-#define ERROR_H
+#ifndef FRONT_ERROR_H
+#define FRONT_ERROR_H
 
 #include "node.h"
 

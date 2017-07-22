@@ -1,5 +1,5 @@
-#ifndef HEADER_H
-#define HEADER_H
+#ifndef FRONT_HEADER_H
+#define FRONT_HEADER_H
 
 #include "qualifier.h"
 

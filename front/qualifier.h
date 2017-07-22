@@ -1,5 +1,5 @@
-#ifndef QUALIFIER_H
-#define QUALIFIER_H
+#ifndef FRONT_QUALIFIER_H
+#define FRONT_QUALIFIER_H
 
 enum {
 	QulfrClassNone = 0,

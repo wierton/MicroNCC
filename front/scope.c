@@ -5,7 +5,6 @@ int scope_depth = -1;
 
 static vec_t scope_head_arr;
 
-
 #define NR_BUCKET 65536
 
 static scope_bucket_t bucket[NR_BUCKET];
@@ -26,6 +25,7 @@ void reset_action_scope() {
 	}
 	enter_scope();
 }
+
 
 /***************************
  *  enter and leave scope  *
@@ -149,7 +149,7 @@ void push_unique_ident(char *id, ident_info_t *ii) {
 
 	/* there are no weak or strong symbols in compiling term */
 	if(pie != NULL && pie->scope_depth == scope_depth) {
-		error_at(ii->origin, "redefinition of ident '%s'", id);
+		error_at(ii->origin, "redefinition of identifier '%s'", id);
 		note_at(pie->ii->origin, "previous definition here");
 
 		return;
@@ -161,11 +161,12 @@ void push_unique_ident(char *id, ident_info_t *ii) {
 
 
 int init_scope() {
+	// TODO: test this module
+	
 	for(int i = 0; i < NR_BUCKET; i++) {
 		bucket[i].head.next = &(bucket[i].tail);
 		bucket[i].tail.prev = &(bucket[i].head);
 	}
-
 
 	vector_init(&scope_head_arr, sizeof(ident_element_t *));
 

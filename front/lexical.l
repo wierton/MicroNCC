@@ -1,5 +1,6 @@
 %{
 #include "front-com.h"
+#include "scope.h"
 
 /*function declaration*/
 
@@ -242,6 +243,8 @@ register            {return node_qulfr(REGISTER,QulfrRegister);}
 const               {return node_class(CONST,   ClassConst);}
 volatile            {return node_class(VOLATILE,ClassVolatile);}
 
+asm                 {return node_sym(ASM);}
+
 {dec}               {return node_num('i');}
 {hex}               {return node_num('x');}
 {oct}               {return node_num('o');}
@@ -461,7 +464,7 @@ static int reg_macro_line() {
 	node_t *pnd = new_node();
 	NODE_SET_VALUE(pnd, NUM, 0);
 
-	pnd->dt = new_spec();
+	pnd->dt = new_type();
 
 	pnd->eni.i32 = yylineno;
 	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);

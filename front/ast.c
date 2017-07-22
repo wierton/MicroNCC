@@ -50,55 +50,79 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	if(is_print_reduce_step)
 		printf("%s\n", syntax_rules[nodetype].str_rule);
 
-	va_list vlist;
-	va_start(vlist, yyinfo);
-	node_t *parent_node = new_node();
-	node_t *first_child = va_arg(vlist, node_t*);
-	node_t *prev_child = first_child;
-
+	node_t *root = new_node();
 
 	/*node info*/
-	parent_node->production = nodetype;
-	parent_node->token = syntax_rules[nodetype].root_type;
+	root->production = nodetype;
+	root->token = syntax_rules[nodetype].root_type;
 
-	parent_node->location.first_line = yyinfo->first_line;
-	parent_node->location.last_line = yyinfo->last_line;
-	parent_node->location.first_column = yyinfo->first_column;
-	parent_node->location.last_column = yyinfo->last_column;
+	root->location = CONVERT_TO_LOCATION(yyinfo);
 
-	for(int i = 1; i < syntax_rules[nodetype].nr_child; i++) {
-		node_t *post_child = va_arg(vlist, node_t*);
-		prev_child->sibling = post_child;
-		prev_child->parent = parent_node;
-		prev_child = post_child;
+	/* contruct virtual node */
+	node_t *virtual_child = &(node_t){ .sibling = NULL };
+	node_t *prev_child = virtual_child;
+
+	/* valist start */
+	va_list vlist;
+	va_start(vlist, yyinfo);
+	for(int i = 0; i < syntax_rules[nodetype].nr_child; i++) {
+		node_t *cur_child = va_arg(vlist, node_t*);
+		cur_child->parent = root;
+
+		prev_child->sibling = cur_child;
+		prev_child = cur_child;
 	}
-
-	if(!syntax_rules[nodetype].nr_child) {
-		first_child = NULL;
-	} else {
-		prev_child->sibling = NULL;
-		prev_child->parent = parent_node;
-	}
-
-	parent_node->child = first_child;
-
 	va_end(vlist);
 
+	/* attach first child */
+	root->child = virtual_child->sibling;
+
+
+	/* hook operation */
 	if(!is_no_semantic_analysis) {
-		if(get_child_node(parent_node, RC))
+		if(get_child_node(root, RC))
 			leave_scope();
 
-		active_node = parent_node;
+		active_node = root;
 
 		/* bottom-up syntax analysis */
-		syntax_analysis(parent_node);
+		syntax_analysis(root);
 
 	}
 
-	// optimize(parent_node);
-
-	return parent_node;
+	return root;
 }
+
+
+node_t* build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node) {
+	node_t *root = new_node();
+	/* set production */
+	root->production = production;
+	/* set token */
+	root->token = syntax_rules[production].root_type;
+	/* set first child */
+	root->child = node;
+	/* set last child */
+	root->last_child = node;
+	/* locate root */
+	root->location = CONVERT_TO_LOCATION(yyinfo);
+
+	return root;
+}
+
+node_t* build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t *nodelist, node_t *node) {
+	node_t *root = nodelist;
+
+	root->last_child->sibling = node;
+
+	root->last_child = node;
+
+	root->location = CONVERT_TO_LOCATION(yyinfo);
+
+	return root;
+}
+
+
 
 /*some function for searching child node*/
 node_t* get_child_node_with_skip(node_t *root, int token, int skip) {

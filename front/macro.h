@@ -1,5 +1,5 @@
-#ifndef MACRO_H
-#define MACRO_H
+#ifndef FRONT_MACRO_H
+#define FRONT_MACRO_H
 
 /* #define A
  * #define A()

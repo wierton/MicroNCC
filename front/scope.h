@@ -1,7 +1,32 @@
-#ifndef SCOPE_H
-#define SCOPE_H
+#ifndef FRONT_SCOPE_H
+#define FRONT_SCOPE_H
 
+#include "node.h"
 #include "type.h"
+
+#include "mem/mem.h"
+
+typedef struct ident_info_t {
+
+	uint16_t ref;             // how many times is this identifier referenced
+
+	uint8_t syminfo;          // used in linker
+
+	bool has_inited;          // is this identifer has been inited
+
+	struct node_t *init_node; // where is this identifer inited
+
+#define ST_BIND(info) ((info) >> 4)
+#define ST_TYPE(info) ((info) & 0xf)
+#define ST_INFO(bind, type) ((bind) << 4 | (type & 0xf))
+
+							  // char *id; // deprecated
+	struct type_t *dt;        // what is the type of this identifier
+	struct node_t *origin;    // where is the identifier defined
+
+	struct addr_t addr;
+
+} ident_info_t;
 
 
 typedef struct ident_element_t {
@@ -22,8 +47,9 @@ typedef struct scope_bucket_t {
 } scope_bucket_t;
 
 
+
 /* push identifer into scope */
-void push_unique_ident(char *id, ident_info_t *ii) ;
+void push_unique_ident(char *id, ident_info_t *ii);
 
 
 /* find identifier from scope */
@@ -41,5 +67,12 @@ void enter_scope();
 void leave_scope();
 
 void reset_action_scope();
+
+
+/* find identifier in hash table */
+ident_info_t *find_identifier(char *id);
+
+/* push identifier into hash table */
+void push_identifier(char *id, ident_info_t *ii);
 
 #endif

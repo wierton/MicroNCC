@@ -401,7 +401,7 @@ int analyse_expression(struct Node *root) {
 				root->idtype->width = get_size_of_btype(SpecTypePointer);
 				root->idtype->comp.plevel ++;
 			}else{
-				root->idtype = new_spec();
+				root->idtype = new_type();
 				root->idtype->lval = SpecRvalue;
 				root->idtype->btype = SpecTypeComplex;
 				root->idtype->comp.spec = exp->idtype;
