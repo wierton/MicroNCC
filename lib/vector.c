@@ -1,5 +1,6 @@
 #include <time.h>
 
+
 void vector_init(vec_t *v, size_t unit_size) {
 	v->ptr = 0;
 	v->unit_size = unit_size;

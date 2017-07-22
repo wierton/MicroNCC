@@ -188,6 +188,8 @@ type_t *convert_btype_to_pointer(uint32_t btype);
 /* covert combine-type to `bt` */
 int convert_ctype2type(int ct);
 
+/* check type assignable */
+void check_type_assignable(type_t *dt1, type_t *dt2, struct node_t *location);
 
 /* calculate type compatibility */
 int type_compatibility_between(type_t *dt1, type_t *dt2);

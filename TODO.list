@@ -20,4 +20,5 @@
 19. [FIXED] case2.4.c
 20. [FIXED] case2.e.1.c
 21. typedef
-22. test/scope.c: redefinition of struct member isn't detected
+22. [END] test/scope.c: redefinition of struct member isn't detected
+23. alignment for struct and union

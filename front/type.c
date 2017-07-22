@@ -409,6 +409,29 @@ char *uos_format(type_t *type) {
 	return NULL;
 }
 
+
+/* node1 assignop node2 */
+void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
+	int rel = get_type_relation(BT_OF(dt1), BT_OF(dt2));
+	// printf("%s, %s\n", type_format(dt), type_format(node->dt));
+	
+	if((rel & CEqualAccurate) == CEqualAccurate) {
+		// do nothing
+	} else if(rel & CEqualAccurate) {
+		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
+	} else if(rel & CAssign) {
+		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
+		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
+	} else if(dt1 == dt2) {
+		// do nothing
+	} else if(is_structural_equivalent(dt1, dt2)) {
+		warning_at(location, "use of structural equivalence is not suggested");
+	} else {
+		error_at(location, "type mismatched for assignment");
+	}
+}
+
+
 /* function:
  *   return the basic size of bt
  */

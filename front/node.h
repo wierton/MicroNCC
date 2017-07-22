@@ -3,6 +3,7 @@
 
 #include "header.h"
 #include "type.h"
+#include "mem/mem.h"
 
 
 /* eni.et
@@ -130,7 +131,6 @@ typedef struct location_t {
 typedef struct node_t {
 	struct node_t *sibling;
 	struct node_t *child;
-	struct node_t *parent; // for reverse-travel
 
 	/* semantic structure */
 	int token;             // syntax value like `Program` `TYPE` `INT`
@@ -139,6 +139,8 @@ typedef struct node_t {
 
 	char *id;              // identifier
 	struct type_t *dt;     // data type: exp, initor
+
+	struct mem_info_t *pmi;
 
 	struct node_t *last_child;
 	extra_node_info_t eni; // extra node info

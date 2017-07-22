@@ -33,7 +33,6 @@ node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
 }
 
 node_t* astnode_join_string(node_t *s1, node_t *s2) {
-
 	char *join_string = stradd(s1->eni.str, s2->eni.str);
 
 	free(s1->eni.str);
@@ -67,7 +66,6 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	va_start(vlist, yyinfo);
 	for(int i = 0; i < syntax_rules[nodetype].nr_child; i++) {
 		node_t *cur_child = va_arg(vlist, node_t*);
-		cur_child->parent = root;
 
 		prev_child->sibling = cur_child;
 		prev_child = cur_child;

@@ -1,13 +1,17 @@
 #include "mem.h"
 
+static int NR_REG;
+
 static reg_info_t *reglist = NULL;
 static reg_info_t *reglist_free = NULL;
 static reg_info_t *reglist_full = NULL;
 
-void init_register(size_t nr_reg, char *reg_name[]) {
-	reglist = (reg_info_t *)malloc(sizeof(reg_info_t) * nr_reg);
+void init_register(size_t nr_reg, reg_info_t *regs) {
+	reglist = regs;
 
 	reg_info_t *p = NULL;
+
+	NR_REG = nr_reg;
 
 	/* attach prev pointer */
 	for(int i = 0; i < nr_reg; p = &reglist[i++]) {
@@ -22,11 +26,8 @@ void init_register(size_t nr_reg, char *reg_name[]) {
 
 	reglist_free = &reglist[0];
 	reglist_full = NULL;
-
-	for(int i = 0; i < nr_reg; i++) {
-		reglist[i].name = reg_name[i];
-	}
 }
+
 
 
 reg_info_t *new_reg() {
@@ -77,39 +78,28 @@ void free_reg(reg_info_t *reg) {
 	*/
 }
 
-reg_info_t *select_register_from_fulllist(int (*eval_weight_handler)(reg_info_t *reg)) {
-
-	int min_weight = INT_MAX;
-
-	reg_info_t *selected_register = NULL;
-
-	reg_info_t *reg_probe = reglist_full;
-	while(reg_probe) {
-
-		int weight = eval_weight_handler(reg_probe);
-
-		if(weight < min_weight) {
-			selected_register = reg_probe;
-			min_weight = weight;
-		}
-
-		reg_probe = reg_probe->next;
+reg_info_t *get_reg_by_name(char *name) {
+	for(int i = 0; i < NR_REG; i++) {
+		if(strcmp(reglist[i].name, name) == 0)
+			return &reglist[i];
 	}
 
-	assert(selected_register);
-
-	free_reg(selected_register);
-
-	return selected_register;
+	return NULL;
 }
 
-void release_all_registers(void (*remove_handler)(reg_info_t *reg)) {
-	while(reglist_full) {
-		reg_info_t *reg = reglist_full;
-		reglist_full = reglist_full->next;
-
-		remove_handler(reg);
+reg_info_t *select_used_register() {
+	reg_info_t *ret_reg;
+	int weight = 2147483647;
+	reg_info_t *head = reglist_full;
+	while(head) {
+		if(head->base_weight + head->extra_weight < weight) {
+			ret_reg = head;
+			weight = head->base_weight + head->extra_weight;
+		}
+		head = head->next;
 	}
+
+	return ret_reg;
 }
 
 void test_free_full_list() {

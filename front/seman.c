@@ -2,8 +2,6 @@
 #include "scope.h"
 
 
-void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location);
-
 void backward_analysis(node_t *root);
 
 active_function_t active_function;
@@ -636,7 +634,7 @@ void analyse_directdeclr_is_self_lb_exp_rb(node_t *root) {
 
 int check_null_subscript(node_t *ddr) {
 	if(get_child_node(ddr, LB)) {
-		error_at(ddr->parent, "type B: array type cannot followed by incomplete element type");
+		error_at(ddr, "type B: array type cannot followed by incomplete element type");
 		return 0;
 	} else {
 		return -1;
@@ -1141,7 +1139,7 @@ void backward_analyse_comp_list(node_t *root) {
 		/* reset puf */
 		puf = head->eni.puf;
 
-		/* may round to 2^n */
+		/* TODO: may round to 2^n */
 		if(in_union) {
 			if(head->eni.bw > size)
 				size = head->eni.bw;
@@ -1261,8 +1259,8 @@ void backward_analyse_compdeclr_is_declr(node_t *root) {
 	uos_field_t *uf = malloc(sizeof(uos_field_t));
 
 	uf->id = root->id;
-	uf->bw = root->dt->w * 8;
 	uf->dt = root->dt;
+	uf->bw = root->dt->w * 8;
 	uf->off = root->eni.off;
 	uf->next = NULL;
 
@@ -1271,6 +1269,8 @@ void backward_analyse_compdeclr_is_declr(node_t *root) {
 	/* bottom up */
 	root->eni.puf = &(uf->next);
 	root->eni.bw = uf->bw;
+
+	push_unique_ident(uf->id, MAKE_IDENT_POINTER(0, uf->dt, root));
 }
 
 
@@ -1932,27 +1932,6 @@ void analyse_exp_is_and_or_xor(node_t *root) {
 /*  a && b, a || b */
 void analyse_exp_is_logic_and_or(node_t *root) {
 	analyse_binary_operator(root, CLogic);
-}
-
-/* node1 assignop node2 */
-void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
-	int rel = get_type_relation(BT_OF(dt1), BT_OF(dt2));
-	// printf("%s, %s\n", type_format(dt), type_format(node->dt));
-	
-	if((rel & CEqualAccurate) == CEqualAccurate) {
-		// do nothing
-	} else if(rel & CEqualAccurate) {
-		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
-	} else if(rel & CAssign) {
-		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
-		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
-	} else if(dt1 == dt2) {
-		// do nothing
-	} else if(is_structural_equivalent(dt1, dt2)) {
-		warning_at(location, "use of structural equivalence is not suggested");
-	} else {
-		error_at(location, "type mismatched for assignment");
-	}
 }
 
 
