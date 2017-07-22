@@ -20,39 +20,39 @@
 */
 
 /* R-type */
-#define IT_ADD    0x20 
-#define IT_ADDU   0x21
-#define IT_SUB    0x22
-#define IT_SUBU   0x23
-#define IT_AND    0x24
-#define IT_OR     0x25
-#define IT_XOR    0x26
-#define IT_NOR    0x27
-#define IT_SLT    0x28
-#define IT_SLTU   0x2A
-#define IT_SLL    0x00
-#define IT_SRL    0x02
-#define IT_SRA    0x03
-#define IT_SLLV   0x04
-#define IT_SRLV   0x06
-#define IT_SRAV   0x07
-#define IT_JR     0x08
+#define IT_add    0x20               // rd <- rs + rt 
+#define IT_addu   0x21               // rd <- rs + rt
+#define IT_sub    0x22               // rd <- rs - rt
+#define IT_subu   0x23               // rd <- rs - rt
+#define IT_and    0x24               // rd <- rs & rt
+#define IT_or     0x25               // rd <- rs | rt
+#define IT_xor    0x26               // rd <- rs ^ rt
+#define IT_nor    0x27               // rd <- ~(rs | rt)
+#define IT_slt    0x28               // rd <- rs < rt
+#define IT_sltu   0x2A               // rd <- rs < rt
+#define IT_sll    0x00               // rd <- rt << shamt [logic]
+#define IT_srl    0x02               // rd <- rt >> shamt [logic]
+#define IT_sra    0x03               // rd <- rt >> shamt [arith]
+#define IT_sllv   0x04               // rd <- rt << rs [logic]
+#define IT_srlv   0x06               // rd <- rt >> rs [logic]
+#define IT_srav   0x07               // rd <- rt >> rs [arith]
+#define IT_jr     0x08               // PC <- rs
 /* I-type */
-#define IT_ADDI   (0x08 << 26)
-#define IT_ADDIU  (0x09 << 26)
-#define IT_ANDI   (0x0C << 26)
-#define IT_ORI    (0x0D << 26)
-#define IT_XORI   (0x0E << 26)
-#define IT_LUI    (0x0F << 26)
-#define IT_LW     (0x23 << 26)
-#define IT_SW     (0x2B << 26)
-#define IT_BEQ    (0x04 << 26)
-#define IT_BNE    (0x05 << 26)
-#define IT_SLTI   (0x06 << 26)
-#define IT_SLTIU  (0x0B << 26)
+#define IT_addi   (0x08 << 26)       // rt <- rs + (s)imm
+#define IT_addiu  (0x09 << 26)       // rt <- rs + (u)imm
+#define IT_andi   (0x0C << 26)       // rt <- rs & (0)imm
+#define IT_ori    (0x0D << 26)       // rt <- rs | (0)imm
+#define IT_xori   (0x0E << 26)       // rt <- rs ^ (0)imm
+#define IT_lui    (0x0F << 26)       // rt <- imm << 16
+#define IT_lw     (0x23 << 26)       // rt <- mem[rs + (s)imm]
+#define IT_sw     (0x2B << 26)       // rt -> mem[rs + (s)imm]
+#define IT_beq    (0x04 << 26)       // jmp if rs == rt
+#define IT_bne    (0x05 << 26)       // jmp if rs != rt
+#define IT_slti   (0x0A << 26)       // rt <- rs < (s)imm
+#define IT_sltiu  (0x0B << 26)       // rt <- rs < (u)imm
 /* J-type */
-#define IT_J      (0x02 << 26)
-#define IT_AL     (0x03 << 26)
+#define IT_j      (0x02 << 26)       // jmp addr
+#define IT_jal    (0x03 << 26)
 
 
 typedef struct ins_t {

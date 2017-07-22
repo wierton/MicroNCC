@@ -35,6 +35,8 @@ typedef struct mem_info_t {
 /* model register */
 typedef struct reg_info_t {
 	uint16_t idx;
+	uint8_t locked;
+
 	int base_weight;
 	int extra_weight;         // the larger weight is, the least possibility this register is selected
 	char *name;               // name of this register in asm format 

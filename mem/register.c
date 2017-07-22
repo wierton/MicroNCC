@@ -52,6 +52,14 @@ reg_info_t *new_reg() {
 	return reg;
 }
 
+void lock_reg(reg_info_t *reg) {
+	reg->locked = 1;
+}
+
+void unlock_reg(reg_info_t *reg) {
+	reg->locked = 0;
+}
+
 void free_reg(reg_info_t *reg) {
 	assert(reg);
 
@@ -62,6 +70,9 @@ void free_reg(reg_info_t *reg) {
 	if(prev_reg) prev_reg->next = next_reg;
 	if(next_reg) next_reg->prev = prev_reg;
 
+	if(reglist_full == reg)
+		reglist_full = next_reg;
+
 	/* attach to free list */
 	reg->next = reglist_free;
 
@@ -70,12 +81,6 @@ void free_reg(reg_info_t *reg) {
 	reglist_free = reg;
 
 	/* detach reg from the identifier */
-	/*
-	if(reg->ii) {
-		// FIXME:
-		// reg->ii->reg = NULL;
-	}
-	*/
 }
 
 reg_info_t *get_reg_by_name(char *name) {
@@ -92,7 +97,7 @@ reg_info_t *select_used_register() {
 	int weight = 2147483647;
 	reg_info_t *head = reglist_full;
 	while(head) {
-		if(head->base_weight + head->extra_weight < weight) {
+		if( !head->locked && head->base_weight + head->extra_weight < weight ) {
 			ret_reg = head;
 			weight = head->base_weight + head->extra_weight;
 		}

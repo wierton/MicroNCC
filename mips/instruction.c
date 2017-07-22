@@ -1,48 +1,138 @@
 #include "instruction.h"
 #include "mem/mem.h"
 
+reg_info_t *reg_zero;
 
-void mips_emit_r(uint32_t opcode, reg_info_t *rs, reg_info_t *rd, reg_info_t *rt) {
+void mips_emit_r(uint32_t opcode, reg_info_t *rs, reg_info_t *rd, reg_info_t *rt, uint32_t shamt) {
 	ins_t ins;
 
 	ins.val = opcode;
 	ins.R.rs = rs->idx;
 	ins.R.rd = rd->idx;
 	ins.R.rt = rt->idx;
+	ins.R.shamt = shamt;
+
+	emit_instruction(ins.val);
+}
+
+void mips_emit_i(uint32_t opcode, reg_info_t *rs, reg_info_t *rt, uint32_t imm) {
+	ins_t ins;
+
+	ins.val = opcode;
+	ins.I.rs = rs->idx;
+	ins.I.rt = rt->idx;
+	ins.I.imm = imm;
+
+	emit_instruction(ins.val);
+}
+
+void mips_emit_j(uint32_t opcode, uint32_t addr) {
+	ins_t ins;
+
+	ins.val = opcode;
+	ins.J.addr = addr;
 
 	emit_instruction(ins.val);
 }
 
 
+#define MAKE_FUNC_STD(name)							\
+	void mips ## name (reg_info_t *rs, reg_info_t *rt, reg_info_t *rd) { \
+		mips_emit_r(IT_ ## name, rs, rt, rd, 0);		\
+	}
+
+#define MAKE_FUNC_ST_SHAMT(name)					\
+	void mips ## name (reg_info_t *rs, reg_info_t *rt, uint32_t shamt) { \
+		mips_emit_r(IT_ ## name, rs, rt, reg_zero, shamt);		\
+	}
+
+#define MAKE_FUNC_ST_IMM(name)						\
+	void mips ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm) { \
+		mips_emit_i(IT_ ## name, rs, rt, imm);		\
+	}
+
+#define MAKE_FUNC_ST(name)							\
+	void mips ## name (reg_info_t *rs, reg_info_t *rt) { \
+		mips_emit_i(IT_ ## name, rs, rt, 0);		\
+	}
+
+#define MAKE_FUNC_ADDR(name)						\
+	void mips ## name (uint32_t addr) {				\
+		mips_emit_j(IT_ ## name, addr);				\
+	}
+
+MAKE_FUNC_STD(add);
+MAKE_FUNC_STD(addu);
+MAKE_FUNC_STD(sub);
+MAKE_FUNC_STD(subu);
+MAKE_FUNC_STD(and);
+MAKE_FUNC_STD(or);
+MAKE_FUNC_STD(xor);
+MAKE_FUNC_STD(nor);
+MAKE_FUNC_STD(slt);
+MAKE_FUNC_STD(sltu);
+MAKE_FUNC_STD(sllv);
+MAKE_FUNC_STD(srlv);
+MAKE_FUNC_STD(srav);
+
+MAKE_FUNC_ST_SHAMT(sll);
+MAKE_FUNC_ST_SHAMT(srl);
+MAKE_FUNC_ST_SHAMT(sra);
+
+MAKE_FUNC_ST_IMM(addi);
+MAKE_FUNC_ST_IMM(addiu);
+MAKE_FUNC_ST_IMM(andi);
+MAKE_FUNC_ST_IMM(ori);
+MAKE_FUNC_ST_IMM(xori);
+MAKE_FUNC_ST_IMM(lui);
+MAKE_FUNC_ST_IMM(lw);
+MAKE_FUNC_ST_IMM(sw);
+MAKE_FUNC_ST_IMM(slti);
+MAKE_FUNC_ST_IMM(sltiu);
+
+MAKE_FUNC_ST(beq);
+MAKE_FUNC_ST(bne);
+
+MAKE_FUNC_ADDR(j);
+MAKE_FUNC_ADDR(jal);
+
 reg_info_t regs[] = {
-	{2, 100, 0, "$v0"},
-	{3, 100, 0, "$v1"},
+	{.idx = 0,  .base_weight = 2147483647, .name = "$0"},
 
-	{4,  50, 0, "$a0"},
-	{5,  50, 0, "$a1"},
-	{6,  50, 0, "$a2"},
-	{7,  50, 0, "$a3"},
+	{.idx = 1,  .base_weight = 65536,      .name = "$1"},
 
-	{8,   0, 0, "$t0"},
-	{9,   0, 0, "$t1"},
-	{10,  0, 0, "$t2"},
-	{11,  0, 0, "$t3"},
-	{12,  0, 0, "$t4"},
-	{13,  0, 0, "$t5"},
-	{14,  0, 0, "$t6"},
-	{15,  0, 0, "$t7"},
+	{.idx = 2,  .base_weight = 100,        .name = "$v0"},
+	{.idx = 3,  .base_weight = 100,        .name = "$v1"},
 
-	{16, 10, 0, "$s0"},
-	{17, 10, 0, "$s1"},
-	{18, 10, 0, "$s2"},
-	{19, 10, 0, "$s3"},
-	{20, 10, 0, "$s4"},
-	{21, 10, 0, "$s5"},
-	{22, 10, 0, "$s6"},
-	{23, 10, 0, "$s7"},
+	{.idx = 4,  .base_weight = 50,         .name = "$a0"},
+	{.idx = 5,  .base_weight = 50,         .name = "$a1"},
+	{.idx = 6,  .base_weight = 50,         .name = "$a2"},
+	{.idx = 7,  .base_weight = 50,         .name = "$a3"},
+
+	{.idx = 8,  .base_weight = 0,          .name = "$t0"},
+	{.idx = 9,  .base_weight = 0,          .name = "$t1"},
+	{.idx = 10, .base_weight = 0,          .name = "$t2"},
+	{.idx = 11, .base_weight = 0,          .name = "$t3"},
+	{.idx = 12, .base_weight = 0,          .name = "$t4"},
+	{.idx = 13, .base_weight = 0,          .name = "$t5"},
+	{.idx = 14, .base_weight = 0,          .name = "$t6"},
+	{.idx = 15, .base_weight = 0,          .name = "$t7"},
+
+	{.idx = 16, .base_weight = 10,         .name = "$s0"},
+	{.idx = 17, .base_weight = 10,         .name = "$s1"},
+	{.idx = 18, .base_weight = 10,         .name = "$s2"},
+	{.idx = 19, .base_weight = 10,         .name = "$s3"},
+	{.idx = 20, .base_weight = 10,         .name = "$s4"},
+	{.idx = 21, .base_weight = 10,         .name = "$s5"},
+	{.idx = 22, .base_weight = 10,         .name = "$s6"},
+	{.idx = 23, .base_weight = 10,         .name = "$s7"},
+
+	{.idx = 24, .base_weight = 10,         .name = "$t8"},
+	{.idx = 25, .base_weight = 10,         .name = "$t9"},
 };
 
 
 void init_mips() {
+	reg_zero = &regs[0];
 	init_register(sizeof(regs) / sizeof(regs[0]), regs);
 }
