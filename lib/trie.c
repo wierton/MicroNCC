@@ -1,7 +1,7 @@
 #include "trie.h"
 
 
-trie_node_t *trie_get_child_node(trie_node_t *root, char ch) {
+static trie_node_t *trie_get_child_node(trie_node_t *root, char ch) {
 	trie_node_t *head = root->child;
 
 	while(head) {
@@ -14,7 +14,7 @@ trie_node_t *trie_get_child_node(trie_node_t *root, char ch) {
 }
 
 
-trie_node_t *trie_set_child_node(trie_node_t *root, char ch) {
+static trie_node_t *trie_set_child_node(trie_node_t *root, char ch) {
 
 	trie_node_t *new_node = zalloc(sizeof(trie_node_t));
 
