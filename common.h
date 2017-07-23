@@ -36,6 +36,7 @@ typedef unsigned char bool;
 #include "lib/strop.h"
 #include "lib/hash.h"
 #include "lib/queue.h"
+#include "lib/trie.h"
 #include "entry/opt.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
