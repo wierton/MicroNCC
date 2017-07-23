@@ -2,6 +2,9 @@
 #include "front/error.h"
 
 
+/* key-value-info set */
+static trie_tree_t kvi_set;
+
 typedef struct {
 	uint32_t opc;
 	uint32_t it_type;
@@ -12,7 +15,8 @@ typedef struct {
 #define IT_TYPE_ADDR       4
 } opcode_value_t;
 
-trie_tree_t opcode_set;
+
+static vec_t asm_code;
 
 static char *ins_p;
 
@@ -22,30 +26,105 @@ void erase_blank() {
 	}
 }
 
-void mips_match() {
+void mips_match(char ch) {
+	if(*ins_p != ch) {
+		report_error("expected '%c' here", ch);
+		assert(0);
+	}
+
+	ins_p ++;
 }
 
-void mips_decode_operand() {
+uint32_t mips_decode_operand() {
+	erase_blank();
+
+	if(*ins_p == '$') {
+		uint32_t idx = 32;
+		ins_p ++;
+
+		if('0' <= *ins_p && *ins_p <= '9') {
+			/* the case: $1, $23 */
+			idx = struint(&ins_p);
+		} else {
+			char *name = strcwl(&ins_p);
+			char *reg_name = stradd("$", name);
+			free(name);
+
+			uint32_t *pidx = trie_search(&kvi_set, reg_name);
+
+			free(reg_name);
+
+			if(pidx) idx = *pidx;
+		}
+
+		if(idx >= 32) {
+			report_error("unknown ");
+			idx = ~0;
+		}
+		return idx;
+	} else {
+		/* load the variable if hasn't been loaded into register */
+		char *id = strcwl(&ins_p);
+		// FIXME:
+		assert(0 && id);
+	}
+	return ~0;
 }
 
 uint32_t mips_decode_std(opcode_value_t *opv) {
-	return 0;
+	uint32_t rs = mips_decode_operand();
+	mips_match(',');
+	uint32_t rt = mips_decode_operand();
+	mips_match(',');
+	uint32_t rd = mips_decode_operand();
+
+	ins_t ins = {.val = opv->opc, .R = {.rs = rs, .rt = rt, .rd = rd}};
+
+	return ins.val;
 }
 
 uint32_t mips_decode_st_shamt(opcode_value_t *opv) {
-	return 0;
+	uint32_t rs = mips_decode_operand();
+	mips_match(',');
+	uint32_t rt = mips_decode_operand();
+	mips_match(',');
+	erase_blank();
+	uint32_t shamt = struint(&ins_p);
+
+	ins_t ins = {.val = opv->opc, .R = {.rs = rs, .rt = rt, .shamt = shamt}};
+
+	return ins.val;
 }
 
 uint32_t mips_decode_st_imm(opcode_value_t *opv) {
-	return 0;
+	uint32_t rs = mips_decode_operand();
+	mips_match(',');
+	uint32_t rt = mips_decode_operand();
+	mips_match(',');
+	erase_blank();
+	uint32_t imm = struint(&ins_p);
+
+	ins_t ins = {.val = opv->opc, .I = {.rs = rs, .rt = rt, .imm = imm}};
+
+	return ins.val;
 }
 
 uint32_t mips_decode_st(opcode_value_t *opv) {
-	return 0;
+	uint32_t rs = mips_decode_operand();
+	mips_match(',');
+	uint32_t rt = mips_decode_operand();
+
+	ins_t ins = {.val = opv->opc, .I = {.rs = rs, .rt = rt}};
+
+	return ins.val;
 }
 
 uint32_t mips_decode_addr(opcode_value_t *opv) {
-	return 0;
+	uint32_t addr = struint(&ins_p);
+
+	ins_t ins = {.val = opv->opc, .J = {.addr = addr}};
+
+	return ins.val;
 }
 
 uint32_t (*mips_decode_handler[])(opcode_value_t *) = {
@@ -61,30 +140,11 @@ uint32_t (*mips_decode_handler[])(opcode_value_t *) = {
 opcode_value_t *mips_opcode() {
 	erase_blank();
 
-	char *p = ins_p;
+	char *op_s = strcwl(&ins_p);
 
-	while( ('a' <= *p && *p <= 'z')
-		|| ('A' <= *p && *p <= 'Z') ) {
+	opcode_value_t *opv = trie_search(&kvi_set, op_s);
 
-		if('A' <= *p && *p <= 'Z')
-			*p = *p - 'A' + 'a';
-
-		p ++;
-	}
-
-	char ch = *p;
-	*p = 0;
-
-	opcode_value_t *opv = trie_search(&opcode_set, ins_p);
-
-	if(!opv) {
-		report_error("undocumented opcode");
-		exit(0);
-	}
-
-	*p = ch;
-
-	ins_p = p;
+	free(op_s);
 
 	return opv;
 }
@@ -94,33 +154,83 @@ ins_t single_instruction() {
 
 	opcode_value_t *opv = mips_opcode();
 
-	mips_decode_handler[opv->it_type](opv);
+	if(!opv) {
+		report_error("undocumented opcode");
+		exit(0);
+	}
+
+	ins.val = mips_decode_handler[opv->it_type](opv);
+
+	if(*ins_p == ';' || *ins_p == '\n') {
+		ins_p ++;
+	}
 
 	return ins;
 }
 
 
-ins_t *mips_assembler(char *string) {
-	vec_t v;
-	vector_init(&v, sizeof(ins_t));
+vec_t *mips_assembler(char *string) {
+	vector_popall(&asm_code);
 
 	ins_p = string;
 
 	while(*ins_p) {
 		ins_t ins = single_instruction(ins_p);
-		vector_push(&v, &ins);
+		vector_push(&asm_code, &ins);
 	}
 
 
-	return NULL;
+	return &asm_code;
+}
+
+void register_regs() {
+	static uint32_t kvi[32];
+#define REGISTER_REG(name, idx) do {						\
+	kvi[idx] = idx;											\
+	trie_push(&kvi_set, name, &kvi[idx]);					\
+} while(0)
+
+	REGISTER_REG("$zero", 0);
+	REGISTER_REG("$at", 1);
+	REGISTER_REG("$v0", 2);
+	REGISTER_REG("$v1", 3);
+	REGISTER_REG("$a0", 4);
+	REGISTER_REG("$a1", 5);
+	REGISTER_REG("$a2", 6);
+	REGISTER_REG("$a3", 7);
+	REGISTER_REG("$t0", 8);
+	REGISTER_REG("$t1", 9);
+	REGISTER_REG("$t2", 10);
+	REGISTER_REG("$t3", 11);
+	REGISTER_REG("$t4", 12);
+	REGISTER_REG("$t5", 13);
+	REGISTER_REG("$t6", 14);
+	REGISTER_REG("$t7", 15);
+	REGISTER_REG("$s0", 16);
+	REGISTER_REG("$s1", 17);
+	REGISTER_REG("$s2", 18);
+	REGISTER_REG("$s3", 19);
+	REGISTER_REG("$s4", 20);
+	REGISTER_REG("$s5", 21);
+	REGISTER_REG("$s6", 22);
+	REGISTER_REG("$s7", 23);
+	REGISTER_REG("$t8", 24);
+	REGISTER_REG("$t9", 25);
+	REGISTER_REG("$k0", 26);
+	REGISTER_REG("$k1", 27);
+	REGISTER_REG("$gp", 28);
+	REGISTER_REG("$sp", 29);
+	REGISTER_REG("$fp", 30);
+	REGISTER_REG("$ra", 31);
 }
 
 void register_opcode() {
+	int sp = 0;
+	static opcode_value_t opv[256];
 #define REGISTER_OPCODE(a, t) do {							\
-	opcode_value_t *opv = malloc(sizeof(opcode_value_t));   \
-	opv->opc = IT_ ## a;									\
-	opv->it_type = t;										\
-	trie_push(&opcode_set, #a, opv);						\
+	opv[sp].opc = IT_ ## a;									\
+	opv[sp].it_type = t;									\
+	trie_push(&kvi_set, #a, &opv[sp ++]);					\
 } while(0)
 
 #define REGISTER_OPCODE_STD(a)			\
@@ -176,5 +286,9 @@ void register_opcode() {
 
 
 void init_assembler() {
+	register_regs();
+
 	register_opcode();
+
+	vector_init(&asm_code, sizeof(ins_t));
 }

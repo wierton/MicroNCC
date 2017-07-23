@@ -25,6 +25,12 @@ int strcnt(const char *strin, char ch);
 /* return a sub-string of `strin` which start with `ch` */
 char *strseek(const char *strin, char ch);
 
+/* return a lower case copy of a word */
+char *strcwl(char **ps);
+
+/* return a integer */
+uint32_t struint(char **ps);
+
 /* return a copy of parameter `string` */
 char *copy_string(const char *s);
 

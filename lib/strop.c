@@ -117,6 +117,44 @@ char *strseek(const char *strin, char ch) {
 		return NULL;
 }
 
+char *strcwl(char **ps) {
+	int cnt = 0;
+	char *s = *ps;
+
+	while( ('a' <= *s && *s <= 'z') || ('A' <= *s && *s <= 'Z') ) {
+		cnt ++;
+		s ++;
+	}
+
+	s = *ps;
+	*ps += cnt;
+
+	char *ret_s = malloc(sizeof(char) * cnt + 1);
+
+	ret_s[cnt] = 0;
+
+	while(cnt >= 0) {
+		if('A' <= s[cnt] && s[cnt] <= 'Z')
+			ret_s[cnt] = s[cnt] - 'A' + 'a';
+		else
+			ret_s[cnt] = s[cnt];
+		cnt --;
+	}
+
+	return ret_s;
+}
+
+uint32_t struint(char **ps) {
+	char *s = *ps;
+	uint32_t ret = 0;
+
+	while('0' <= *s && *s <= '9') {
+		ret = ret * 10 + *s - '0';
+	}
+	return ret;
+}
+
+
 /*
  * return a copy of input string which length is len + 1
  */

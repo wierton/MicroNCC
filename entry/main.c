@@ -2,8 +2,9 @@
 #include <string.h>
 #include <unistd.h>
 
-int init_library();
+void init_library();
 void init_front();
+void init_mips();
 
 /*you can get file list by declaring this variable*/
 vec_t cmd_files;
@@ -157,6 +158,9 @@ int main(int argc, char *argv[])
 
 	/*int front module*/
 	init_front();
+
+	/* init mips-back-end */
+	init_mips();
 
 	/*init your own module*/
 

@@ -132,7 +132,7 @@ reg_info_t regs[] = {
 };
 
 
-void init_mips() {
+void init_ins() {
 	reg_zero = &regs[0];
 	init_register(sizeof(regs) / sizeof(regs[0]), regs);
 }
