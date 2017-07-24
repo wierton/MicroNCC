@@ -5,6 +5,7 @@
 void init_library();
 void init_front();
 void init_mips();
+void init_sec();
 
 /*you can get file list by declaring this variable*/
 vec_t cmd_files;
@@ -161,6 +162,9 @@ int main(int argc, char *argv[])
 
 	/* init mips-back-end */
 	init_mips();
+
+	/**/
+	init_sec();
 
 	/*init your own module*/
 

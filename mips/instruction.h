@@ -1,6 +1,7 @@
 #ifndef INSTRUCTION_H
 #define INSTRUCTION_H
 
+#include "mem/mem.h"
 /*
 -
  * register: $0 - $31, 2^5
@@ -89,5 +90,54 @@ typedef struct ins_t {
 	};
 } ins_t;
 
+#define DECL_FUNC_STD(name)							\
+	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, reg_info_t *rd)
+
+#define DECL_FUNC_ST_SHAMT(name)					\
+	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t shamt)
+
+#define DECL_FUNC_ST_IMM(name)						\
+	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm)
+
+#define DECL_FUNC_ST(name)							\
+	void mips_ ## name (reg_info_t *rs, reg_info_t *rt)
+
+#define DECL_FUNC_ADDR(name)						\
+	void mips_ ## name (uint32_t addr)
+
+DECL_FUNC_STD(add);
+DECL_FUNC_STD(addu);
+DECL_FUNC_STD(sub);
+DECL_FUNC_STD(subu);
+DECL_FUNC_STD(and);
+DECL_FUNC_STD(or);
+DECL_FUNC_STD(xor);
+DECL_FUNC_STD(nor);
+DECL_FUNC_STD(slt);
+DECL_FUNC_STD(sltu);
+DECL_FUNC_STD(sllv);
+DECL_FUNC_STD(srlv);
+DECL_FUNC_STD(srav);
+
+DECL_FUNC_ST_SHAMT(sll);
+DECL_FUNC_ST_SHAMT(srl);
+DECL_FUNC_ST_SHAMT(sra);
+
+DECL_FUNC_ST_IMM(addi);
+DECL_FUNC_ST_IMM(addiu);
+DECL_FUNC_ST_IMM(andi);
+DECL_FUNC_ST_IMM(ori);
+DECL_FUNC_ST_IMM(xori);
+DECL_FUNC_ST_IMM(lui);
+DECL_FUNC_ST_IMM(lw);
+DECL_FUNC_ST_IMM(sw);
+DECL_FUNC_ST_IMM(slti);
+DECL_FUNC_ST_IMM(sltiu);
+
+DECL_FUNC_ST(beq);
+DECL_FUNC_ST(bne);
+
+DECL_FUNC_ADDR(j);
+DECL_FUNC_ADDR(jal);
 
 #endif

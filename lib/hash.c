@@ -23,7 +23,7 @@ void hash_init(hash_table_t *ht) {
 	vector_init(&(ht->full), sizeof(int));
 }
 
-void hash_push(hash_table_t *ht, const uint8_t *keybuf, size_t size, const void *value) {
+void hash_push(hash_table_t *ht, const void *keybuf, size_t size, const void *value) {
 	int key = hash_func(keybuf, size);
 	if(!ht->pool[key]) vector_push(&(ht->full), &key);
 
@@ -37,7 +37,7 @@ void hash_push(hash_table_t *ht, const uint8_t *keybuf, size_t size, const void 
 	/**/
 }
 
-void *hash_get(hash_table_t *ht, const uint8_t *keybuf, size_t size) {
+void *hash_get(hash_table_t *ht, const void *keybuf, size_t size) {
 	int key = hash_func(keybuf, size);
 	hash_element_t *he = ht->pool[key];
 	while(he) {
@@ -49,7 +49,7 @@ void *hash_get(hash_table_t *ht, const uint8_t *keybuf, size_t size) {
 	return NULL;
 }
 
-void hash_delete(hash_table_t *ht, const uint8_t *keybuf, size_t size) {
+void hash_delete(hash_table_t *ht, const void *keybuf, size_t size) {
 	int key = hash_func(keybuf, size);
 	hash_element_t *he = ht->pool[key];
 	hash_element_t *phe = NULL;

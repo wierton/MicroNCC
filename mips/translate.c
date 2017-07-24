@@ -1,15 +1,79 @@
 #include "mem/mem.h"
+#include "instruction.h"
+#include "elf/sec.h"
 #include "front/node.h"
 #include "front/ast.h"
 #include "front/scope.h"
 
 
+reg_info_t *getreg() {
+	reg_info_t *reg = select_used_register();
+	assert(reg);
+	free_reg(reg);
+	return reg;
+}
+
+
+void mips_translate_node(node_t *root);
+
+
+void mips_translate_declnspec(node_t *root) {
+	// do nothing
+}
+
+
+void mips_translate_extdecln_is_decln(node_t *root) {
+	node_t *decln = get_child_node_w(root, Decln);
+	node_t *idlist = get_child_node_w(decln, InitorDeclrList);
+
+	node_t *head = HEAD_OF(idlist);
+
+	while(head) {
+		/* push id into data */
+
+		head = head->sibling;
+	}
+}
+
+
+void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
+	node_t *compst = get_child_node_w(root, CompSt);
+
+	enter_scope();
+
+	mips_translate_node(compst);
+
+	leave_scope();
+}
+
+void mips_translate_exp_is_string(node_t *root) {
+	char *string = root->eni.str;
+	uint32_t addr = append_rodata(string, strlen(string) + 1);
+
+	uint32_t rodata_st = symtab_search(".rodata");
+
+	reg_info_t *reg = getreg();
+
+	Elf32_Rel rel;
+
+	rel.r_offset = getpc();
+	rel.r_info = ELF32_R_INFO(rodata_st, R_MIPS_HI16);
+	append_reltext(&rel);
+
+	mips_lui(NULL, reg, 0);
+
+	rel.r_offset = getpc();
+	rel.r_info = ELF32_R_INFO(rodata_st, R_MIPS_LO16);
+	append_reltext(&rel);
+	mips_addiu(reg, reg, addr);
+}
+
+void mips_translate_exp_is_exp_assignop_exp(node_t *root) {
+}
 
 
 void mips_translate_exp_is_exp_add_exp(node_t *root) {
 }
-
-
 
 
 
@@ -20,6 +84,12 @@ static node_handler_t mips_translate_handler[] = {
 
 #define NR_HANDLER ( sizeof(mips_translate_handler) / sizeof(mips_translate_handler[0]) )
 
+void mips_translate_node(node_t *root) {
+	int prod = root->production;
+	if(prod < NR_HANDLER && mips_translate_handler[prod]) {
+		mips_translate_handler[prod](root);
+	}
+}
 
 void mips_translate_free_traverse(node_t *root) {
 	int prod = root->production;

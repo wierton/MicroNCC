@@ -9,9 +9,9 @@ void mips_emit_r(uint32_t opcode, reg_info_t *rs, reg_info_t *rd, reg_info_t *rt
 	ins_t ins;
 
 	ins.val = opcode;
-	ins.R.rs = rs->idx;
-	ins.R.rd = rd->idx;
-	ins.R.rt = rt->idx;
+	ins.R.rs = rs ? rs->idx : 0;
+	ins.R.rd = rd ? rd->idx : 0;
+	ins.R.rt = rt ? rt->idx : 0;
 	ins.R.shamt = shamt;
 
 	emit_instruction(&ins, sizeof(ins_t));
@@ -21,8 +21,8 @@ void mips_emit_i(uint32_t opcode, reg_info_t *rs, reg_info_t *rt, uint32_t imm) 
 	ins_t ins;
 
 	ins.val = opcode;
-	ins.I.rs = rs->idx;
-	ins.I.rt = rt->idx;
+	ins.I.rs = rs ? rs->idx : 0;
+	ins.I.rt = rt ? rt->idx : 0;
 	ins.I.imm = imm;
 
 	emit_instruction(&ins, sizeof(ins_t));
@@ -39,27 +39,27 @@ void mips_emit_j(uint32_t opcode, uint32_t addr) {
 
 
 #define MAKE_FUNC_STD(name)							\
-	void mips ## name (reg_info_t *rs, reg_info_t *rt, reg_info_t *rd) { \
+	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, reg_info_t *rd) { \
 		mips_emit_r(IT_ ## name, rs, rt, rd, 0);		\
 	}
 
 #define MAKE_FUNC_ST_SHAMT(name)					\
-	void mips ## name (reg_info_t *rs, reg_info_t *rt, uint32_t shamt) { \
+	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t shamt) { \
 		mips_emit_r(IT_ ## name, rs, rt, reg_zero, shamt);		\
 	}
 
 #define MAKE_FUNC_ST_IMM(name)						\
-	void mips ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm) { \
+	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm) { \
 		mips_emit_i(IT_ ## name, rs, rt, imm);		\
 	}
 
 #define MAKE_FUNC_ST(name)							\
-	void mips ## name (reg_info_t *rs, reg_info_t *rt) { \
+	void mips_ ## name (reg_info_t *rs, reg_info_t *rt) { \
 		mips_emit_i(IT_ ## name, rs, rt, 0);		\
 	}
 
 #define MAKE_FUNC_ADDR(name)						\
-	void mips ## name (uint32_t addr) {				\
+	void mips_ ## name (uint32_t addr) {				\
 		mips_emit_j(IT_ ## name, addr);				\
 	}
 
