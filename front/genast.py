@@ -84,8 +84,11 @@ def genast():
         sym=get_symbol(stream)
         astenum, aststruct=get_rules(stream)
         asth=\
-        "#ifndef FRONT_AST_H\n"+\
-        "#define FRONT_AST_H\n\n"+\
+        """#ifndef FRONT_AST_H
+#define FRONT_AST_H\n\n
+#include "node.h"
+#include "syntax.h"\n\n
+"""  + \
             nonterm+\
             "\n\n"+\
             astenum+\

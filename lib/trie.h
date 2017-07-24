@@ -12,9 +12,10 @@ typedef struct trie_node_t {
 
 typedef struct trie_node_t trie_tree_t;
 
+/* push a string with extra information */
 void trie_push(trie_tree_t *root, char *s, void *p);
 
-
+/* search string */
 void *trie_search(trie_tree_t *root, char *s);
 
 #endif

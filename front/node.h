@@ -75,6 +75,11 @@ typedef struct extra_node_info_t {
 		                      // StarList, TypeQulfrList, TypeQulfr
 							  // InitorDeclr(backfilled by Spec)
 
+		struct {
+			struct uos_field_t *uf;
+			struct type_t *pdt;
+			int pbt;		  // Listor: parent node's bt
+		};
 
 		struct {
 			struct uos_field_t **puf;

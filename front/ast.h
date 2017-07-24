@@ -1,6 +1,9 @@
 #ifndef FRONT_AST_H
 #define FRONT_AST_H
 
+#include "node.h"
+#include "syntax.h"
+
 enum {
 	NONTERMINALBEGIN = 512,
 	Program,
@@ -207,9 +210,9 @@ enum {
 	AST_Exp_is_Exp_COMMA_Exp,
 	AST_Exp_is_Exp_QOP_Exp_COLON_Exp,
 	AST_Exp_is_LP_LC_StmtList_RC_RP,
-	AST_Exp_is_BAD_NODE,
 	AST_Exp_is_LC_ListorList_RC,
 	AST_Exp_is_LC_ListorList_COMMA_RC,
+	AST_Exp_is_BAD_NODE,
 	AST_FuncDef_is_error_RC,
 	AST_CompSt_is_LC_StmtList_error,
 	AST_Decln_is_DeclnSpec_error,
@@ -447,9 +450,9 @@ static ReduceRules syntax_rules[] = {
 	[AST_Exp_is_Exp_COMMA_Exp] = {3, Exp, "AST_Exp_is_Exp_COMMA_Exp", "Exp"},
 	[AST_Exp_is_Exp_QOP_Exp_COLON_Exp] = {5, Exp, "AST_Exp_is_Exp_QOP_Exp_COLON_Exp", "Exp"},
 	[AST_Exp_is_LP_LC_StmtList_RC_RP] = {5, Exp, "AST_Exp_is_LP_LC_StmtList_RC_RP", "Exp"},
-	[AST_Exp_is_BAD_NODE] = {1, Exp, "AST_Exp_is_BAD_NODE", "Exp"},
 	[AST_Exp_is_LC_ListorList_RC] = {3, Exp, "AST_Exp_is_LC_ListorList_RC", "Exp"},
 	[AST_Exp_is_LC_ListorList_COMMA_RC] = {4, Exp, "AST_Exp_is_LC_ListorList_COMMA_RC", "Exp"},
+	[AST_Exp_is_BAD_NODE] = {1, Exp, "AST_Exp_is_BAD_NODE", "Exp"},
 	[AST_FuncDef_is_error_RC] = {2, FuncDef, "AST_FuncDef_is_error_RC", "FuncDef"},
 	[AST_CompSt_is_LC_StmtList_error] = {3, CompSt, "AST_CompSt_is_LC_StmtList_error", "CompSt"},
 	[AST_Decln_is_DeclnSpec_error] = {2, Decln, "AST_Decln_is_DeclnSpec_error", "Decln"},

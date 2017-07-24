@@ -744,7 +744,7 @@ static const yytype_uint8 yydefact[] =
        0,     0,     0,     0,    50,     0,    28,     0,     0,    32,
        0,     0,     0,    41,    64,    62,    53,    18,    19,   122,
      123,   120,   125,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,   165,   124,    20,     0,
+       0,     0,     0,     0,     0,     0,   167,   124,    20,     0,
        8,    55,     0,    72,    58,    71,     0,    65,    67,     0,
       27,     0,   173,     0,    34,     0,    36,    38,    26,    33,
        0,    43,    49,    42,    47,   121,   208,     0,   142,   197,
@@ -757,7 +757,7 @@ static const yytype_uint8 yydefact[] =
        0,     0,     0,     0,     0,     0,     0,    98,   100,     0,
      101,     0,     0,   104,    93,     0,    54,     0,     0,     0,
       69,    76,    70,    77,    56,     0,    57,    25,    39,   174,
-       0,    35,     0,     0,    44,     0,   197,     0,     0,   166,
+       0,    35,     0,     0,    44,     0,   197,     0,     0,   165,
        0,     0,     0,    76,    75,     0,   200,   126,   162,   130,
      194,   131,   195,   226,     0,   160,   224,   158,   225,   159,
      223,   157,   222,   156,   221,   155,   219,   153,   220,   154,
@@ -767,7 +767,7 @@ static const yytype_uint8 yydefact[] =
        0,     0,     0,     0,   180,     0,   182,   107,   183,   108,
      184,   109,     0,     0,   169,    99,    94,   178,     0,   102,
       73,    80,     0,    84,     0,     0,    78,     0,     0,    66,
-      68,    37,    40,   175,   209,   143,     0,     0,   167,    92,
+      68,    37,    40,   175,   209,   143,     0,     0,   166,    92,
        0,   144,   227,     0,   127,   199,     0,   129,   187,     0,
      115,   191,     0,     0,     0,     0,     0,    97,    95,     0,
        0,   181,   105,   185,   110,     0,   179,    81,    85,    79,
@@ -1622,7 +1622,7 @@ static const yytype_uint8 yyr2[] =
        3,     3,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     4,     4,     3,     3,     3,     3,     3,
        3,     3,     3,     3,     3,     3,     3,     3,     3,     3,
-       3,     3,     3,     5,     5,     1,     3,     4,     2,     3,
+       3,     3,     3,     5,     5,     3,     4,     1,     2,     3,
        2,     3,     3,     2,     3,     3,     2,     2,     2,     3,
        2,     3,     2,     2,     2,     3,     7,     3,     2,     5,
        4,     3,     2,     2,     3,     3,     2,     2,     3,     4,
@@ -3377,19 +3377,19 @@ yyreduce:
 
   case 165:
 #line 383 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_BAD_NODE, &(yyloc), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_LC_ListorList_RC, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3382 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 166:
 #line 384 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_LC_ListorList_RC, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_LC_ListorList_COMMA_RC, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3388 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 167:
 #line 385 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_Exp_is_LC_ListorList_COMMA_RC, &(yyloc), (yyvsp[-3].pnd), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_Exp_is_BAD_NODE, &(yyloc), (yyvsp[0].pnd));}
 #line 3394 "front/syntax.c" /* yacc.c:1646  */
     break;
 

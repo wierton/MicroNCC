@@ -380,9 +380,9 @@ Exp
 	|Exp COMMA Exp {$$ = build_subast(AST_Exp_is_Exp_COMMA_Exp, &@$, $1, $2, $3);}
 	|Exp QOP Exp COLON Exp {$$ = build_subast(AST_Exp_is_Exp_QOP_Exp_COLON_Exp, &@$, $1, $2, $3, $4, $5);}
 	|LP LC StmtList RC RP {$$ = build_subast(AST_Exp_is_LP_LC_StmtList_RC_RP, &@$, $1, $2, $3, $4, $5);}
-	|BAD_NODE {$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, $1);}
 	|LC ListorList RC {$$ = build_subast(AST_Exp_is_LC_ListorList_RC, &@$, $1, $2, $3);}
 	|LC ListorList COMMA RC {$$ = build_subast(AST_Exp_is_LC_ListorList_COMMA_RC, &@$, $1, $2, $3, $4);}
+	|BAD_NODE {$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, $1);}
 ;
 
 /* error recovery */

@@ -189,52 +189,155 @@ void analyse_decln_is_declnspec(node_t *root) {
 	// do nothing
 }
 
+/* typedef struct {} a, b, c; // no '=' */
+void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
+	node_t *declnspec = get_child_node_w(root, DeclnSpec);
+	node_t *idlist = get_child_node_w(root, InitorDeclrList);
 
+	int qualifier = QUALIFIER_OF(declnspec);
+	type_t *dt = declnspec->dt;
 
-void backward_analyse_listor_is_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-	check_type_assignable(root->dt, exp->dt, exp);
+	node_t *head = HEAD_OF(idlist);
+
+	while(head) {
+		/* pass qualifier */
+		QUALIFIER_OF(head) = qualifier;
+		/* backfill datatype by declnspec and type size */
+		backfill_datatype(head, dt);
+		backfill_typesize(head->dt);
+
+		backward_analysis(head);
+
+		head = head->sibling;
+	}
 }
 
-void backward_analyse_initor_is_dot_id_assignop_exp(node_t *root) {
-	node_t *idnode = get_child_node_w(root, ID);
-	if(BT_OF(root) == SpecTypeUnion
-	|| BT_OF(root) == SpecTypeStruct) {
-		uos_field_t *uf = find_member(root->dt, idnode->id);
 
+/************
+ *  Listor  *
+ ************/
+
+/* Listor  -->  Exp  -->  { ListorList } */
+void check_listor_with_exp(node_t *listor, node_t *exp) {
+	node_t *listorlist = get_child_node(exp, ListorList);
+	
+	if(listorlist) {
+		exp->dt = listor->dt;
+		listorlist->dt = listor->dt;
+		backward_analysis(listorlist);
+	} else {
+		check_type_assignable(listor->dt, exp->dt, exp);
+	}
+}
+
+void backward_analyse_listor_is_exp(node_t *root) {
+	int pbt = root->eni.pbt;
+	node_t *exp = get_child_node_w(root, Exp);
+
+	/* if parent dt is struct or union */
+	if(pbt == SpecTypeStruct || pbt == SpecTypeUnion) {
+		uos_field_t *uf = root->eni.uf;
 		if(!uf) {
-			error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
+			warning_at(root, "excess elements in %s initializer", UOS_STR(pbt == SpecTypeUnion));
 		} else {
-			node_t *listor = get_child_node_w(root, Listor);
-			backward_analysis(listor);
+			check_listor_with_exp(root, exp);
+			/* bottom-up */
+			root->eni.uf = uf->next;
 		}
 	} else {
+		check_listor_with_exp(root, exp);
+	}
+}
+
+void backward_analyse_listor_is_dot_id_assignop_exp(node_t *root) {
+	int pbt = root->eni.pbt;
+	node_t *idnode = get_child_node_w(root, ID);
+
+	if(pbt != SpecTypeStruct && pbt != SpecTypeUnion) {
 		error_at(idnode, "member reference in something not a struct or union");
+		return;
+	}
+
+	uos_field_t *uf = find_member(root->eni.pdt, idnode->id);
+
+	if(!uf) {
+		error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
+	} else {
+		/* top-down */
+		node_t *exp = get_child_node_w(root, Exp);
+		root->dt = uf->dt;
+		check_listor_with_exp(root, exp);
+		/* bottom-up */
+		root->eni.uf = uf->next;
 	}
 }
 
 void backward_analyse_listor_is_lb_exp_rb_assignop_exp(node_t *root) {
-	if(BT_OF(root) == SpecTypeArray) {
-		node_t *sublistor = get_child_node_w(root, Listor);
-		sublistor->dt = root->dt->dt;
-		backward_analysis(sublistor);
-	} else {
+	int pbt = root->eni.pbt;
+	if(pbt != SpecTypeArray) {
 		node_t *exp = get_child_node_w(root, Exp);
 		error_at(exp, "array index in non-array initializer");
+		return;
+	}
+
+	node_t *exp = get_child_node_with_skip_w(root, Exp, 1);
+	check_listor_with_exp(root, exp);
+}
+
+
+/* array:  root->dt->dt compared to each Listor
+ * struct: uf->dt increasely compared to each Listor
+ * single: if head->next, report_warning
+ * */
+void backward_analyse_listorlist_is_listor(node_t *root) {
+	node_t *head = HEAD_OF(root);
+
+	int bt = BT_OF(root);
+
+	uos_field_t *uf = NULL;
+
+	if(bt == SpecTypeStruct || bt == SpecTypeUnion) {
+		uf = root->dt->uf;
+	}
+
+	while(head) {
+		head->eni.pbt = bt;
+		head->eni.pdt = root->dt;
+
+		if(bt == SpecTypeArray) {
+			head->dt = root->dt->dt;
+			backward_analysis(head);
+		} else if(bt == SpecTypeStruct) {
+			head->eni.uf = uf;
+			head->dt = uf ? uf->dt : NULL;
+			backward_analysis(head);
+			uf = head->eni.uf;
+		} else if(bt == SpecTypeUnion) {
+			head->dt = root->dt->dt;
+			backward_analysis(head);
+			head = head->sibling;
+			break;
+		} else {
+			head->dt = root->dt;
+			backward_analysis(head);
+			head = head->sibling;
+			break;
+		}
+
+		head = head->sibling;
+	}
+
+	while(head) {
+		warning_at(head, "excess elements in %s initializer", UOS_STR(bt == SpecTypeUnion));
+
+		head = head->sibling;
 	}
 }
 
-void backward_analyse_initor_is_initorlist(node_t *root) {
-	if(BT_OF(root) == SpecTypeArray) {
-		node_t *sublistor = get_child_node_w(root, Listor);
-		sublistor->dt = root->dt->dt;
-		backward_analysis(sublistor);
-	} else {
-		node_t *exp = get_child_node_w(root, Exp);
-		error_at(exp, "array index in non-array initializer");
-	}
-}
 
+/*****************
+ *  InitorDeclr  *
+ *****************/
 
 void backward_analyse_initordeclr_is_declr(node_t *root) {
 	if(QUALIFIER_OF(root) == QulfrTypedef) {
@@ -260,48 +363,25 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 		return;
 	}
 
-	node_t *listor = get_child_node_w(root, Listor);
+	node_t *exp = get_child_node_w(root, Exp);
 	node_t *declr = get_child_node_w(root, Declr);
 
 	declr->dt = root->dt;
 
-	listor->dt = declr->dt;
-	backward_analysis(listor);
+	node_t *listorlist = get_child_node(exp, ListorList);
+
+	if(listorlist) {
+		exp->dt = exp->dt;
+		listorlist->dt = root->dt;
+		backward_analysis(listorlist);
+	} else {
+		check_type_assignable(root->dt, exp->dt, exp);
+	}
 
 	push_unique_ident(declr->id, MAKE_IDENT_POINTER(0, root->dt, root));
 }
 
 
-/* typedef struct {} a, b, c; // no '=' */
-void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
-	node_t *declnspec = get_child_node_w(root, DeclnSpec);
-	node_t *iter_idl = get_child_node_w(root, InitorDeclrList);
-
-	int qualifier = QUALIFIER_OF(declnspec);
-	type_t *dt = declnspec->dt;
-
-	while(iter_idl) {
-		node_t *initordeclr = get_child_node_w(iter_idl, InitorDeclr);
-
-		// pass qualifier
-		QUALIFIER_OF(initordeclr) = qualifier;
-		// backfill datatype by declnspec and type size
-		backfill_datatype(initordeclr, dt);
-		backfill_typesize(initordeclr->dt);
-
-		backward_analysis(initordeclr);
-
-		iter_idl = get_child_node(iter_idl, InitorDeclrList);
-	}
-}
-
-
-
-
-
-/*****************
- *  InitorDeclr  *
- *****************/
 void analyse_initordeclr_is_declr(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
 
@@ -1781,7 +1861,21 @@ void analyse_exp_is_sizeof_typename(node_t *root) {
 void analyse_exp_is_cast_exp(node_t *root) {
 	node_t *type_name = get_child_node_w(root, TypeName);
 
-	// FIXME: cast struct A to struct B is illegal
+	node_t *exp = get_child_node_w(root, Exp);
+
+	/* cast Listor: (struct A) {.a = 0} */
+	node_t *listorlist = get_child_node(exp, ListorList);
+
+	if(listorlist) {
+		exp->dt = type_name->dt;
+		listorlist->dt = type_name->dt;
+		backward_analysis(listorlist);
+	} else if(BT_OF(type_name) == SpecTypeStruct
+			|| BT_OF(exp) == SpecTypeStruct) {
+		if(exp->dt != type_name->dt) {
+			error_at(type_name, "conversion to non-scalar type requested");
+		}
+	}
 
 	root->dt = type_name->dt;
 }
@@ -1976,12 +2070,8 @@ void analyse_exp_is_qop(node_t *root) {
 	assert(0);
 }
 
-void analyse_exp_is_read(node_t *root) {
-	root->dt = convert_btype_to_pointer(SpecTypeInt);
-}
-
-void analyse_exp_is_write(node_t *root) {
-	root->dt = convert_btype_to_pointer(SpecTypeVoid);
+void analyse_exp_is_listorlist(node_t *root) {
+	root->dt = convert_btype_to_pointer(SpecTypeBad);
 }
 
 
@@ -2134,6 +2224,8 @@ static node_handler_t analyse_function[] = {
 	[AST_Exp_is_Exp_ASSIGNOP_Exp] = analyse_exp_is_assignop,
 	[AST_Exp_is_Exp_EQUOP_Exp] = analyse_exp_is_equop,
 	[AST_Exp_is_Exp_COMMA_Exp] = analyse_exp_is_comma,
+	[AST_Exp_is_LC_ListorList_RC] = analyse_exp_is_listorlist,
+	[AST_Exp_is_LC_ListorList_COMMA_RC] = analyse_exp_is_listorlist,
 	[AST_Exp_is_BAD_NODE] = analyse_exp_is_badnode,
 	/* lab requirements */
 };
@@ -2159,12 +2251,14 @@ void syntax_analysis(node_t *root) {
 
 
 node_handler_t backward_analyse_function[] = {
-	[AST_Listor_is_Exp] = backward_analyse_listor_is_exp,
-	[AST_Listor_is_DOT_ID_ASSIGNOP_Exp] = backward_analyse_initor_is_dot_id_assignop_exp,
-	[AST_Listor_is_LB_Exp_RB_ASSIGNOP_Exp] = backward_analyse_listor_is_lb_exp_rb_assignop_exp,
-
+	/* InitorDeclr */
 	[AST_InitorDeclr_is_Declr] = backward_analyse_initordeclr_is_declr,
 	[AST_InitorDeclr_is_Declr_ASSIGNOP_Exp] = backward_analyse_initordeclr_is_declr_assignop_exp,
+	/* Listor */
+	[AST_Listor_is_Exp] = backward_analyse_listor_is_exp,
+	[AST_Listor_is_DOT_ID_ASSIGNOP_Exp] = backward_analyse_listor_is_dot_id_assignop_exp,
+	[AST_Listor_is_LB_Exp_RB_ASSIGNOP_Exp] = backward_analyse_listor_is_lb_exp_rb_assignop_exp,
+	[AST_ListorList_is_Listor] = backward_analyse_listorlist_is_listor,
 	/* ParaList */
 	[AST_ParaList_is_ParaDecln] = backward_analyse_funcarglist,
 	/* IsList */
