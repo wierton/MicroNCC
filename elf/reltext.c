@@ -1,5 +1,5 @@
 #include <elf.h>
-#include "mem.h"
+#include "mem/mem.h"
 
 static vec_t reltext;
 

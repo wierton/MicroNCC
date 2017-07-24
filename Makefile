@@ -5,7 +5,7 @@ CFLAGS := -c -I. -std=c11 -O0 -Wall -ggdb -MMD -include common.h # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := output
 COMPILER := compiler
-ALL_PARTS := front lib entry mips mem
+ALL_PARTS := front lib entry mips mem elf
 
 .PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)
 

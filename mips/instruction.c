@@ -1,6 +1,8 @@
 #include "instruction.h"
 #include "mem/mem.h"
 
+void emit_instruction(void *p, size_t size);
+
 reg_info_t *reg_zero;
 
 void mips_emit_r(uint32_t opcode, reg_info_t *rs, reg_info_t *rd, reg_info_t *rt, uint32_t shamt) {
@@ -12,7 +14,7 @@ void mips_emit_r(uint32_t opcode, reg_info_t *rs, reg_info_t *rd, reg_info_t *rt
 	ins.R.rt = rt->idx;
 	ins.R.shamt = shamt;
 
-	emit_instruction(ins.val);
+	emit_instruction(&ins, sizeof(ins_t));
 }
 
 void mips_emit_i(uint32_t opcode, reg_info_t *rs, reg_info_t *rt, uint32_t imm) {
@@ -23,7 +25,7 @@ void mips_emit_i(uint32_t opcode, reg_info_t *rs, reg_info_t *rt, uint32_t imm) 
 	ins.I.rt = rt->idx;
 	ins.I.imm = imm;
 
-	emit_instruction(ins.val);
+	emit_instruction(&ins, sizeof(ins_t));
 }
 
 void mips_emit_j(uint32_t opcode, uint32_t addr) {
@@ -32,7 +34,7 @@ void mips_emit_j(uint32_t opcode, uint32_t addr) {
 	ins.val = opcode;
 	ins.J.addr = addr;
 
-	emit_instruction(ins.val);
+	emit_instruction(&ins, sizeof(ins_t));
 }
 
 

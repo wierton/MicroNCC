@@ -50,8 +50,6 @@ typedef struct reg_info_t {
 
 void init_register(size_t nr_reg, reg_info_t *reg_name);
 
-void emit_instruction(uint32_t val);
-
 reg_info_t *new_reg();
 
 void free_reg(reg_info_t *reg);
