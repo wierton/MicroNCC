@@ -7,8 +7,12 @@ void init_front();
 void init_mips();
 void init_sec();
 
+void test_backend();
+
 /*you can get file list by declaring this variable*/
 vec_t cmd_files;
+
+char *output_filename;
 
 /* some global variables */
 char *current_file, *current_func;
@@ -22,10 +26,11 @@ static struct {
 	/* add your options here.
 	 * for example:
 	 */
-	[CmdPrintSyntaxTree] = {NULL, "print-syntax-tree"},
-	[CmdPrintReduceStep] = {NULL, "print-reduce-step"},
-	[CmdPreprocessOnly]  = {"E", NULL},
-	[CmdNoSemanticAnalysis]= {NULL, "no-semantic-analysis"},
+	[CmdPrintSyntaxTree]    = {NULL, "print-syntax-tree"},
+	[CmdPrintReduceStep]    = {NULL, "print-reduce-step"},
+	[CmdPreprocessOnly]     = {"E", NULL},
+	[CmdNoSemanticAnalysis] = {NULL, "no-semantic-analysis"},
+	[CmdOutput]             = {"o:", NULL},
 
 	/*----------*/
 	[CmdHelp] = {"h", "help"},
@@ -80,16 +85,16 @@ void print_help_information() {
 void load_opt(int argc, char *argv[]) {
 	for(int i = 1; i < argc; i++) {
 		int match_state = 0;
+		if(strcmp(argv[i], "--") == 0) {
+			// -- files
+			for(i++; i < argc; i++){
+				vector_push(&cmd_files, &argv[i]);
+			}
+			return;
+		}
+
 		for(int j = 0; j < NR_CMD; j++) {
 			if(argv[i][0] == '-' && argv[i][1] == '-') {
-				// -- files
-				if(!argv[i][2]) {
-					for(i++; i < argc; i++){
-						vector_push(&cmd_files, &argv[i]);
-					}
-					break;
-				}
-
 				// long opt
 				char *long_opt = cmd_args[j].long_opt;
 				if(!long_opt) continue;
@@ -101,7 +106,8 @@ void load_opt(int argc, char *argv[]) {
 						//fetch value
 						cmd_args[j].value = &argv[i][2 + len];
 					}
-					logd2("short: %s%s\n", long_opt, cmd_args[j].value);
+					logd2("long: %s%s\n", long_opt, cmd_args[j].value);
+					break;
 				}
 			}else if(argv[i][0] == '-') {
 				// short opt
@@ -123,11 +129,14 @@ void load_opt(int argc, char *argv[]) {
 							cmd_args[j].value = NULL;
 						}
 					}
-					logd2("long: %s%s\n", short_opt, cmd_args[j].value);
+					logd2("short: %s%s\n", short_opt, cmd_args[j].value);
+					break;
 				}
 			}else{
 				// files
+				logd2("file:%s\n", argv[i]);
 				match_state = 2;
+				break;
 			}
 
 		}
@@ -147,10 +156,15 @@ void parse_arguments(int argc, char *argv[]) {
 	load_opt(argc, argv);
 	if(get_cmd_onoff(CmdHelp))
 		print_help_information();
+
+	if(get_cmd_value(CmdOutput)) {
+		output_filename = get_cmd_value(CmdOutput);
+	} else {
+		output_filename = "a.out";
+	}
 }
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
 	/*dont't move it*/
 	parse_arguments(argc, argv);
 
@@ -165,6 +179,8 @@ int main(int argc, char *argv[])
 
 	/**/
 	init_sec();
+
+	test_backend();
 
 	/*init your own module*/
 

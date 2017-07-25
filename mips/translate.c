@@ -50,25 +50,23 @@ void mips_translate_exp_is_string(node_t *root) {
 	char *string = root->eni.str;
 	uint32_t addr = append_rodata(string, strlen(string) + 1);
 
-	uint32_t rodata_st = symtab_search(".rodata");
+	uint32_t rodata_st = strtab_search(".rodata");
 
 	reg_info_t *reg = getreg();
 
-	Elf32_Rel rel;
-
-	rel.r_offset = getpc();
-	rel.r_info = ELF32_R_INFO(rodata_st, R_MIPS_HI16);
-	append_reltext(&rel);
-
+	append_reltext_curpc(rodata_st, R_MIPS_HI16);
 	mips_lui(NULL, reg, 0);
 
-	rel.r_offset = getpc();
-	rel.r_info = ELF32_R_INFO(rodata_st, R_MIPS_LO16);
-	append_reltext(&rel);
+	append_reltext_curpc(rodata_st, R_MIPS_LO16);
 	mips_addiu(reg, reg, addr);
 }
 
 void mips_translate_exp_is_exp_assignop_exp(node_t *root) {
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	mips_translate_node(exp1);
+	mips_translate_node(exp2);
 }
 
 
@@ -100,3 +98,30 @@ void mips_translate_free_traverse(node_t *root) {
 		mips_translate_free_traverse(root->sibling);
 	}
 }
+
+
+void mips_translate(node_t *root) {
+	// mips_translate_free_traverse(root);
+	
+	char ch;
+	emit_instruction(&ch, 40);
+	append_rodata("what help???", 16);
+}
+
+void test_backend() {
+	extern node_t *astroot;
+	pool_t *gen_object();
+
+	mips_translate(astroot);
+
+	pool_t *pf = gen_object();
+
+	extern char *output_filename;
+
+	logd("write file\n");
+	FILE *fp = fopen(output_filename, "wb+");
+	fwrite(pf->p, pf->size, 1, fp);
+	fclose(fp);
+}
+
+

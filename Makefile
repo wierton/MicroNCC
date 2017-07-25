@@ -30,7 +30,7 @@ gdb: $(COMPILER)
 	@gdb --args $(COMPILER) $(TESTCASE)
 
 run: $(COMPILER)
-	@./$(COMPILER) $(TESTCASE)
+	@./$(COMPILER) $(TESTCASE) -o output/a.out
 
 run-preprocessor: $(COMPILER)
 	@./$(COMPILER) -E $(TESTCASE)

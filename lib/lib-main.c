@@ -5,6 +5,7 @@
  */
 
 int init_bpool();
+int init_pool();
 int init_hash();
 int init_vector();
 int init_queue();
@@ -21,6 +22,9 @@ int init_library() {
 
 	/*init vector module*/
 	init_vector();
+
+	/* init pool */
+	init_pool();
 
 	return 0;
 }

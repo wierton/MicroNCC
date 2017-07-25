@@ -1,5 +1,6 @@
-#include "mem/mem.h"
+#include "sec.h"
 
+static SecInfo text_info;
 
 static pool_t text_sec;
 
@@ -11,6 +12,17 @@ uint32_t getpc() {
 	return pool_size(&text_sec);
 }
 
+SecInfo *get_text_buffer() {
+	text_info.content = text_sec.p;
+	text_info.size = pool_size(&text_sec);
+	text_info.name = ".text";
+
+	text_info.shdr.sh_size  = pool_size(&text_sec);
+	text_info.shdr.sh_type  = SHT_PROGBITS;
+	text_info.shdr.sh_flags = SHF_ALLOC | SHF_EXECINSTR;
+
+	return &text_info;
+}
 
 void init_text() {
 	pool_init(&text_sec);

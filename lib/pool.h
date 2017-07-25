@@ -5,7 +5,7 @@
 typedef struct {
 	size_t size;
 	size_t capacity;
-	uint8_t *p;
+	void *p;
 } pool_t;
 
 

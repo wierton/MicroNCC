@@ -7,6 +7,7 @@ void pool_init(pool_t *p) {
 }
 
 void pool_push(pool_t *p, void *s, size_t size) {
+	assert(p->capacity);
 	while(p->size + size >= p->capacity) {
 		p->capacity *= 2;
 		p->p = realloc(p->p, p->capacity);
@@ -25,4 +26,25 @@ void pool_free(pool_t *p) {
 	p->capacity = 0;
 	free(p->p);
 	p->p = NULL;
+}
+
+void init_pool() {
+	pool_t p;
+	pool_init(&p);
+	uint8_t pl[256];
+	for(int i = 0; i < 256; i++)
+		pl[i] = i;
+
+	while(pool_size(&p) < 256) {
+		int ps = pool_size(&p);
+		int left_size = 256 - ps;
+		pool_push(&p, &pl[ps], rand() % left_size + 1);
+	}
+
+	assert(pool_size(&p) == 256);
+	for(int i = 0; i < 256; i++) {
+		assert(((uint8_t *)p.p)[i] == i);
+	}
+
+	pool_free(&p);
 }

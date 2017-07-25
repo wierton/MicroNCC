@@ -175,7 +175,7 @@ vec_t *mips_assembler(char *string) {
 	ins_p = string;
 
 	while(*ins_p) {
-		ins_t ins = single_instruction(ins_p);
+		ins_t ins = single_instruction();
 		vector_push(&asm_code, &ins);
 	}
 
