@@ -27,6 +27,7 @@ void erase_blank() {
 }
 
 void mips_match(char ch) {
+	erase_blank();
 	if(*ins_p != ch) {
 		report_error("expected '%c' here", ch);
 		assert(0);
@@ -42,7 +43,7 @@ uint32_t mips_decode_operand() {
 		uint32_t idx = 32;
 		ins_p ++;
 
-		if('0' <= *ins_p && *ins_p <= '9') {
+		if(is_number(*ins_p)) {
 			/* the case: $1, $23 */
 			idx = struint(&ins_p);
 		} else {
@@ -78,7 +79,10 @@ uint32_t mips_decode_std(opcode_value_t *opv) {
 	mips_match(',');
 	uint32_t rd = mips_decode_operand();
 
-	ins_t ins = {.val = opv->opc, .R = {.rs = rs, .rt = rt, .rd = rd}};
+	ins_t ins = { .val = opv->opc };
+	ins.R.rs = rs;
+	ins.R.rt = rt;
+	ins.R.rd = rd;
 
 	return ins.val;
 }
@@ -91,7 +95,10 @@ uint32_t mips_decode_st_shamt(opcode_value_t *opv) {
 	erase_blank();
 	uint32_t shamt = struint(&ins_p);
 
-	ins_t ins = {.val = opv->opc, .R = {.rs = rs, .rt = rt, .shamt = shamt}};
+	ins_t ins = { .val = opv->opc };
+	ins.R.rs = rs;
+	ins.R.rt = rt;
+	ins.R.shamt = shamt;
 
 	return ins.val;
 }
@@ -104,7 +111,10 @@ uint32_t mips_decode_st_imm(opcode_value_t *opv) {
 	erase_blank();
 	uint32_t imm = struint(&ins_p);
 
-	ins_t ins = {.val = opv->opc, .I = {.rs = rs, .rt = rt, .imm = imm}};
+	ins_t ins = { .val = opv->opc };
+	ins.I.rs = rs;
+	ins.I.rt = rt;
+	ins.I.imm = imm;
 
 	return ins.val;
 }
@@ -114,7 +124,9 @@ uint32_t mips_decode_st(opcode_value_t *opv) {
 	mips_match(',');
 	uint32_t rt = mips_decode_operand();
 
-	ins_t ins = {.val = opv->opc, .I = {.rs = rs, .rt = rt}};
+	ins_t ins = { .val = opv->opc };
+	ins.I.rs = rs;
+	ins.I.rt = rt;
 
 	return ins.val;
 }
@@ -122,7 +134,8 @@ uint32_t mips_decode_st(opcode_value_t *opv) {
 uint32_t mips_decode_addr(opcode_value_t *opv) {
 	uint32_t addr = struint(&ins_p);
 
-	ins_t ins = {.val = opv->opc, .J = {.addr = addr}};
+	ins_t ins = { .val = opv->opc };
+	ins.J.addr = addr;
 
 	return ins.val;
 }
@@ -144,6 +157,8 @@ opcode_value_t *mips_opcode() {
 
 	opcode_value_t *opv = trie_search(&kvi_set, op_s);
 
+	logd("op_s:'%s', opc:%x\n", op_s, opv->opc);
+
 	free(op_s);
 
 	return opv;
@@ -161,6 +176,7 @@ ins_t single_instruction() {
 
 	ins.val = mips_decode_handler[opv->it_type](opv);
 
+	erase_blank();
 	if(*ins_p == ';' || *ins_p == '\n') {
 		ins_p ++;
 	}
@@ -169,13 +185,14 @@ ins_t single_instruction() {
 }
 
 
-vec_t *mips_assembler(char *string) {
+vec_t *mips_assembler(const char *string) {
 	vector_popall(&asm_code);
 
-	ins_p = string;
+	ins_p = (char *)string;
 
 	while(*ins_p) {
 		ins_t ins = single_instruction();
+		logd("ins:%x\n", ins.val);
 		vector_push(&asm_code, &ins);
 	}
 
@@ -222,6 +239,7 @@ void register_regs() {
 	REGISTER_REG("$sp", 29);
 	REGISTER_REG("$fp", 30);
 	REGISTER_REG("$ra", 31);
+
 }
 
 void register_opcode() {
@@ -284,6 +302,37 @@ void register_opcode() {
 	REGISTER_OPCODE_ADDR(jal);
 }
 
+void single_instruction_test() {
+	struct {
+		const char *code;
+		ins_t ins;
+	} codes[] = {
+		{ "add \t$0,$1  ,\t\t$2;", {.R = {IT_add, 0, 2, 1, 0, 0}} },
+		{ "add \t$zero,$at  ,\t\t$v0;", {.R = {IT_add, 0, 2, 1, 0, 0}} },
+		{ "addu\t$3,$4,\t\t$5 ;", {.R = {IT_addu, 0, 5, 4, 3, 0}} },
+		{ "addu\t$v1,$a0,\t\t$a1 ;", {.R = {IT_addu, 0, 5, 4, 3, 0}} },
+		{ "sub$6,$7,$8;", {.R = {IT_sub, 0, 8, 7, 6, 0}} },
+		{ "sub$a2,$a3,$t0;", {.R = {IT_sub, 0, 8, 7, 6, 0}} },
+		{ "subu $9,$10,$11;", {.R = {IT_subu, 0, 11, 10, 9, 0}} },
+		{ "subu $t1,$t2,$t3;", {.R = {IT_subu, 0, 11, 10, 9, 0}} },
+		{ "and $12, $13 , $14;", {.R = {IT_and, 0, 14, 13, 12, 0}} },
+		{ "and $t4, $t5 , $t6;", {.R = {IT_and, 0, 14, 13, 12, 0}} },
+		{ "or\t$15\t,\t$16\t,\t$17\t;", {.R = {IT_or, 0, 17, 16, 15, 0}} },
+		{ "or\t$t7\t,\t$s0\t,\t$s1\t;", {.R = {IT_or, 0, 17, 16, 15, 0}} },
+		{ "xor\t$18\t,\t$19\t,\t$20\t;", {.R = {IT_xor, 0, 20, 19, 18, 0}} },
+		{ "xor\t$s2\t,\t$s3\t,\t$s4\t;", {.R = {IT_xor, 0, 20, 19, 18, 0}} },
+	};
+
+	for(int i = 0; i < sizeof(codes) / sizeof(codes[0]); i++) {
+		vec_t *v = mips_assembler(codes[i].code);
+		ins_t *ins = vector_ptr(v);
+		ASSERT(ins->val == codes[i].ins.val, "fail at %d\n", i);
+	}
+}
+
+void test_assembler() {
+	single_instruction_test();
+}
 
 void init_assembler() {
 	register_regs();
@@ -291,4 +340,6 @@ void init_assembler() {
 	register_opcode();
 
 	vector_init(&asm_code, sizeof(ins_t));
+
+	test_assembler();
 }

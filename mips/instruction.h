@@ -39,53 +39,47 @@
 #define IT_srav   0x07               // rd <- rt >> rs [arith]
 #define IT_jr     0x08               // PC <- rs
 /* I-type */
-#define IT_addi   (0x08 << 26)       // rt <- rs + (s)imm
-#define IT_addiu  (0x09 << 26)       // rt <- rs + (u)imm
-#define IT_andi   (0x0C << 26)       // rt <- rs & (0)imm
-#define IT_ori    (0x0D << 26)       // rt <- rs | (0)imm
-#define IT_xori   (0x0E << 26)       // rt <- rs ^ (0)imm
-#define IT_lui    (0x0F << 26)       // rt <- imm << 16
-#define IT_lw     (0x23 << 26)       // rt <- mem[rs + (s)imm]
-#define IT_sw     (0x2B << 26)       // rt -> mem[rs + (s)imm]
-#define IT_beq    (0x04 << 26)       // jmp if rs == rt
-#define IT_bne    (0x05 << 26)       // jmp if rs != rt
-#define IT_slti   (0x0A << 26)       // rt <- rs < (s)imm
-#define IT_sltiu  (0x0B << 26)       // rt <- rs < (u)imm
+#define IT_addi     (0x08 << 26)       // rt <- rs + (s)imm
+#define IT_addiu    (0x09 << 26)       // rt <- rs + (u)imm
+#define IT_andi     (0x0C << 26)       // rt <- rs & (0)imm
+#define IT_ori      (0x0D << 26)       // rt <- rs | (0)imm
+#define IT_xori     (0x0E << 26)       // rt <- rs ^ (0)imm
+#define IT_lui      (0x0F << 26)       // rt <- imm << 16
+#define IT_lw       (0x23 << 26)       // rt <- mem[rs + (s)imm]
+#define IT_sw       (0x2B << 26)       // rt -> mem[rs + (s)imm]
+#define IT_beq      (0x04 << 26)       // jmp if rs == rt
+#define IT_bne      (0x05 << 26)       // jmp if rs != rt
+#define IT_slti     (0x0A << 26)       // rt <- rs < (s)imm
+#define IT_sltiu    (0x0B << 26)       // rt <- rs < (u)imm
 /* J-type */
-#define IT_j      (0x02 << 26)       // jmp addr
-#define IT_jal    (0x03 << 26)
+#define IT_j        (0x02 << 26)       // jmp addr
+#define IT_jal      (0x03 << 26)
+#define IT_syscall  0x0c
 
 
 typedef struct ins_t {
 	union {
 		uint32_t val;
 
-#define INST_R 0  //  op := 000000
-#define INST_I 1  //  op := 001000..001111  
-#define INST_J 2  //
-
-		uint32_t op        : 6;
-#define INST_TYPE(op) 
-
 		struct {
-			uint32_t       : 6;
-			uint32_t rs    : 5;
-			uint32_t rt    : 5;
-			uint32_t rd    : 5;
-			uint32_t shamt : 5;
 			uint32_t func  : 6;
+			uint32_t shamt : 5;
+			uint32_t rd    : 5;
+			uint32_t rt    : 5;
+			uint32_t rs    : 5;
+			uint32_t op    : 6;
 		} R;
 		
 		struct {
-			uint32_t       : 6;
-			uint32_t rs    : 5;
-			uint32_t rt    : 5;
 			uint32_t imm   : 16;
+			uint32_t rt    : 5;
+			uint32_t rs    : 5;
+			uint32_t op    : 6;
 		} I;
 
 		struct {
-			uint32_t       : 6;
 			uint32_t addr  : 26;
+			uint32_t op    : 6;
 		} J;
 	};
 } ins_t;
@@ -104,6 +98,9 @@ typedef struct ins_t {
 
 #define DECL_FUNC_ADDR(name)						\
 	void mips_ ## name (uint32_t addr)
+
+#define DECL_FUNC_NONE(name)						\
+	void mips_ ## name ()
 
 DECL_FUNC_STD(add);
 DECL_FUNC_STD(addu);
@@ -139,5 +136,7 @@ DECL_FUNC_ST(bne);
 
 DECL_FUNC_ADDR(j);
 DECL_FUNC_ADDR(jal);
+
+DECL_FUNC_NONE(syscall);
 
 #endif

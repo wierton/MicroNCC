@@ -2,6 +2,14 @@
  * some functions for string operation which C library didn't support.
  */
 
+bool is_alpha(char ch) {
+	return ('a' <= ch && ch <= 'z') || ('A' <= ch && ch <= 'Z');
+}
+
+bool is_number(char ch) {
+	return '0' <= ch && ch <= '9';
+}
+
 char *sformat(const char *format, ...) {
 	char *ret_str = (char *)get_memory_pointer();
 	va_list ap;
@@ -117,11 +125,12 @@ char *strseek(const char *strin, char ch) {
 		return NULL;
 }
 
+/* copy a word from a string and set each character to lower case */
 char *strcwl(char **ps) {
 	int cnt = 0;
 	char *s = *ps;
 
-	while( ('a' <= *s && *s <= 'z') || ('A' <= *s && *s <= 'Z') ) {
+	while(is_alpha(*s) || is_number(*s)) {
 		cnt ++;
 		s ++;
 	}
@@ -131,7 +140,7 @@ char *strcwl(char **ps) {
 
 	char *ret_s = malloc(sizeof(char) * cnt + 1);
 
-	ret_s[cnt] = 0;
+	ret_s[cnt --] = 0;
 
 	while(cnt >= 0) {
 		if('A' <= s[cnt] && s[cnt] <= 'Z')
@@ -150,7 +159,9 @@ uint32_t struint(char **ps) {
 
 	while('0' <= *s && *s <= '9') {
 		ret = ret * 10 + *s - '0';
+		s ++;
 	}
+	*ps = s;
 	return ret;
 }
 

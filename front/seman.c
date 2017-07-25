@@ -1184,7 +1184,7 @@ void analyse_compspec_is_comptype_compdeclnlist(node_t *root) {
 	/* [PSH ID]: push struct id into symtab */
 	node_t *idnode = get_child_node(root, ID);
 	if(idnode) {
-		logd("PSH_ID:%s\n", idnode->id);
+		// logd("PSH_ID:%s\n", idnode->id);
 		char *id = idnode->id;
 		dt->uos_name = id;
 		push_unique_ident(

@@ -59,9 +59,15 @@ void mips_emit_j(uint32_t opcode, uint32_t addr) {
 	}
 
 #define MAKE_FUNC_ADDR(name)						\
-	void mips_ ## name (uint32_t addr) {				\
+	void mips_ ## name (uint32_t addr) {			\
 		mips_emit_j(IT_ ## name, addr);				\
 	}
+
+#define MAKE_FUNC_NONE(name)						\
+	void mips_ ## name () {							\
+		mips_emit_j(IT_ ## name, 0);				\
+	}
+
 
 MAKE_FUNC_STD(add);
 MAKE_FUNC_STD(addu);
@@ -97,6 +103,8 @@ MAKE_FUNC_ST(bne);
 
 MAKE_FUNC_ADDR(j);
 MAKE_FUNC_ADDR(jal);
+
+MAKE_FUNC_NONE(syscall);
 
 reg_info_t regs[] = {
 	{.idx = 0,  .base_weight = 2147483647, .name = "$0"},

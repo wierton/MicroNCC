@@ -1,6 +1,9 @@
 #ifndef STROP_H
 #define STROP_H
 
+bool is_alpha(char ch);
+bool is_number(char ch);
+
 /* return a format string which stored in memory alloced by malloc */
 char *sformat(const char *format, ...);
 
