@@ -4,8 +4,7 @@ void init_rodata();
 void init_strtab();
 
 
-
-void init_sec() {
+void init_elf() {
 	init_text();
 	init_reltext();
 	init_rodata();

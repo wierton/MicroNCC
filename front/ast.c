@@ -1,5 +1,6 @@
 #define __AST_C__
 #include "front-com.h"
+#undef __AST_C__
 
 // active node
 node_t *active_node;

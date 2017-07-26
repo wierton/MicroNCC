@@ -10,6 +10,10 @@ bool is_number(char ch) {
 	return '0' <= ch && ch <= '9';
 }
 
+bool is_hex(char ch) {
+	return is_number(ch) || ('a' <= ch && ch <= 'f') || ('A' <= ch && ch <= 'F');
+}
+
 char *sformat(const char *format, ...) {
 	char *ret_str = (char *)get_memory_pointer();
 	va_list ap;
@@ -64,7 +68,7 @@ char *stradd(char *s, char *t) {
 
 
 /*
- * join alist of string `strlist` by `delim`
+ * join a list of string `strlist` by `delim`
  */
 char *strjoin(char **strlist, int size, char *delim) {
 	char *p = get_memory_pointer();
@@ -194,4 +198,56 @@ int module_log(const char *format, ...) {
 	}
 #endif
 	return len;
+}
+
+
+int64_t strint(char **ps, bool *overflow) {
+	bool is_neg = false;
+	int base = 10;
+	int64_t ret = 0;
+	char *s = *ps;
+
+	if(*s == '0') {
+		s ++;
+		if(*s == 'x' || *s == 'X') {
+			s ++;
+			base = 16;
+		} else {
+			base = 8;
+		}
+	} else if(*s == '-') {
+		is_neg = true;
+	}
+
+	while(*s) {
+		int ch = *s;
+		switch(base) {
+			case 16:
+				if(is_hex(*s)) {
+					if('0' <= ch && ch <= '9')
+						ret = ret * 16 + ch - '0';
+					else if('a' <= ch && ch <= 'f')
+						ret = ret * 16 + ch + 10 - 'a';
+					else if('A' <= ch && ch <= 'F')
+						ret = ret * 16 + ch + 10 -'A';
+				}
+				break;
+			case 8:case 10:
+				if('0' <= ch && ch < '0' + base) {
+					ret = ret * base + ch - '0';
+				}
+				break;
+		}
+
+		if(ret < 0 && overflow)
+			*overflow = true;
+
+		s++;
+	}
+
+	if(is_neg) ret = -ret;
+
+	*ps = s;
+
+	return ret;
 }

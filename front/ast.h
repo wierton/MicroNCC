@@ -1,8 +1,10 @@
 #ifndef FRONT_AST_H
 #define FRONT_AST_H
 
+
 #include "node.h"
 #include "syntax.h"
+
 
 enum {
 	NONTERMINALBEGIN = 512,
@@ -148,7 +150,7 @@ enum {
 	AST_Stmt_is_SEMI,
 	AST_Stmt_is_Decln,
 	AST_Stmt_is_Exp_SEMI,
-	AST_Stmt_is_ASM_LP_STRING_LIST_RP,
+	AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI,
 	AST_Stmt_is_CompSt,
 	AST_Stmt_is_GOTO_ID_SEMI,
 	AST_Stmt_is_ID_COLON,
@@ -166,7 +168,7 @@ enum {
 	AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt,
 	AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt,
 	AST_STRING_LIST_is_STRING,
-	AST_STRING_LIST_is_STRING_STRING_LIST,
+	AST_STRING_LIST_is_STRING_LIST_STRING,
 	AST_Exp_is_ID,
 	AST_Exp_is_NUM,
 	AST_Exp_is_STRING_LIST,
@@ -388,7 +390,7 @@ static ReduceRules syntax_rules[] = {
 	[AST_Stmt_is_SEMI] = {1, Stmt, "AST_Stmt_is_SEMI", "Stmt"},
 	[AST_Stmt_is_Decln] = {1, Stmt, "AST_Stmt_is_Decln", "Stmt"},
 	[AST_Stmt_is_Exp_SEMI] = {2, Stmt, "AST_Stmt_is_Exp_SEMI", "Stmt"},
-	[AST_Stmt_is_ASM_LP_STRING_LIST_RP] = {4, Stmt, "AST_Stmt_is_ASM_LP_STRING_LIST_RP", "Stmt"},
+	[AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI] = {5, Stmt, "AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI", "Stmt"},
 	[AST_Stmt_is_CompSt] = {1, Stmt, "AST_Stmt_is_CompSt", "Stmt"},
 	[AST_Stmt_is_GOTO_ID_SEMI] = {3, Stmt, "AST_Stmt_is_GOTO_ID_SEMI", "Stmt"},
 	[AST_Stmt_is_ID_COLON] = {2, Stmt, "AST_Stmt_is_ID_COLON", "Stmt"},
@@ -406,7 +408,7 @@ static ReduceRules syntax_rules[] = {
 	[AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt] = {6, Stmt, "AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt", "Stmt"},
 	[AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt] = {7, Stmt, "AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt", "Stmt"},
 	[AST_STRING_LIST_is_STRING] = {1, STRING_LIST, "AST_STRING_LIST_is_STRING", "STRING_LIST"},
-	[AST_STRING_LIST_is_STRING_STRING_LIST] = {2, STRING_LIST, "AST_STRING_LIST_is_STRING_STRING_LIST", "STRING_LIST"},
+	[AST_STRING_LIST_is_STRING_LIST_STRING] = {2, STRING_LIST, "AST_STRING_LIST_is_STRING_LIST_STRING", "STRING_LIST"},
 	[AST_Exp_is_ID] = {1, Exp, "AST_Exp_is_ID", "Exp"},
 	[AST_Exp_is_NUM] = {1, Exp, "AST_Exp_is_NUM", "Exp"},
 	[AST_Exp_is_STRING_LIST] = {1, Exp, "AST_Exp_is_STRING_LIST", "Exp"},

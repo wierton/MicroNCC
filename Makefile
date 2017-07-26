@@ -15,7 +15,7 @@ all: $(COMPILER)
 # TESTCASE := test/more.c
 # TESTCASE := common.h
 # TESTCASE := test/macro_test.c
-TESTCASE := test/ir.3.c
+TESTCASE := test/asm.c
 
 include Makefile.build
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))
@@ -30,7 +30,7 @@ gdb: $(COMPILER)
 	@gdb --args $(COMPILER) $(TESTCASE)
 
 run: $(COMPILER)
-	@./$(COMPILER) $(TESTCASE) -o output/a.out
+	@./$(COMPILER) $(TESTCASE) -o output/a.o
 
 run-preprocessor: $(COMPILER)
 	@./$(COMPILER) -E $(TESTCASE)

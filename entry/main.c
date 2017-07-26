@@ -1,13 +1,42 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include "front/node.h"
 
 void init_library();
 void init_front();
 void init_mips();
-void init_sec();
+void init_elf();
+void gen_object();
 
-void test_backend();
+void yyparse(), print_ast(node_t *), yyrestart(FILE *), preprocessor();
+void mips_translate();
+
+/* global onoff */
+bool is_print_ast = false;
+bool is_print_reduce_step = false;
+bool is_file = false;
+
+/* line header */
+extern char *yycurline, *yytext;
+
+/* value: syntax error */
+extern bool is_syntax_error;
+
+/* option: preprocess only */
+extern bool is_only_preprocessor;
+
+/* option to forbid syntax analysis */
+bool is_no_semantic_analysis = false;
+
+/* root of syntax tree */
+extern node_t *astroot;
+
+/* current file name */
+char *global_current_filename;
+
+/* reset variable: yylines */
+void reset_yylines();
 
 /*you can get file list by declaring this variable*/
 vec_t cmd_files;
@@ -164,6 +193,60 @@ void parse_arguments(int argc, char *argv[]) {
 	}
 }
 
+void init_front_global_onoff() {
+#define SET_ONOFF(cmd, onoff) \
+	if(get_cmd_onoff(cmd)) onoff = true;
+
+	SET_ONOFF(CmdPrintSyntaxTree,    is_print_ast);
+	SET_ONOFF(CmdPrintReduceStep,    is_print_reduce_step);
+	SET_ONOFF(CmdPreprocessOnly,     is_only_preprocessor);
+	SET_ONOFF(CmdNoSemanticAnalysis, is_no_semantic_analysis);
+}
+
+void load_file() {
+	char **files = vector_ptr(&cmd_files);
+	if(vector_size(&cmd_files) == 0)
+		loge("no input files.\n");
+	else if(vector_size(&cmd_files) > 1)
+		loge("unable to handle more than one files.\n");
+	
+	global_current_filename = files[0];
+}
+
+
+void compiler(const char *file) {
+	FILE *fp = fopen(file, "r");
+	if(!fp)
+		loge("fail to open file '%s'.\n", file);
+	/*restart parser*/
+	yyrestart(fp);
+
+	/* set line header */
+	yycurline = yytext;
+
+	if(is_only_preprocessor) {
+		preprocessor();
+	}else{
+		/*lalr*/
+		is_syntax_error = false;
+
+		reset_yylines();
+
+		yyparse();
+
+		/*print ast structure*/
+		if(is_print_ast)
+			print_ast(astroot);
+
+		mips_translate(astroot);
+
+		gen_object();
+	}
+
+	fclose(fp);
+}
+
+
 int main(int argc, char *argv[]) {
 	/*dont't move it*/
 	parse_arguments(argc, argv);
@@ -174,13 +257,18 @@ int main(int argc, char *argv[]) {
 	/*int front module*/
 	init_front();
 
+	/* init elf module */
+	init_elf();
+
 	/* init mips-back-end */
 	init_mips();
 
-	/**/
-	init_sec();
+	/* load file */
+	load_file();
+	logd("load file '%s'\n", global_current_filename);
 
-	test_backend();
+	/**/
+	compiler(global_current_filename);
 
 	/*init your own module*/
 

@@ -6,19 +6,47 @@ void pool_init(pool_t *p) {
 	p->p = malloc(128);
 }
 
-void pool_push(pool_t *p, void *s, size_t size) {
+void pool_open_space_to(pool_t *p, size_t size) {
 	assert(p->capacity);
 	while(p->size + size >= p->capacity) {
 		p->capacity *= 2;
 		p->p = realloc(p->p, p->capacity);
 	}
+}
+
+void pool_push(pool_t *p, void *s, size_t size) {
+	pool_open_space_to(p, p->size + size);
 
 	memcpy(p->p + p->size, s, size);
 	p->size += size;
 }
 
+void pool_align(pool_t *p, size_t align) {
+	if(align == 0) return;
+
+	ASSERT(((align - 1) & align) == 0, "should be aligned to the power of 2\n");
+
+	int new_size = (p->size + align - 1) & (~(align - 1));
+
+	pool_open_space_to(p, new_size);
+
+	for(int i = p->size; i < new_size; i++) {
+		((uint8_t *)p->p)[i] = 0;
+	}
+
+	p->size = new_size;
+}
+
 size_t pool_size(pool_t *p) {
 	return p->size;
+}
+
+void *pool_ptr(pool_t *p) {
+	return p->p;
+}
+
+void pool_clear(pool_t *p) {
+	p->size = 0;
 }
 
 void pool_free(pool_t *p) {

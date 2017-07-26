@@ -1531,9 +1531,9 @@ void analyse_exp_is_num(node_t *root) {
 		root->eni.f32 = numnode->eni.f32;
 }
 
-void analyse_exp_is_string(node_t *root) {
+void analyse_exp_is_string_list(node_t *root) {
 	// FIXME:
-	node_t *strnode = get_child_node_w(root, STRING);
+	node_t *strnode = get_child_node_w(root, STRING_LIST);
 	root->eni.et.lrv = ExpTypeLeftValue;
 	root->dt = convert_btype_to_pointer(SpecTypeString);
 	root->eni.str = strnode->eni.str;
@@ -2184,7 +2184,7 @@ static node_handler_t analyse_function[] = {
 	/* Exp */
 	[AST_Exp_is_ID] = analyse_exp_is_id,
 	[AST_Exp_is_NUM] = analyse_exp_is_num,
-	[AST_Exp_is_STRING_LIST] = analyse_exp_is_string,
+	[AST_Exp_is_STRING_LIST] = analyse_exp_is_string_list,
 	[AST_Exp_is_LITERAL] = analyse_exp_is_literal,
 	[AST_Exp_is_LP_Exp_RP] = analyse_exp_is_lp_exp_rp,
 	[AST_Exp_is_Exp_LB_Exp_RB] = analyse_exp_is_exp_lb_exp_rb,

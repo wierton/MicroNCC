@@ -93,6 +93,9 @@ typedef struct ins_t {
 #define DECL_FUNC_ST_IMM(name)						\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm)
 
+#define DECL_FUNC_T_IMM(name)						\
+	void mips_ ## name (reg_info_t *rt, uint32_t imm)
+
 #define DECL_FUNC_ST(name)							\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt)
 
@@ -125,7 +128,9 @@ DECL_FUNC_ST_IMM(addiu);
 DECL_FUNC_ST_IMM(andi);
 DECL_FUNC_ST_IMM(ori);
 DECL_FUNC_ST_IMM(xori);
-DECL_FUNC_ST_IMM(lui);
+
+DECL_FUNC_T_IMM(lui);
+
 DECL_FUNC_ST_IMM(lw);
 DECL_FUNC_ST_IMM(sw);
 DECL_FUNC_ST_IMM(slti);
@@ -138,5 +143,7 @@ DECL_FUNC_ADDR(j);
 DECL_FUNC_ADDR(jal);
 
 DECL_FUNC_NONE(syscall);
+
+vec_t *mips_assembler(const char *string);
 
 #endif

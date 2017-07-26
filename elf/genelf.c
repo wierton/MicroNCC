@@ -2,6 +2,8 @@
 #include "sec.h"
 #include "mem/mem.h"
 
+extern char *output_filename;
+
 static Elf32_Ehdr *elf;
 
 static pool_t file;
@@ -11,6 +13,13 @@ pool_t shstrtab;
 
 /* section header table */
 vec_t shtbl;
+
+void write_to_file(const char *filename, void *p, size_t size) {
+	FILE *fp = fopen(filename, "wb+");
+	fwrite(p, size, 1, fp);
+	fclose(fp);
+}
+
 
 void fill_elf_header() {
 	Elf32_Ehdr tmp_elf;
@@ -46,13 +55,18 @@ void push_section_name(SecInfo *sec) {
 	if(sec->pshdr)
 		sec->pshdr->sh_name = pool_size(&shstrtab);
 	sec->shdr.sh_name = pool_size(&shstrtab);
-	pool_push(&shstrtab, sec->name, strlen(sec->name) + 1);
+
+	if(sec->name)
+		pool_push(&shstrtab, sec->name, strlen(sec->name) + 1);
+	else
+		pool_push(&shstrtab, "", 1);
 }
 
 void push_section_body(SecInfo *sec) {
-	if(strcmp(sec->name, ".shstrtab") == 0) {
+	if(sec->name && strcmp(sec->name, ".shstrtab") == 0) {
 		elf->e_shstrndx = vector_size(&shtbl);
 	}
+	pool_align(&file, sec->shdr.sh_addralign);
 	/* append content of this section to file */
 	sec->shdr.sh_offset = pool_size(&file);
 	pool_push(&file, sec->content, sec->size);
@@ -64,6 +78,21 @@ void push_section_body(SecInfo *sec) {
 	sec->pshdr = vector_ptr(&shtbl);
 	/* append this record into section header table */
 	vector_push(&shtbl, &(sec->shdr));
+}
+
+void push_section(SecInfo *sec) {
+	/* record section name */
+	push_section_name(sec);
+
+	/* record offset to file */
+	push_section_body(sec);
+}
+
+void push_null_section() {
+	Elf32_Shdr null_sec;
+	memset(&null_sec, 0, sizeof(Elf32_Shdr));
+
+	vector_push(&shtbl, &(null_sec));
 }
 
 void push_shstrtab_buffer() {
@@ -85,14 +114,6 @@ void push_shstrtab_buffer() {
 	push_section_body(&shstrtab_info);
 }
 
-void push_section(SecInfo *sec) {
-	/* record section name */
-	push_section_name(sec);
-
-	/* record offset to file */
-	push_section_body(sec);
-}
-
 void push_shtbl() {
 	void *p = vector_ptr(&shtbl);
 	int shnum = vector_size(&shtbl);
@@ -104,7 +125,7 @@ void push_shtbl() {
 	pool_push(&file, p, shnum * sizeof(Elf32_Shdr));
 }
 
-pool_t *gen_object() {
+void gen_object() {
 	/* 
 	 * 1. append shstrtab
 	 * 2. append section-table
@@ -120,6 +141,8 @@ pool_t *gen_object() {
 
 	fill_elf_header();
 
+	push_null_section();
+
 	SecInfo *sec[] = {
 		get_text_buffer(),
 		get_rodata_buffer(),
@@ -134,5 +157,5 @@ pool_t *gen_object() {
 	
 	push_shtbl();
 
-	return &file;
+	write_to_file(output_filename, file.p, pool_size(&file));
 }

@@ -38,34 +38,39 @@ void mips_emit_j(uint32_t opcode, uint32_t addr) {
 }
 
 
-#define MAKE_FUNC_STD(name)							\
+#define MAKE_FUNC_STD(name)								\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, reg_info_t *rd) { \
 		mips_emit_r(IT_ ## name, rs, rt, rd, 0);		\
 	}
 
-#define MAKE_FUNC_ST_SHAMT(name)					\
+#define MAKE_FUNC_ST_SHAMT(name)						\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t shamt) { \
 		mips_emit_r(IT_ ## name, rs, rt, reg_zero, shamt);		\
 	}
 
-#define MAKE_FUNC_ST_IMM(name)						\
+#define MAKE_FUNC_ST_IMM(name)							\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm) { \
-		mips_emit_i(IT_ ## name, rs, rt, imm);		\
+		mips_emit_i(IT_ ## name, rs, rt, imm);			\
 	}
 
-#define MAKE_FUNC_ST(name)							\
+#define MAKE_FUNC_T_IMM(name)							\
+	void mips_ ## name (reg_info_t *rt, uint32_t imm) { \
+		mips_emit_i(IT_ ## name, reg_zero, rt, imm);	\
+	}
+
+#define MAKE_FUNC_ST(name)								\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt) { \
-		mips_emit_i(IT_ ## name, rs, rt, 0);		\
+		mips_emit_i(IT_ ## name, rs, rt, 0);			\
 	}
 
-#define MAKE_FUNC_ADDR(name)						\
-	void mips_ ## name (uint32_t addr) {			\
-		mips_emit_j(IT_ ## name, addr);				\
+#define MAKE_FUNC_ADDR(name)							\
+	void mips_ ## name (uint32_t addr) {				\
+		mips_emit_j(IT_ ## name, addr);					\
 	}
 
-#define MAKE_FUNC_NONE(name)						\
-	void mips_ ## name () {							\
-		mips_emit_j(IT_ ## name, 0);				\
+#define MAKE_FUNC_NONE(name)							\
+	void mips_ ## name () {								\
+		mips_emit_j(IT_ ## name, 0);					\
 	}
 
 
@@ -92,7 +97,9 @@ MAKE_FUNC_ST_IMM(addiu);
 MAKE_FUNC_ST_IMM(andi);
 MAKE_FUNC_ST_IMM(ori);
 MAKE_FUNC_ST_IMM(xori);
-MAKE_FUNC_ST_IMM(lui);
+
+MAKE_FUNC_T_IMM(lui);
+
 MAKE_FUNC_ST_IMM(lw);
 MAKE_FUNC_ST_IMM(sw);
 MAKE_FUNC_ST_IMM(slti);

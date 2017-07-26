@@ -312,7 +312,7 @@ Stmt
 	:SEMI {$$ = build_subast(AST_Stmt_is_SEMI, &@$, $1);}
 	|Decln {$$ = build_subast(AST_Stmt_is_Decln, &@$, $1);}
 	|Exp SEMI {$$ = build_subast(AST_Stmt_is_Exp_SEMI, &@$, $1, $2);}
-	|ASM LP STRING_LIST RP {$$ = build_subast(AST_Stmt_is_ASM_LP_STRING_LIST_RP, &@$, $1, $2, $3, $4);}
+	|ASM LP STRING_LIST RP SEMI {$$ = build_subast(AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI, &@$, $1, $2, $3, $4, $5);}
 	|CompSt {$$ = build_subast(AST_Stmt_is_CompSt, &@$, $1);}
 	|GOTO ID SEMI {$$ = build_subast(AST_Stmt_is_GOTO_ID_SEMI, &@$, $1, $2, $3);}
 	|ID COLON {$$ = build_subast(AST_Stmt_is_ID_COLON, &@$, $1, $2);}
@@ -332,8 +332,16 @@ Stmt
 ;
 
 STRING_LIST
-	:STRING {$$ = $1;}
-	|STRING STRING_LIST {$$ = astnode_join_string($1, $2);}
+	:STRING {
+		$$ = build_nodelist_is_node(AST_STRING_LIST_is_STRING, &@1, $1);
+		$$->eni.str = $1->eni.str;
+	}
+	|STRING_LIST STRING {
+		char *join_string = stradd($1->eni.str, $2->eni.str);
+		$$ = build_nodelist_is_nodelist_node(AST_STRING_LIST_is_STRING_LIST_STRING, &@$, $1, $2);
+		free($$->eni.str);
+		$$->eni.str = join_string;
+	}
 ;
 
 Exp
