@@ -29,6 +29,10 @@ SecInfo *get_text_buffer() {
 	return &text_info;
 }
 
+void clear_text() {
+	pool_clear(&text_sec);
+}
+
 void init_text() {
 	pool_init(&text_sec);
 }

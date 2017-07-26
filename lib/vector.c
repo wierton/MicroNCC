@@ -33,7 +33,7 @@ void *vector_pop(vec_t *v) {
 	}
 }
 
-void vector_popall(vec_t *v) {
+void vector_clear(vec_t *v) {
 	v->ptr = 0;
 }
 

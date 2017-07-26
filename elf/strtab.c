@@ -44,6 +44,14 @@ SecInfo *get_strtab_buffer() {
 	return &strtab_info;
 }
 
+
+void clear_strtab() {
+	pool_clear(&strtab);
+	hash_destroy_element(&kvmap);
+
+	strtab_append(".rodata");
+}
+
 void init_strtab() {
 	pool_init(&strtab);
 	hash_init(&kvmap);

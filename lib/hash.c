@@ -65,22 +65,35 @@ void hash_delete(hash_table_t *ht, const void *keybuf, size_t size) {
 	}
 }
 
+static void free_hash_slot(hash_element_t *he) {
+	while(he) {
+		hash_element_t *curhe = he;
+		he = he->next;
+		free(curhe);
+	}
+}
+
 /*use vector full to record how many slots are in use*/
 void hash_destroy_element(hash_table_t *ht) {
 	size_t vec_n = vector_size(&(ht->full));
 	if(vec_n * 4 > HASH_SIZE) {
+		for(int i = 0; i < HASH_SIZE; i++)
+			free_hash_slot(ht->pool[i]);
 		memset(&(ht->pool), 0, sizeof(ht->pool));
 	}else{
 		int *p = ht->full.p;
 		for(int i = 0; i < vec_n; i++) {
+			free_hash_slot(ht->pool[p[i]]);
 			ht->pool[p[i]] = NULL;
 		}
 	}
 
-	vector_popall(&(ht->full));
+	vector_clear(&(ht->full));
 }
 
+
 void hash_free(hash_table_t *ht) {
+	hash_destroy_element(ht);
 	vector_free(&(ht->full));
 }
 

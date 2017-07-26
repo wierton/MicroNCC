@@ -47,6 +47,10 @@ SecInfo *get_reltext_buffer() {
 	return &reltext_info;
 }
 
+void clear_reltext() {
+	vector_clear(&reltext_sec);
+}
+
 void init_reltext() {
 	vector_init(&reltext_sec, sizeof(Elf32_Rel));
 }

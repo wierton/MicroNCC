@@ -19,4 +19,6 @@ void pool_free(pool_t *p);
 
 void pool_align(pool_t *p, size_t align);
 
+void pool_clear(pool_t *p);
+
 #endif

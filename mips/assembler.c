@@ -207,7 +207,7 @@ ins_t mips_single_instruction() {
 
 vec_t *mips_assembler(const char *string) {
 	logd("asm:'%s'\n", string);
-	vector_popall(&asm_code);
+	vector_clear(&asm_code);
 
 	ins_p = (char *)string;
 

@@ -1,3 +1,19 @@
+void clear_text();
+void clear_reltext();
+void clear_rodata();
+void clear_strtab();
+void clear_symtab();
+
+
+void clear_elf() {
+	clear_text();
+	clear_reltext();
+	clear_rodata();
+	clear_strtab();
+	clear_symtab();
+}
+
+
 void init_text();
 void init_reltext();
 void init_rodata();

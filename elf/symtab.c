@@ -18,6 +18,9 @@ void symtab_append(char *sym, Elf32_Sym *syminfo) {
 	vector_push(&symtab, syminfo);
 }
 
+void clear_symtab() {
+	vector_clear(&symtab);
+}
 
 void init_symtab() {
 	vector_init(&symtab, sizeof(Elf32_Sym));

@@ -592,7 +592,7 @@ void store_current_line_head(char *line_head) {
 void reset_yylines() {
 	yylineno = 1;
 	yycolumn = 1;
-	vector_popall(&yylines);
+	vector_clear(&yylines);
 
 	yycurline = YY_CURRENT_BUFFER->yy_ch_buf;
 	store_current_line_head(yycurline);

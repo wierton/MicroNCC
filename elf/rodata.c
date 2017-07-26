@@ -32,6 +32,10 @@ SecInfo *get_rodata_buffer() {
 	return &rodata_info;
 }
 
+void clear_rodata() {
+	pool_clear(&rodata_sec);
+}
+
 void init_rodata() {
 	pool_init(&rodata_sec);
 }
