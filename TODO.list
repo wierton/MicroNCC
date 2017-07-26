@@ -22,3 +22,4 @@
 21. typedef
 22. [END] test/scope.c: redefinition of struct member isn't detected
 23. alignment for struct and union
+24. symtab

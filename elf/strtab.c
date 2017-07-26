@@ -1,8 +1,6 @@
 #include "sec.h"
 
 
-static SecInfo strtab_info;
-
 static pool_t strtab;
 static hash_table_t kvmap;
 
@@ -34,6 +32,7 @@ uint32_t strtab_append(char *string) {
 }
 
 SecInfo *get_strtab_buffer() {
+	static SecInfo strtab_info;
 	strtab_info.content = strtab.p;
 	strtab_info.size = pool_size(&strtab);
 	strtab_info.name = ".strtab";
