@@ -15,6 +15,7 @@ reg_info_t *getreg() {
 }
 
 
+void mips_translate(node_t *root);
 void mips_translate_node(node_t *root);
 
 
@@ -43,14 +44,23 @@ void mips_translate_extdecln_is_decln(node_t *root) {
 
 void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	node_t *compst = get_child_node_w(root, CompSt);
+	node_t *declr = get_child_node_w(root, Declr);
 
 	Elf32_Sym sym = {0};
 
 	enter_scope();
 
-	uint32_t old_pc = getpc();
+	sym.st_value = getpc();
 
-	mips_translate_node(compst);
+	mips_translate(compst);
+
+	sym.st_size = getpc() - sym.st_value;
+
+	sym.st_shndx = 1;
+	sym.st_info = ELF32_ST_INFO(STB_GLOBAL, STT_FUNC);
+
+	extern Elf32_Sec _text;
+	symtab_append(declr->id, &_text, &sym);
 
 	leave_scope();
 }
@@ -98,6 +108,7 @@ void mips_translate_stmt_is_asm_stringlist(node_t *root) {
 
 
 static node_handler_t mips_translate_handler[] = {
+	[AST_FuncDef_is_DeclnSpec_Declr_CompSt] = mips_translate_funcdef_is_declnspec_declr,
 	/* Stmt */
 	[AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI] = mips_translate_stmt_is_asm_stringlist,
 	/* Exp */

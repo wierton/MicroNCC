@@ -33,4 +33,5 @@ uint32_t strtab_append(char *string) {
 
 void init_strtab() {
 	hash_init(&kvmap);
+	elfsec_append_data(&_strtab, "", 1);
 }

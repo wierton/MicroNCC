@@ -24,7 +24,7 @@ DEF_SEC(_rodata,   ".rodata",   SHT_PROGBITS,  SHF_ALLOC, 4, false);
 DEF_SEC(_rel_data, ".rel.data", SHT_REL,       SHF_NONE,  0, false);
 DEF_SEC(_rel_text, ".rel.text", SHT_PROGBITS,  SHF_NONE,  0, false);
 DEF_SEC(_shstrtab, ".shstrtab", SHT_STRTAB,    SHF_NONE,  0, true);
-DEF_SEC(_strtab,   ".strtab",   SHT_STRTAB,    SHF_NONE,  0, false);
+DEF_SEC(_strtab,   ".strtab",   SHT_STRTAB,    SHF_NONE,  0, true);
 DEF_SEC(_symtab,   ".symtab",   SHT_SYMTAB,    SHF_NONE,  0, true);
 
 

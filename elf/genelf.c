@@ -35,7 +35,7 @@ void generate_object_file() {
 
 	elfio_fill_shstrtab(&_shstrtab, sections, nr_section);
 
-	elfio_fill_symtab(&_symtab, sections, nr_section);
+	elfio_fill_symtab(&_symtab, &_strtab, sections, nr_section);
 
 	append_sections();
 

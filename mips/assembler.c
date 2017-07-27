@@ -15,6 +15,7 @@ typedef struct {
 #define IT_TYPE_T_IMM      3
 #define IT_TYPE_ST         4
 #define IT_TYPE_ADDR       5
+#define IT_TYPE_NONE       6
 } opcode_value_t;
 
 
@@ -159,6 +160,12 @@ uint32_t mips_decode_addr(opcode_value_t *opv) {
 	return ins.val;
 }
 
+uint32_t mips_decode_none(opcode_value_t *opv) {
+	ins_t ins = { .val = opv->opc };
+
+	return ins.val;
+}
+
 uint32_t (*mips_decode_handler[])(opcode_value_t *) = {
 	[IT_TYPE_STD]		= mips_decode_std,
 	[IT_TYPE_ST_SHAMT]	= mips_decode_st_shamt,
@@ -166,6 +173,7 @@ uint32_t (*mips_decode_handler[])(opcode_value_t *) = {
 	[IT_TYPE_T_IMM]		= mips_decode_t_imm,
 	[IT_TYPE_ST]		= mips_decode_st,
 	[IT_TYPE_ADDR]		= mips_decode_addr,
+	[IT_TYPE_NONE]      = mips_decode_none,
 };
 
 
@@ -291,6 +299,9 @@ void register_opcode() {
 #define REGISTER_OPCODE_ADDR(a)			\
 	REGISTER_OPCODE(a, IT_TYPE_ADDR)
 
+#define REGISTER_OPCODE_NONE(a)			\
+	REGISTER_OPCODE(a, IT_TYPE_NONE)
+
 	REGISTER_OPCODE_STD(add);
 	REGISTER_OPCODE_STD(addu);
 	REGISTER_OPCODE_STD(sub);
@@ -327,6 +338,8 @@ void register_opcode() {
 
 	REGISTER_OPCODE_ADDR(j);
 	REGISTER_OPCODE_ADDR(jal);
+
+	REGISTER_OPCODE_NONE(syscall);
 }
 
 void mips_single_instruction_test() {

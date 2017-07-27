@@ -2,6 +2,7 @@
 #define ELF_SEC_H
 
 #include <elf.h>
+#include "elfio.h"
 
 
 /*
@@ -59,6 +60,8 @@ uint32_t getpc();
 void emit_instruction(void *p, size_t size);
 
 /* symtab */
-vec_t *get_common_symtab();
+void symtab_append(char *name, Elf32_Sec *sec, Elf32_Sym *sym);
+
+void append_common_symtab_to(Elf32_Sec *sec);
 
 #endif

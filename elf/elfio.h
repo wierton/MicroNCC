@@ -57,6 +57,6 @@ void elfio_set_shstrtab(Elf32_IO *elfio, Elf32_Sec *shstrtab);
 
 void elfio_fill_shstrtab(Elf32_Sec *shstrtab, Elf32_Sec *sections[], size_t num);
 
-void elfio_fill_symtab(Elf32_Sec *shstrtab, Elf32_Sec *sections[], size_t num);
+void elfio_fill_symtab(Elf32_Sec *shstrtab, Elf32_Sec *strtab, Elf32_Sec *sections[], size_t num);
 
 #endif

@@ -1,11 +1,11 @@
 #ifndef ELF_SYMTAB_H
 #define ELF_SYMTAB_H
 
-#include <elf.h>
+#include "elfio.h"
 
 typedef struct {
-	char *name;
+	Elf32_Sec *sec;
 	Elf32_Sym *sym;
-} Elf32_WrapSym;
+} Elf32_RelSym;
 
 #endif

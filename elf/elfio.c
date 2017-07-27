@@ -1,4 +1,5 @@
 #include "elfio.h"
+#include "secapi.h"
 
 void elfio_init(Elf32_IO *elfio) {
 	/* : file stream */
@@ -87,13 +88,14 @@ void elfio_fill_shstrtab(Elf32_Sec *shstrtab, Elf32_Sec *sections[], size_t num)
 }
 
 
-void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *sections[], size_t num) {
+void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *strtab, Elf32_Sec *sections[], size_t num) {
 	/* the first symbol */
 	Elf32_Sym *z_sym = zalloc(sizeof(Elf32_Sym));
 	elfsec_append_data(symtab, z_sym, sizeof(Elf32_Sym));
 	free(z_sym);
 
 	symtab->sh.sh_entsize = sizeof(Elf32_Sym);
+	symtab->sh.sh_link = strtab->idx;
 
 	for(int i = 0; i < num; i++) {
 		if( sections[i]->idx <= 0
@@ -106,12 +108,14 @@ void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *sections[], size_t num) {
 		sym.st_name = 0;
 		sym.st_value = 0;
 		sym.st_size = 0;
-		sym.st_info = ELF32_R_INFO(STB_LOCAL, STT_SECTION);
+		sym.st_info = ELF32_ST_INFO(STB_LOCAL, STT_SECTION);
 		sym.st_other = 0;
 		sym.st_shndx = sections[i]->idx;
 
 		elfsec_append_data(symtab, &sym, sizeof(Elf32_Sym));
 	}
+
+	append_common_symtab_to(symtab);
 }
 
 /* set the elf header to common case */

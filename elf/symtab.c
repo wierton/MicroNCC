@@ -13,22 +13,32 @@ typedef struct {
 } Elf32_Sym;
 */
 
-extern Elf32_Sec _symtab;
+static vec_t symtab;
+static vec_t rel_table;
 
-vec_t symtab;
-
-void symtab_append(char *name, Elf32_Sym *sym) {
+void symtab_append(char *name, Elf32_Sec *sec, Elf32_Sym *sym) {
 	sym->st_name = strtab_append(name);
-
 	vector_push(&symtab, sym);
+
+	Elf32_RelSym rel_sym = {.sec = sec, .sym = vector_ptr(&symtab)};
+	vector_push(&rel_table, &rel_sym);
 }
 
-vec_t *get_common_symtab() {
-	return &symtab;
+void append_common_symtab_to(Elf32_Sec *sec) {
+	Elf32_RelSym *rel_sym_ptr = vector_ptr(&rel_table);
+	size_t num = vector_size(&rel_table);
+	for(int i = 0; i < num; i++) {
+		rel_sym_ptr[i].sym->st_shndx = rel_sym_ptr[i].sec->idx;
+	}
+
+	size_t size = vector_size(&symtab) * sizeof(Elf32_Sym);
+	elfsec_append_data(sec, vector_ptr(&symtab), size);
 }
 
 
 void init_symtab() {
 	vector_init(&symtab, sizeof(Elf32_Sym));
+
+	vector_init(&rel_table, sizeof(Elf32_RelSym));
 }
 
