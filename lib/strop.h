@@ -40,4 +40,7 @@ char *copy_string(const char *s);
 /* return a copy of input string which length is len + 1 */
 char *copy_string_l(const char *s, size_t len);
 
+/* dump the memory */
+void hexdump(const char *buf, int len);
+
 #endif

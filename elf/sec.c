@@ -45,6 +45,7 @@ void elfsec_clear_data(Elf32_Sec *sec) {
 void elfsec_append_data(Elf32_Sec *sec, void *p, size_t size) {
 	pool_t *content = elfsec_get_content(sec);
 
+	logd("sec_append:%s, %lu\n", (char *)p, size);
 	pool_push(content, p, size);
 	
 	Elf32_Shdr *sec_header = elfsec_get_header(sec);

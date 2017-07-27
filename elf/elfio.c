@@ -6,8 +6,10 @@ void elfio_init(Elf32_IO *elfio) {
 	pool_resize(&elfio->stream, sizeof(Elf32_Ehdr));
 
 	/* section: string table, this section is maintained by lib */
-	elfio->sec_strtab.name = ".shstrtab";
 	elfsec_init(&elfio->sec_strtab);
+	elfio->sec_strtab.name = ".shstrtab";
+	elfio->sec_strtab.sh.sh_type = SHT_STRTAB;
+	elfio->sec_strtab.sh.sh_flags = 0;
 
 	/* section header table */
 	vector_init(&elfio->sh_table, sizeof(Elf32_Shdr));
@@ -75,7 +77,6 @@ void elfio_append_shstrtab(Elf32_IO *elfio) {
 	Elf32_Sec *shstrtab = elfio_get_header_string_table(elfio);
 
 	elfio_append_section(elfio, shstrtab);
-
 }
 
 /* set the elf header to common case */
@@ -107,13 +108,10 @@ void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
 	/* prepare data */
 	char *sec_name = sec->name;
 
-	void *sec_content_ptr = elfsec_get_content_ptr(sec);
-	size_t sec_content_size = elfsec_get_content_size(sec);
-
 	Elf32_Shdr *sec_header = elfsec_get_header(sec);
 
 	Elf32_Sec *shstrtab = elfio_get_header_string_table(elfio);
-	pool_t *stream_ptr = elfio_get_stream(elfio);
+	pool_t *stream = elfio_get_stream(elfio);
 
 	/* append section name to section header string table */
 	sec_header->sh_name = elfsec_get_content_size(shstrtab);
@@ -124,12 +122,17 @@ void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
 		elfsec_append_data(shstrtab, "", 1);
 
 	/* align file stream */
-	pool_align(stream_ptr, sec_header->sh_addralign);
+	pool_align(stream, sec_header->sh_addralign);
 	/* append content of this section to file */
-	sec_header->sh_offset = pool_size(stream_ptr);
-	pool_push(stream_ptr, sec_content_ptr, sec_content_size);
+	sec_header->sh_offset = pool_size(stream);
+
+	/* push content into stream */
+	void *sec_content_ptr = elfsec_get_content_ptr(sec);
+	size_t sec_content_size = elfsec_get_content_size(sec);
+
+	pool_push(stream, sec_content_ptr, sec_content_size);
 	/* align again */
-	pool_align(stream_ptr, sec_header->sh_addralign);
+	pool_align(stream, sec_header->sh_addralign);
 
 	logd("section:%s, offset:%d, size:%d\n",
 			sec->name, sec_header->sh_offset,

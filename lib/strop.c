@@ -251,3 +251,23 @@ int64_t strint(char **ps, bool *overflow) {
 
 	return ret;
 }
+
+void hexdump(const char *buf, int len) {
+	int i, j;
+	for(i = 0; i < len; i+=8) {
+		printf("%02hx: ", i);
+		for(j = i; j < i+8; j++) {
+			printf(j<len?"%02hhx ":"   ", buf[j]);
+		}
+
+		printf("|");
+
+		for(j = i; j < i+8; j++) {
+			if(32 <= buf[j] && buf[j] <= 126)
+				printf(j<len?"%c":" ", buf[j]);
+			else
+				printf(j<len?".":" ");
+		}
+		printf("|\n");
+	}
+}
