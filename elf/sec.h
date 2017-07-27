@@ -35,7 +35,6 @@
 +----------+---------------+-------------------------+
 */
 
-#define SHF_NONE 0
 
 typedef struct {
 	void *content;
@@ -44,6 +43,9 @@ typedef struct {
 	Elf32_Shdr *pshdr;
 	Elf32_Shdr shdr;
 } SecInfo;
+
+/* .data */
+uint32_t data_append(void *p, size_t size);
 
 /* .rel.text */
 void append_reltext(Elf32_Rel *rel);
@@ -55,7 +57,7 @@ uint32_t append_rodata(void *p, size_t size);
 
 SecInfo *get_rodata_buffer();
 
-/* strtab */
+/* .strtab */
 uint32_t strtab_search(char *string);
 
 uint32_t strtab_append(char *string);

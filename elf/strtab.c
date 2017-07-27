@@ -1,7 +1,7 @@
-#include "sec.h"
+#include "elfio.h"
 
+extern Elf32_Sec _strtab;
 
-static pool_t strtab;
 static hash_table_t kvmap;
 
 
@@ -22,39 +22,12 @@ uint32_t strtab_append(char *string) {
 
 	int len = strlen(string) + 1;
 
-	addr = pool_size(&strtab);
+	addr = elfsec_get_content_size(&_strtab);
 
-	pool_push(&strtab, string, len);
+	elfsec_append_data(&_strtab, string, len);
 
 	hash_push(&kvmap, string, len, (void *)(intptr_t)~addr);
 
 	return addr;
 }
 
-SecInfo *get_strtab_buffer() {
-	static SecInfo strtab_info;
-	strtab_info.content = strtab.p;
-	strtab_info.size = pool_size(&strtab);
-	strtab_info.name = ".strtab";
-
-	strtab_info.shdr.sh_size  = pool_size(&strtab);
-	strtab_info.shdr.sh_type  = SHT_STRTAB;
-	strtab_info.shdr.sh_flags = SHF_NONE;
-
-	return &strtab_info;
-}
-
-
-void clear_strtab() {
-	pool_clear(&strtab);
-	hash_destroy_element(&kvmap);
-
-	strtab_append(".rodata");
-}
-
-void init_strtab() {
-	pool_init(&strtab);
-	hash_init(&kvmap);
-
-	strtab_append(".rodata");
-}

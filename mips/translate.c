@@ -30,7 +30,11 @@ void mips_translate_extdecln_is_decln(node_t *root) {
 	node_t *head = HEAD_OF(idlist);
 
 	while(head) {
-		/* push id into data */
+		/* head:InitorDeclr, push id into data */
+		Elf32_Sym syminfo;
+		syminfo.st_value = data_append(&syminfo, head->dt->w);
+		syminfo.st_size = head->dt->w;
+		syminfo.st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
 
 		head = head->sibling;
 	}

@@ -1,5 +1,5 @@
-#include "sec.h"
 #include "mem/mem.h"
+#include "elfio.h"
 
 /*
 #define R_MIPS_16		1	 Direct 16 bit 
@@ -21,12 +21,12 @@
 #define R_MIPS_GPREL32	12	 GP relative 32 bit 
 */
 
-static SecInfo reltext_info;
+uint32_t getpc();
 
-static vec_t reltext_sec;
+extern Elf32_Sec _rel_text;
 
 void append_reltext(Elf32_Rel *rel) {
-	vector_push(&reltext_sec, rel);
+	elfsec_append_data(&_rel_text, rel, sizeof(Elf32_Rel));
 }
 
 void append_reltext_curpc(uint32_t sym, uint32_t type) {
@@ -34,23 +34,7 @@ void append_reltext_curpc(uint32_t sym, uint32_t type) {
 
 	rel.r_offset = getpc();
 	rel.r_info = ELF32_R_INFO(sym, type);
-	vector_push(&reltext_sec, &rel);
+
+	elfsec_append_data(&_rel_text, &rel, sizeof(Elf32_Rel));
 }
 
-SecInfo *get_reltext_buffer() {
-	reltext_info.content = reltext_sec.p;
-	reltext_info.size = vector_size(&reltext_sec) * sizeof(Elf32_Rel);
-	reltext_info.name = ".rel.text";
-
-	reltext_info.shdr.sh_size = reltext_info.size;
-
-	return &reltext_info;
-}
-
-void clear_reltext() {
-	vector_clear(&reltext_sec);
-}
-
-void init_reltext() {
-	vector_init(&reltext_sec, sizeof(Elf32_Rel));
-}

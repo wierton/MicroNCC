@@ -1,0 +1,49 @@
+#ifndef ELFIO_H
+#define ELFIO_H
+
+#include <elf.h>
+
+typedef struct {
+	char *name;
+	Elf32_Shdr sh;             // section header
+	pool_t content;            // content
+} Elf32_Sec;
+
+typedef struct {
+	pool_t stream;
+
+	vec_t sh_table;            // section header table
+
+	Elf32_Sec sec_strtab;      // maintained by lib api
+} Elf32_IO;
+
+/* elfsec */
+void elfsec_init(Elf32_Sec *sec);
+
+void elfsec_init_content(Elf32_Sec *sec);
+
+void elfsec_free(Elf32_Sec *sec);
+
+void elfsec_clear_data(Elf32_Sec *sec);
+
+void elfsec_align_data(Elf32_Sec *sec, int align);
+
+void *elfsec_get_content_ptr(Elf32_Sec *sec);
+
+size_t elfsec_get_content_size(Elf32_Sec *sec);
+
+Elf32_Shdr *elfsec_get_header(Elf32_Sec *sec);
+
+void elfsec_append_data(Elf32_Sec *sec, void *p, size_t size);
+
+/* elfio */
+
+void elfio_init(Elf32_IO *elfio);
+
+void elfio_free(Elf32_IO *elfio);
+
+void elfio_set_header(Elf32_IO *elfio);
+
+void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec);
+
+#endif

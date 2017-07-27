@@ -71,6 +71,7 @@ typedef struct extra_node_info_t {
 		struct {
 			int ct;
 			int qulfr;
+			int st_info;
 		};                    // TypeSpec, DeclnSpec
 		                      // StarList, TypeQulfrList, TypeQulfr
 							  // InitorDeclr(backfilled by Spec)
@@ -150,7 +151,7 @@ typedef struct node_t {
 	struct node_t *last_child;
 	extra_node_info_t eni; // extra node info
 
-
+	/*---------------------------------------------------------*/
 	location_t location;   // position of this token 
 } node_t;
 
@@ -169,8 +170,6 @@ typedef struct node_t {
 #define QUALIFIER_OF(a) a->eni.qulfr
 
 #define REG_OF(a) a->eni.addr.reg
-
-
 
 
 typedef void (*node_handler_t)(node_t *);

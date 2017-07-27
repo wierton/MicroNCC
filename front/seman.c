@@ -354,8 +354,8 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 	} else {
 		push_unique_ident(root->id, MAKE_IDENT_POINTER(0, root->dt, root));
 	}
-
 }
+
 
 void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 	if(QUALIFIER_OF(root) == QulfrTypedef) {
