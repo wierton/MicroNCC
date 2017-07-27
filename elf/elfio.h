@@ -4,13 +4,14 @@
 #include <elf.h>
 
 typedef struct {
+	int idx;
 	char *name;
 	Elf32_Shdr sh;             // section header
 	pool_t content;            // content
 } Elf32_Sec;
 
 typedef struct {
-	pool_t stream;
+	pool_t stream;             // file stream
 
 	vec_t sh_table;            // section header table
 

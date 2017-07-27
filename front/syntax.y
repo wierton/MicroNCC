@@ -334,7 +334,7 @@ Stmt
 STRING_LIST
 	:STRING {
 		$$ = build_nodelist_is_node(AST_STRING_LIST_is_STRING, &@1, $1);
-		$$->eni.str = $1->eni.str;
+		$$->eni.str = copy_string($1->eni.str);
 	}
 	|STRING_LIST STRING {
 		char *join_string = stradd($1->eni.str, $2->eni.str);

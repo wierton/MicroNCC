@@ -103,8 +103,7 @@ dec              ([1-9][0-9]*|0)[lLuU]?
 hex              0[xX][0-9a-fA-F]+
 oct              0[0-7]+
 invalidnum       \.*[0-9][_a-zA-Z0-9\.]*
-singlestring     \"([^\"]*(\\\")?)*\"
-string           {singlestring}([ \t\r\n]*{singlestring})*
+string           \"([^\"]*(\\\")?)*\"
 literal          \'([^\']*(\\\')?)*\'
 id               [_a-zA-Z][_a-zA-Z0-9]*
 nb               [ \t\f\r]*

@@ -1,6 +1,6 @@
 #include "instruction.h"
 #include "front/error.h"
-#include "elf/sec.h"
+#include "elf/secapi.h"
 
 
 /* key-value-info set */

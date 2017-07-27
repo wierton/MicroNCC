@@ -17,7 +17,8 @@ void generate_object_file() {
 	elfio_set_header(&elfio);
 
 	for(int i = 0; i < nr_section; i++) {
-		elfio_append_section(&elfio, sections[i]);
+		if(elfsec_get_content_size(sections[i]) > 0)
+			elfio_append_section(&elfio, sections[i]);
 	}
 
 	elfio_append_shstrtab(&elfio);

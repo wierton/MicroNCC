@@ -1,6 +1,6 @@
 #include "mem/mem.h"
 #include "instruction.h"
-#include "elf/sec.h"
+#include "elf/secapi.h"
 #include "front/node.h"
 #include "front/ast.h"
 #include "front/scope.h"

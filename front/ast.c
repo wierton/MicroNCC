@@ -264,13 +264,13 @@ void print_ast(node_t *root) {
 	}else if(root->token == STRING) {
 		printf("STRING:%s", root->eni.str);
 	}else if(root->token == STRING_LIST) {
-		printf("STRING:%s", root->eni.str);
+		printf("STRING_LIST:%s", root->eni.str);
 	}else if(root->token == NUM) {
 		switch(root->dt->bt) {
-			case SpecTypeInt32:
+			case SpecTypeInt:
 				printf("NUM:%d", root->eni.i32);
 				break;
-			case SpecTypeFloat32:
+			case SpecTypeFloat:
 				printf("NUM:%f", root->eni.f32);
 				break;
 			default:

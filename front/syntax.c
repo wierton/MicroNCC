@@ -3109,7 +3109,7 @@ yyreduce:
 #line 335 "front/syntax.y" /* yacc.c:1646  */
     {
 		(yyval.pnd) = build_nodelist_is_node(AST_STRING_LIST_is_STRING, &(yylsp[0]), (yyvsp[0].pnd));
-		(yyval.pnd)->eni.str = (yyvsp[0].pnd)->eni.str;
+		(yyval.pnd)->eni.str = copy_string((yyvsp[0].pnd)->eni.str);
 	}
 #line 3115 "front/syntax.c" /* yacc.c:1646  */
     break;

@@ -134,12 +134,12 @@ void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
 	/* align again */
 	pool_align(stream, sec_header->sh_addralign);
 
-	logd("section:%s, offset:%d, size:%d\n",
-			sec->name, sec_header->sh_offset,
-			sec_header->sh_size);
+	// logd("section:%s, offset:%d, size:%d\n", sec->name, sec_header->sh_offset, sec_header->sh_size);
 
 	/* append section header to section header table */
 	vec_t *sh_table_ptr = elfio_get_section_header_table(elfio);
+	/* set idx */
+	sec->idx = vector_size(sh_table_ptr);
 	/* append this record into section header table */
 	vector_push(sh_table_ptr, elfsec_get_header(sec));
 }

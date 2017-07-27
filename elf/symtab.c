@@ -1,4 +1,6 @@
-#include "sec.h"
+#include "elfio.h"
+#include "secapi.h"
+#include "symtab.h"
 
 /*
 typedef struct {
@@ -11,10 +13,25 @@ typedef struct {
 } Elf32_Sym;
 */
 
-static vec_t symtab;
+static vec_t rel_tbl;
 
-void symtab_append(char *sym, Elf32_Sym *syminfo) {
-	syminfo->st_name = strtab_append(sym);
-	vector_push(&symtab, syminfo);
+extern Elf32_Sec _symtab;
+
+void symtab_append(char *name, Elf32_Sym *sym) {
+	sym->st_name = strtab_append(name);
+
+	Elf32_WrapSym wrapsym;
+
+	wrapsym.name = name;
+	wrapsym.sym = elfsec_get_content_ptr(&_symtab);
+
+	elfsec_append_data(&_symtab, sym, sizeof(Elf32_Sym));
+
+	vector_push(&rel_tbl, &wrapsym);
+}
+
+
+void init_symtab() {
+	vector_init(&rel_tbl, sizeof(Elf32_WrapSym));
 }
 

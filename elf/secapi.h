@@ -36,14 +36,6 @@
 */
 
 
-typedef struct {
-	void *content;
-	size_t size;
-	char *name;
-	Elf32_Shdr *pshdr;
-	Elf32_Shdr shdr;
-} SecInfo;
-
 /* .data */
 uint32_t data_append(void *p, size_t size);
 
@@ -55,7 +47,6 @@ void append_reltext_curpc(uint32_t sym, uint32_t type);
 /* .rodata */
 uint32_t append_rodata(void *p, size_t size);
 
-SecInfo *get_rodata_buffer();
 
 /* .strtab */
 uint32_t strtab_search(char *string);
@@ -67,6 +58,5 @@ uint32_t getpc();
 
 void emit_instruction(void *p, size_t size);
 
-SecInfo *get_text_buffer();
 
 #endif

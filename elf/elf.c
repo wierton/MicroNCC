@@ -1,5 +1,6 @@
 #include "elfio.h"
 
+void init_symtab();
 
 #define SHF_NONE 0
 
@@ -26,14 +27,12 @@ DEF_SEC(_rel_text, ".rel.text", SHT_PROGBITS,  SHF_NONE,  0);
 
 Elf32_Sec *sections[] ={
 	& _text,
-	/*
 	& _data,
 	& _bss,
 	& _rodata,
 	& _symtab,
 	& _rel_data,
 	& _rel_text,
-	*/
 };
 
 
@@ -44,4 +43,6 @@ void init_elf() {
 	for(int i = 0; i < nr_section; i++) {
 		elfsec_init_content(sections[i]);
 	}
+
+	init_symtab();
 }
