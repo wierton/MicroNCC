@@ -25,13 +25,15 @@ DEF_SEC(_rel_text, ".rel.text", SHT_PROGBITS,  SHF_NONE,  0);
 
 
 Elf32_Sec *sections[] ={
-	& _bss,
-	& _data,
 	& _text,
+	/*
+	& _data,
+	& _bss,
 	& _rodata,
 	& _symtab,
 	& _rel_data,
 	& _rel_text,
+	*/
 };
 
 
