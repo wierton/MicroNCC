@@ -58,5 +58,7 @@ uint32_t getpc();
 
 void emit_instruction(void *p, size_t size);
 
+/* symtab */
+vec_t *get_common_symtab();
 
 #endif

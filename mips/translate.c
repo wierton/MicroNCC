@@ -44,7 +44,11 @@ void mips_translate_extdecln_is_decln(node_t *root) {
 void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	node_t *compst = get_child_node_w(root, CompSt);
 
+	Elf32_Sym sym = {0};
+
 	enter_scope();
+
+	uint32_t old_pc = getpc();
 
 	mips_translate_node(compst);
 

@@ -5,12 +5,6 @@ void elfio_init(Elf32_IO *elfio) {
 	pool_init(&elfio->stream);
 	pool_resize(&elfio->stream, sizeof(Elf32_Ehdr));
 
-	/* section: string table, this section is maintained by lib */
-	elfsec_init(&elfio->sec_strtab);
-	elfio->sec_strtab.name = ".shstrtab";
-	elfio->sec_strtab.sh.sh_type = SHT_STRTAB;
-	elfio->sec_strtab.sh.sh_flags = 0;
-
 	/* section header table */
 	vector_init(&elfio->sh_table, sizeof(Elf32_Shdr));
 
@@ -21,14 +15,12 @@ void elfio_init(Elf32_IO *elfio) {
 	/* push a null section */
 	void *p = vector_new(&elfio->sh_table);
 	memset(p, 0, sizeof(Elf32_Shdr));
-	elfsec_append_data(&elfio->sec_strtab, "", 1);
 }
 
 
 void elfio_free(Elf32_IO *elfio) {
+	pool_free(&elfio->stream);
 	vector_free(&elfio->sh_table);
-
-	elfsec_free(&elfio->sec_strtab);
 }
 
 
@@ -42,10 +34,6 @@ Elf32_Ehdr *elfio_get_header(Elf32_IO *elfio) {
 
 vec_t *elfio_get_section_header_table(Elf32_IO *elfio) {
 	return &elfio->sh_table;
-}
-
-Elf32_Sec *elfio_get_header_string_table(Elf32_IO *elfio) {
-	return &(elfio->sec_strtab);
 }
 
 
@@ -63,20 +51,67 @@ void elfio_write_to_file(Elf32_IO *elfio, const char *file) {
 	fclose(fp);
 }
 
-void elfio_append_shstrtab(Elf32_IO *elfio) {
-	vec_t *sh_table_ptr = elfio_get_section_header_table(elfio);
-
-	/* set index of header string table */
-	uint32_t sh_idx = vector_size(sh_table_ptr);
-
+void elfio_set_shstrtab(Elf32_IO *elfio, Elf32_Sec *shstrtab) {
 	Elf32_Ehdr *elf = elfio_get_header(elfio);
 
-	elf->e_shstrndx = sh_idx;
+	elf->e_shstrndx = shstrtab->idx;
+}
 
-	/* append section */
-	Elf32_Sec *shstrtab = elfio_get_header_string_table(elfio);
+void elfio_set_section_index(Elf32_Sec *sections[], size_t num) {
+	int idx = 1;
+	for(int i = 0; i < num; i++) {
+		if(elfsec_get_content_size(sections[i]) > 0
+			|| sections[i]->important)
+			sections[i]->idx = idx ++;
+	}
+}
 
-	elfio_append_section(elfio, shstrtab);
+void elfio_fill_shstrtab(Elf32_Sec *shstrtab, Elf32_Sec *sections[], size_t num) {
+	elfsec_append_data(shstrtab, "", 1);
+
+	for(int i = 0; i < num; i++) {
+		if(sections[i]->idx <= 0)
+			continue;
+
+		Elf32_Shdr *shdr = elfsec_get_header(sections[i]);
+
+		/* append section name to section header string table */
+		char *sec_name = sections[i]->name;
+		shdr->sh_name = elfsec_get_content_size(shstrtab);
+
+		if(sec_name)
+			elfsec_append_data(shstrtab, sec_name, strlen(sec_name) + 1);
+		else
+			elfsec_append_data(shstrtab, "", 1);
+	}
+}
+
+
+void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *sections[], size_t num) {
+	/* the first symbol */
+	Elf32_Sym *z_sym = zalloc(sizeof(Elf32_Sym));
+	elfsec_append_data(symtab, z_sym, sizeof(Elf32_Sym));
+	free(z_sym);
+
+	symtab->sh.sh_entsize = sizeof(Elf32_Sym);
+
+	for(int i = 0; i < num; i++) {
+		if( sections[i]->idx <= 0
+		|| !( sections[i]->sh.sh_type & (SHT_PROGBITS | SHT_NOBITS) ) ) {
+			continue;
+		}
+
+		/* record it into symtab */
+		Elf32_Sym sym;
+		sym.st_name = 0;
+		sym.st_value = 0;
+		sym.st_size = 0;
+		sym.st_info = ELF32_R_INFO(STB_LOCAL, STT_SECTION);
+		sym.st_other = 0;
+		sym.st_shndx = sections[i]->idx;
+
+		elfsec_append_data(symtab, &sym, sizeof(Elf32_Sym));
+	}
 }
 
 /* set the elf header to common case */
@@ -101,25 +136,11 @@ void elfio_set_header(Elf32_IO *elfio) {
 	elf->e_ehsize = sizeof(Elf32_Ehdr);
 }
 
-void elfio_append_null_section(Elf32_IO *elfio) {
-}
-
 void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
 	/* prepare data */
-	char *sec_name = sec->name;
-
 	Elf32_Shdr *sec_header = elfsec_get_header(sec);
 
-	Elf32_Sec *shstrtab = elfio_get_header_string_table(elfio);
 	pool_t *stream = elfio_get_stream(elfio);
-
-	/* append section name to section header string table */
-	sec_header->sh_name = elfsec_get_content_size(shstrtab);
-
-	if(sec_name)
-		elfsec_append_data(shstrtab, sec_name, strlen(sec_name) + 1);
-	else
-		elfsec_append_data(shstrtab, "", 1);
 
 	/* align file stream */
 	pool_align(stream, sec_header->sh_addralign);
@@ -138,8 +159,6 @@ void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
 
 	/* append section header to section header table */
 	vec_t *sh_table_ptr = elfio_get_section_header_table(elfio);
-	/* set idx */
-	sec->idx = vector_size(sh_table_ptr);
 	/* append this record into section header table */
 	vector_push(sh_table_ptr, elfsec_get_header(sec));
 }

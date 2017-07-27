@@ -75,11 +75,11 @@ uint32_t mips_decode_operand() {
 }
 
 uint32_t mips_decode_std(opcode_value_t *opv) {
+	uint32_t rd = mips_decode_operand();
+	mips_match(',');
 	uint32_t rs = mips_decode_operand();
 	mips_match(',');
 	uint32_t rt = mips_decode_operand();
-	mips_match(',');
-	uint32_t rd = mips_decode_operand();
 
 	ins_t ins = { .val = opv->opc };
 	ins.R.rs = rs;

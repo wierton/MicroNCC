@@ -4,7 +4,9 @@
 #include <elf.h>
 
 typedef struct {
-	int idx;
+	uint16_t idx;
+	bool important;
+
 	char *name;
 	Elf32_Shdr sh;             // section header
 	pool_t content;            // content
@@ -14,8 +16,6 @@ typedef struct {
 	pool_t stream;             // file stream
 
 	vec_t sh_table;            // section header table
-
-	Elf32_Sec sec_strtab;      // maintained by lib api
 } Elf32_IO;
 
 /* elfsec */
@@ -45,12 +45,18 @@ void elfio_free(Elf32_IO *elfio);
 
 void elfio_set_header(Elf32_IO *elfio);
 
+void elfio_set_section_index(Elf32_Sec *sections[], size_t num);
+
 void elfio_write_to_file(Elf32_IO *elfio, const char *file);
 
 void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec);
 
 void elfio_append_section_header_table(Elf32_IO *elfio);
 
-void elfio_append_shstrtab(Elf32_IO *elfio);
+void elfio_set_shstrtab(Elf32_IO *elfio, Elf32_Sec *shstrtab);
+
+void elfio_fill_shstrtab(Elf32_Sec *shstrtab, Elf32_Sec *sections[], size_t num);
+
+void elfio_fill_symtab(Elf32_Sec *shstrtab, Elf32_Sec *sections[], size_t num);
 
 #endif

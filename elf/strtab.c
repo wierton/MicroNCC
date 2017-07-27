@@ -31,3 +31,6 @@ uint32_t strtab_append(char *string) {
 	return addr;
 }
 
+void init_strtab() {
+	hash_init(&kvmap);
+}

@@ -274,7 +274,7 @@ void print_ast(node_t *root) {
 				printf("NUM:%f", root->eni.f32);
 				break;
 			default:
-				printf("NUM:0");
+				printf("NUM:<unknown>");
 				break;
 		}
 	} else if(root->token == TYPE) {
