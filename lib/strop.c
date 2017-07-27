@@ -271,3 +271,16 @@ void hexdump(const char *buf, int len) {
 		printf("|\n");
 	}
 }
+
+char *erase_path(char *path) {
+	char *ret = path;
+	char *s = path;
+	while(*s) {
+		if(*s == '/')
+			ret = s + 1;
+		s ++;
+	}
+	return ret;
+}
+
+

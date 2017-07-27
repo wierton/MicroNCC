@@ -43,4 +43,6 @@ char *copy_string_l(const char *s, size_t len);
 /* dump the memory */
 void hexdump(const char *buf, int len);
 
+char *erase_path(char *path);
+
 #endif

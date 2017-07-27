@@ -87,12 +87,29 @@ void elfio_fill_shstrtab(Elf32_Sec *shstrtab, Elf32_Sec *sections[], size_t num)
 	}
 }
 
+void elfio_fill_symtab_with_filename(Elf32_Sec *symtab, char *file) {
+	Elf32_Sym sym;
+
+	char *pure_filename = erase_path(file);
+	sym.st_name = strtab_append(pure_filename);
+	sym.st_value = 0;
+	sym.st_size = 0;
+	sym.st_info = ELF32_ST_INFO(STB_LOCAL, STT_FILE);
+	sym.st_other = 0;
+	sym.st_shndx = SHN_ABS;
+
+	elfsec_append_data(symtab, &sym, sizeof(Elf32_Sym));
+}
 
 void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *strtab, Elf32_Sec *sections[], size_t num) {
 	/* the first symbol */
 	Elf32_Sym *z_sym = zalloc(sizeof(Elf32_Sym));
 	elfsec_append_data(symtab, z_sym, sizeof(Elf32_Sym));
 	free(z_sym);
+
+	/* the second symbol:file name */
+	extern char *global_current_filename;
+	elfio_fill_symtab_with_filename(symtab, global_current_filename);
 
 	symtab->sh.sh_entsize = sizeof(Elf32_Sym);
 	symtab->sh.sh_link = strtab->idx;

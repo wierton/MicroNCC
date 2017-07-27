@@ -130,8 +130,6 @@ uint32_t mips_decode_t_imm(opcode_value_t *opv) {
 	erase_blank();
 	uint32_t imm = struint(&ins_p);
 
-	logw("match int:%d\n", imm);
-
 	ins_t ins = { .val = opv->opc };
 	ins.I.rt = rt;
 	ins.I.imm = imm;
@@ -200,7 +198,7 @@ ins_t mips_single_instruction() {
 		exit(0);
 	}
 
-	logd("it_type:%d\n", opv->it_type);
+	// logd("it_type:%d\n", opv->it_type);
 	assert(mips_decode_handler[opv->it_type]);
 	ins.val = mips_decode_handler[opv->it_type](opv);
 
@@ -214,14 +212,14 @@ ins_t mips_single_instruction() {
 
 
 vec_t *mips_assembler(const char *string) {
-	logd("asm:'%s'\n", string);
+	// logd("asm:'%s'\n", string);
 	vector_clear(&asm_code);
 
 	ins_p = (char *)string;
 
 	while(*ins_p) {
 		ins_t ins = mips_single_instruction();
-		logd("ins:%x\n", ins.val);
+		// logd("ins:%x\n", ins.val);
 		emit_instruction(&ins, sizeof(ins_t));
 		vector_push(&asm_code, &ins);
 	}
