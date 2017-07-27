@@ -44,6 +44,12 @@ void elfio_free(Elf32_IO *elfio);
 
 void elfio_set_header(Elf32_IO *elfio);
 
+void elfio_write_to_file(Elf32_IO *elfio, const char *file);
+
 void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec);
+
+void elfio_append_section_header_table(Elf32_IO *elfio);
+
+void elfio_append_shstrtab(Elf32_IO *elfio);
 
 #endif

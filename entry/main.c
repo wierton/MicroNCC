@@ -7,7 +7,7 @@ void init_library();
 void init_front();
 void init_mips();
 void init_elf();
-void gen_object();
+void generate_object_file();
 
 void yyparse(), print_ast(node_t *), yyrestart(FILE *), preprocessor();
 void mips_translate();
@@ -240,7 +240,7 @@ void compiler(const char *file) {
 
 		mips_translate(astroot);
 
-		gen_object();
+		generate_object_file();
 	}
 
 	fclose(fp);

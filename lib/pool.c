@@ -6,16 +6,23 @@ void pool_init(pool_t *p) {
 	p->p = malloc(128);
 }
 
-void pool_resize(pool_t *p, size_t size) {
-	assert(p->capacity && p->capacity <= size);
+void pool_open_space_to(pool_t *p, size_t size) {
+	assert(p->capacity);
+
 	while(p->size + size >= p->capacity) {
 		p->capacity *= 2;
 		p->p = realloc(p->p, p->capacity);
 	}
 }
 
+void pool_resize(pool_t *p, size_t size) {
+	pool_open_space_to(p, size);
+
+	p->size = size;
+}
+
 void pool_push(pool_t *p, void *s, size_t size) {
-	pool_resize(p, p->size + size);
+	pool_open_space_to(p, p->size + size);
 
 	memcpy(p->p + p->size, s, size);
 	p->size += size;
@@ -28,7 +35,7 @@ void pool_align(pool_t *p, size_t align) {
 
 	int new_size = (p->size + align - 1) & (~(align - 1));
 
-	pool_resize(p, new_size);
+	pool_open_space_to(p, new_size);
 
 	for(int i = p->size; i < new_size; i++) {
 		((uint8_t *)p->p)[i] = 0;

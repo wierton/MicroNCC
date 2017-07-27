@@ -15,6 +15,11 @@ void elfio_init(Elf32_IO *elfio) {
 	/* clear the memory of elf elf header */
 	Elf32_Ehdr *elf = pool_ptr(&elfio->stream);
 	memset(elf, 0, sizeof(Elf32_Ehdr));
+
+	/* push a null section */
+	void *p = vector_new(&elfio->sh_table);
+	memset(p, 0, sizeof(Elf32_Shdr));
+	elfsec_append_data(&elfio->sec_strtab, "", 1);
 }
 
 
@@ -42,6 +47,37 @@ Elf32_Sec *elfio_get_header_string_table(Elf32_IO *elfio) {
 }
 
 
+void elfio_write_to_file(Elf32_IO *elfio, const char *file) {
+	FILE *fp = fopen(file, "wb+");
+
+	pool_t *stream = elfio_get_stream(elfio);
+
+	void *p = pool_ptr(stream);
+
+	size_t size = pool_size(stream);
+
+	fwrite(p, size, 1, fp);
+
+	fclose(fp);
+}
+
+void elfio_append_shstrtab(Elf32_IO *elfio) {
+	vec_t *sh_table_ptr = elfio_get_section_header_table(elfio);
+
+	/* set index of header string table */
+	uint32_t sh_idx = vector_size(sh_table_ptr);
+
+	Elf32_Ehdr *elf = elfio_get_header(elfio);
+
+	elf->e_shstrndx = sh_idx;
+
+	/* append section */
+	Elf32_Sec *shstrtab = elfio_get_header_string_table(elfio);
+
+	elfio_append_section(elfio, shstrtab);
+
+}
+
 /* set the elf header to common case */
 void elfio_set_header(Elf32_IO *elfio) {
 	Elf32_Ehdr *elf = elfio_get_header(elfio);
@@ -64,6 +100,8 @@ void elfio_set_header(Elf32_IO *elfio) {
 	elf->e_ehsize = sizeof(Elf32_Ehdr);
 }
 
+void elfio_append_null_section(Elf32_IO *elfio) {
+}
 
 void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
 	/* prepare data */
@@ -103,6 +141,22 @@ void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
 	vector_push(sh_table_ptr, elfsec_get_header(sec));
 }
 
+void elfio_append_section_header_table(Elf32_IO *elfio) {
+	pool_t *stream = elfio_get_stream(elfio);
+
+	Elf32_Ehdr *elf = elfio_get_header(elfio);
+
+	vec_t *sh_table_ptr = elfio_get_section_header_table(elfio);
+
+	size_t shnum = vector_size(sh_table_ptr);
+	size_t shentsize = sizeof(Elf32_Shdr);
+
+	elf->e_shnum = shnum;
+	elf->e_shentsize = shentsize;
+	elf->e_shoff = pool_size(stream);
+
+	pool_push(stream, vector_ptr(sh_table_ptr), shnum * shentsize);
+}
 
 
 

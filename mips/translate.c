@@ -127,20 +127,3 @@ void mips_translate(node_t *root) {
 	mips_translate_free_traverse(root);
 }
 
-void test_backend() {
-	extern node_t *astroot;
-	pool_t *gen_object();
-
-	mips_translate(astroot);
-
-	pool_t *pf = gen_object();
-
-	extern char *output_filename;
-
-	logd("write file\n");
-	FILE *fp = fopen(output_filename, "wb+");
-	fwrite(pf->p, pf->size, 1, fp);
-	fclose(fp);
-}
-
-
