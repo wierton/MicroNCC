@@ -6,23 +6,20 @@
 
 Elf32_IO elfio;
 
-extern Elf32_Sec _strtab;
-extern Elf32_Sec _symtab;
-extern Elf32_Sec _shstrtab;
+extern Elf32_Sec *_symtab;
+extern Elf32_Sec *_strtab;
+extern Elf32_Sec *_shstrtab;
 
 extern char *output_filename;
 
-extern Elf32_Sec *sections[];
-
-extern size_t nr_section;
-
+extern Elf32_Sec sections[];
 
 void append_sections() {
-	for(int i = 0; i < nr_section; i++) {
-		if(sections[i]->idx <= 0)
+	for(int i = 0; i < NR_ELF_SEC; i++) {
+		if(sections[i].idx <= 0)
 			continue;
 
-		elfio_append_section(&elfio, sections[i]);
+		elfio_append_section(&elfio, &sections[i]);
 	}
 }
 
@@ -31,15 +28,15 @@ void generate_object_file() {
 
 	elfio_set_header(&elfio);
 
-	elfio_set_section_index(sections, nr_section);
+	elfio_set_section_index(sections, NR_ELF_SEC);
 
-	elfio_fill_shstrtab(&_shstrtab, sections, nr_section);
+	elfio_fill_shstrtab(_shstrtab, sections, NR_ELF_SEC);
 
-	elfio_fill_symtab(&_symtab, &_strtab, sections, nr_section);
+	elfio_fill_symtab(_symtab, _strtab, sections, NR_ELF_SEC);
 
 	append_sections();
 
-	elfio_set_shstrtab(&elfio, &_shstrtab);
+	elfio_set_shstrtab(&elfio, _shstrtab);
 
 	elfio_append_section_header_table(&elfio);
 

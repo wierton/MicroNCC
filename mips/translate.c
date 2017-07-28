@@ -59,8 +59,8 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	sym.st_shndx = 1;
 	sym.st_info = ELF32_ST_INFO(STB_GLOBAL, STT_FUNC);
 
-	extern Elf32_Sec _text;
-	symtab_append(declr->id, &_text, &sym);
+	extern Elf32_Sec *_text;
+	symtab_append(declr->id, _text, &sym);
 
 	leave_scope();
 }

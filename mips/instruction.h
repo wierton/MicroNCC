@@ -84,13 +84,13 @@ typedef struct ins_t {
 	};
 } ins_t;
 
-#define DECL_FUNC_STD(name)							\
+#define DECL_FUNC_DST(name)							\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, reg_info_t *rd)
 
-#define DECL_FUNC_ST_SHAMT(name)					\
+#define DECL_FUNC_DT_SHAMT(name)					\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t shamt)
 
-#define DECL_FUNC_ST_IMM(name)						\
+#define DECL_FUNC_TS_IMM(name)						\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm)
 
 #define DECL_FUNC_T_IMM(name)						\
@@ -105,39 +105,38 @@ typedef struct ins_t {
 #define DECL_FUNC_NONE(name)						\
 	void mips_ ## name ()
 
-DECL_FUNC_STD(add);
-DECL_FUNC_STD(addu);
-DECL_FUNC_STD(sub);
-DECL_FUNC_STD(subu);
-DECL_FUNC_STD(and);
-DECL_FUNC_STD(or);
-DECL_FUNC_STD(xor);
-DECL_FUNC_STD(nor);
-DECL_FUNC_STD(slt);
-DECL_FUNC_STD(sltu);
-DECL_FUNC_STD(sllv);
-DECL_FUNC_STD(srlv);
-DECL_FUNC_STD(srav);
+DECL_FUNC_DST(add);
+DECL_FUNC_DST(addu);
+DECL_FUNC_DST(sub);
+DECL_FUNC_DST(subu);
+DECL_FUNC_DST(and);
+DECL_FUNC_DST(or);
+DECL_FUNC_DST(xor);
+DECL_FUNC_DST(nor);
+DECL_FUNC_DST(slt);
+DECL_FUNC_DST(sltu);
+DECL_FUNC_DST(sllv);
+DECL_FUNC_DST(srlv);
+DECL_FUNC_DST(srav);
 
-DECL_FUNC_ST_SHAMT(sll);
-DECL_FUNC_ST_SHAMT(srl);
-DECL_FUNC_ST_SHAMT(sra);
+DECL_FUNC_DT_SHAMT(sll);
+DECL_FUNC_DT_SHAMT(srl);
+DECL_FUNC_DT_SHAMT(sra);
 
-DECL_FUNC_ST_IMM(addi);
-DECL_FUNC_ST_IMM(addiu);
-DECL_FUNC_ST_IMM(andi);
-DECL_FUNC_ST_IMM(ori);
-DECL_FUNC_ST_IMM(xori);
+DECL_FUNC_TS_IMM(addi);
+DECL_FUNC_TS_IMM(addiu);
+DECL_FUNC_TS_IMM(andi);
+DECL_FUNC_TS_IMM(ori);
+DECL_FUNC_TS_IMM(xori);
 
 DECL_FUNC_T_IMM(lui);
 
-DECL_FUNC_ST_IMM(lw);
-DECL_FUNC_ST_IMM(sw);
-DECL_FUNC_ST_IMM(slti);
-DECL_FUNC_ST_IMM(sltiu);
-
-DECL_FUNC_ST(beq);
-DECL_FUNC_ST(bne);
+DECL_FUNC_TS_IMM(lw);
+DECL_FUNC_TS_IMM(sw);
+DECL_FUNC_TS_IMM(slti);
+DECL_FUNC_TS_IMM(sltiu);
+DECL_FUNC_TS_IMM(beq);
+DECL_FUNC_TS_IMM(bne);
 
 DECL_FUNC_ADDR(j);
 DECL_FUNC_ADDR(jal);

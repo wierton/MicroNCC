@@ -19,22 +19,28 @@
 #define R_MIPS_PC16		10	 PC relative 16 bit 
 #define R_MIPS_CALL16	11	 16 bit GOT entry for function 
 #define R_MIPS_GPREL32	12	 GP relative 32 bit 
+
+typedef struct {
+	Elf32_Addr	r_offset;		Address
+	Elf32_Word	r_info;			Relocation type and symbol index
+} Elf32_Rel;
+
 */
 
 uint32_t getpc();
 
-extern Elf32_Sec _rel_text;
+extern Elf32_Sec *_rel_text;
 
 void append_reltext(Elf32_Rel *rel) {
-	elfsec_append_data(&_rel_text, rel, sizeof(Elf32_Rel));
+	elfsec_append_data(_rel_text, rel, sizeof(Elf32_Rel));
 }
 
 void append_reltext_curpc(uint32_t sym, uint32_t type) {
 	Elf32_Rel rel;
 
 	rel.r_offset = getpc();
-	rel.r_info = ELF32_R_INFO(sym, type);
+	rel.r_info = ELF32_ST_INFO(sym, type);
 
-	elfsec_append_data(&_rel_text, &rel, sizeof(Elf32_Rel));
+	elfsec_append_data(_rel_text, &rel, sizeof(Elf32_Rel));
 }
 

@@ -5,8 +5,8 @@ void init_symtab();
 
 #define SHF_NONE 0
 
-#define DEF_SEC(_id, _name, _sh_type, _sh_flags, _align, _important)	\
-	Elf32_Sec _id = {										\
+#define DEF_SEC(_name, _sh_type, _sh_flags, _align, _important)	\
+	{														\
 		.name = _name,										\
 		.important = _important,							\
 		.sh = {												\
@@ -16,41 +16,52 @@ void init_symtab();
 		}													\
    	}
 
-DEF_SEC(_bss,      ".bss",      SHT_NOBITS,    SHF_ALLOC | SHF_WRITE,     4, false);
-DEF_SEC(_data,     ".data",     SHT_PROGBITS,  SHF_ALLOC | SHF_WRITE,     4, false);
-DEF_SEC(_text,     ".text",     SHT_PROGBITS,  SHF_ALLOC | SHF_EXECINSTR, 0, false);
-DEF_SEC(_rodata,   ".rodata",   SHT_PROGBITS,  SHF_ALLOC, 4, false);
+Elf32_Sec *_text		= NULL;
+Elf32_Sec *_data		= NULL;
+Elf32_Sec *_bss			= NULL;
+Elf32_Sec *_pdr			= NULL;
+Elf32_Sec *_rodata		= NULL;
+Elf32_Sec *_rel_data	= NULL;
+Elf32_Sec *_rel_text	= NULL;
+Elf32_Sec *_rel_pdr		= NULL;
+Elf32_Sec *_shstrtab	= NULL;
+Elf32_Sec *_symtab		= NULL;
+Elf32_Sec *_strtab		= NULL;
 
-DEF_SEC(_rel_data, ".rel.data", SHT_REL,       SHF_NONE,  0, false);
-DEF_SEC(_rel_text, ".rel.text", SHT_REL,       SHF_NONE,  0, false);
-DEF_SEC(_rel_pdr,  ".rel.pdr",  SHT_REL,       SHF_NONE,  0, false);
-DEF_SEC(_shstrtab, ".shstrtab", SHT_STRTAB,    SHF_NONE,  0, true);
-DEF_SEC(_strtab,   ".strtab",   SHT_STRTAB,    SHF_NONE,  0, true);
-DEF_SEC(_symtab,   ".symtab",   SHT_SYMTAB,    SHF_NONE,  0, true);
 
-
-Elf32_Sec *sections[] ={
-	& _text,
-	& _data,
-	& _bss,
-	& _rodata,
-	& _rel_data,
-	& _rel_text,
-	& _shstrtab,
-	& _symtab,
-	& _strtab,
+Elf32_Sec sections[] ={
+/*  |ELF_ENTRY        |         |name        |sh_type       |sh_flags                  |align|important| */
+	[ELF_SEC_TEXT]     = DEF_SEC(".text",     SHT_PROGBITS,  SHF_ALLOC | SHF_EXECINSTR, 0,    true),
+	[ELF_SEC_BSS]      = DEF_SEC(".bss",      SHT_NOBITS,    SHF_ALLOC | SHF_WRITE,     4,    true),
+	[ELF_SEC_DATA]     = DEF_SEC(".data",     SHT_PROGBITS,  SHF_ALLOC | SHF_WRITE,     4,    true),
+/*  |ELF_ENTRY        |         |name        |sh_type       |sh_flags  |align|important| */
+	[ELF_SEC_RODATA]   = DEF_SEC(".rodata",   SHT_PROGBITS,  SHF_ALLOC, 4,    true),
+	[ELF_SEC_PDR]      = DEF_SEC(".pdr",      SHT_PROGBITS,  SHF_NONE,  0,    true),
+	[ELF_SEC_REL_DATA] = DEF_SEC(".rel.data", SHT_REL,       SHF_NONE,  0,    false),
+	[ELF_SEC_REL_TEXT] = DEF_SEC(".rel.text", SHT_REL,       SHF_NONE,  0,    false),
+	[ELF_SEC_REL_PDR]  = DEF_SEC(".rel.pdr",  SHT_REL,       SHF_NONE,  0,    false),
+	[ELF_SEC_SHSTRTAB] = DEF_SEC(".shstrtab", SHT_STRTAB,    SHF_NONE,  0,    true),
+	[ELF_SEC_SYMTAB]   = DEF_SEC(".symtab",   SHT_SYMTAB,    SHF_NONE,  0,    true),
+	[ELF_SEC_STRTAB]   = DEF_SEC(".strtab",   SHT_STRTAB,    SHF_NONE,  0,    true),
 };
 
 
-size_t nr_section = ( sizeof(sections) / sizeof(sections[0]) );
-
-
 void init_elf() {
-	for(int i = 0; i < nr_section; i++) {
-		elfsec_init_content(sections[i]);
+	for(int i = 0; i < NR_ELF_SEC; i++) {
+		elfsec_init_content(&sections[i]);
 	}
 
-	elfsec_init_content(&_symtab);
+	_text		= &sections[ELF_SEC_TEXT];
+	_data		= &sections[ELF_SEC_DATA];
+	_bss		= &sections[ELF_SEC_BSS];
+	_pdr		= &sections[ELF_SEC_PDR];
+	_rodata		= &sections[ELF_SEC_RODATA];
+	_rel_data	= &sections[ELF_SEC_REL_DATA];
+	_rel_text	= &sections[ELF_SEC_REL_TEXT];
+	_rel_pdr	= &sections[ELF_SEC_REL_PDR];
+	_shstrtab	= &sections[ELF_SEC_SHSTRTAB];
+	_symtab		= &sections[ELF_SEC_SYMTAB];
+	_strtab		= &sections[ELF_SEC_STRTAB];
 
 	init_strtab();
 	init_symtab();

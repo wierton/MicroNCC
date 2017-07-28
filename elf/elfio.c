@@ -58,26 +58,26 @@ void elfio_set_shstrtab(Elf32_IO *elfio, Elf32_Sec *shstrtab) {
 	elf->e_shstrndx = shstrtab->idx;
 }
 
-void elfio_set_section_index(Elf32_Sec *sections[], size_t num) {
+void elfio_set_section_index(Elf32_Sec sections[], size_t num) {
 	int idx = 1;
 	for(int i = 0; i < num; i++) {
-		if(elfsec_get_content_size(sections[i]) > 0
-			|| sections[i]->important)
-			sections[i]->idx = idx ++;
+		if(elfsec_get_content_size(&sections[i]) > 0
+			|| sections[i].important)
+			sections[i].idx = idx ++;
 	}
 }
 
-void elfio_fill_shstrtab(Elf32_Sec *shstrtab, Elf32_Sec *sections[], size_t num) {
+void elfio_fill_shstrtab(Elf32_Sec *shstrtab, Elf32_Sec sections[], size_t num) {
 	elfsec_append_data(shstrtab, "", 1);
 
 	for(int i = 0; i < num; i++) {
-		if(sections[i]->idx <= 0)
+		if(sections[i].idx <= 0)
 			continue;
 
-		Elf32_Shdr *shdr = elfsec_get_header(sections[i]);
+		Elf32_Shdr *shdr = elfsec_get_header(&sections[i]);
 
 		/* append section name to section header string table */
-		char *sec_name = sections[i]->name;
+		char *sec_name = sections[i].name;
 		shdr->sh_name = elfsec_get_content_size(shstrtab);
 
 		if(sec_name)
@@ -101,7 +101,7 @@ void elfio_fill_symtab_with_filename(Elf32_Sec *symtab, char *file) {
 	elfsec_append_data(symtab, &sym, sizeof(Elf32_Sym));
 }
 
-void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *strtab, Elf32_Sec *sections[], size_t num) {
+void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *strtab, Elf32_Sec sections[], size_t num) {
 	/* the first symbol */
 	Elf32_Sym *z_sym = zalloc(sizeof(Elf32_Sym));
 	elfsec_append_data(symtab, z_sym, sizeof(Elf32_Sym));
@@ -115,8 +115,11 @@ void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *strtab, Elf32_Sec *sections
 	symtab->sh.sh_link = strtab->idx;
 
 	for(int i = 0; i < num; i++) {
-		if( sections[i]->idx <= 0
-		|| !( sections[i]->sh.sh_type & (SHT_PROGBITS | SHT_NOBITS) ) ) {
+		Elf32_Sec *sec = &sections[i];
+		if(sec->idx <= 0) continue;
+
+		if( sec->sh.sh_type != SHT_NOBITS
+		&& sec->sh.sh_type != SHT_PROGBITS ) {
 			continue;
 		}
 
@@ -127,7 +130,7 @@ void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *strtab, Elf32_Sec *sections
 		sym.st_size = 0;
 		sym.st_info = ELF32_ST_INFO(STB_LOCAL, STT_SECTION);
 		sym.st_other = 0;
-		sym.st_shndx = sections[i]->idx;
+		sym.st_shndx = sections[i].idx;
 
 		elfsec_append_data(symtab, &sym, sizeof(Elf32_Sym));
 	}

@@ -358,7 +358,7 @@ typedef short int yytype_int16;
 #endif
 
 #if !defined _Noreturn \
-     && (!defined __STDC_VERSION__ || __STDC_VERSION__ < 201112)
+     && (!defined __DSTC_VERSION__ || __DSTC_VERSION__ < 201112)
 # if defined _MSC_VER && 1200 <= _MSC_VER
 #  define _Noreturn __declspec (noreturn)
 # else

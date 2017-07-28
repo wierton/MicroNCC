@@ -34,6 +34,8 @@ char *strcwl(char **ps);
 /* return a integer */
 uint32_t struint(char **ps);
 
+int64_t strint(char **ps, bool *overflow);
+
 /* return a copy of parameter `string` */
 char *copy_string(const char *s);
 

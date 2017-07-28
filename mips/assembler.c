@@ -9,9 +9,9 @@ static trie_tree_t kvi_set;
 typedef struct {
 	uint32_t opc;
 	uint32_t it_type;
-#define IT_TYPE_STD        0
-#define IT_TYPE_ST_SHAMT   1
-#define IT_TYPE_ST_IMM     2
+#define IT_TYPE_DST        0
+#define IT_TYPE_DT_SHAMT   1
+#define IT_TYPE_TS_IMM     2
 #define IT_TYPE_T_IMM      3
 #define IT_TYPE_ST         4
 #define IT_TYPE_ADDR       5
@@ -75,7 +75,7 @@ uint32_t mips_decode_operand() {
 	return ~0;
 }
 
-uint32_t mips_decode_std(opcode_value_t *opv) {
+uint32_t mips_decode_dst(opcode_value_t *opv) {
 	uint32_t rd = mips_decode_operand();
 	mips_match(',');
 	uint32_t rs = mips_decode_operand();
@@ -90,31 +90,29 @@ uint32_t mips_decode_std(opcode_value_t *opv) {
 	return ins.val;
 }
 
-uint32_t mips_decode_st_shamt(opcode_value_t *opv) {
-	uint32_t rs = mips_decode_operand();
+uint32_t mips_decode_dt_shamt(opcode_value_t *opv) {
+	uint32_t rd = mips_decode_operand();
 	mips_match(',');
 	uint32_t rt = mips_decode_operand();
 	mips_match(',');
 	erase_blank();
-	uint32_t shamt = struint(&ins_p);
+	uint32_t shamt = strint(&ins_p, NULL);
 
 	ins_t ins = { .val = opv->opc };
-	ins.R.rs = rs;
+	ins.R.rd = rd;
 	ins.R.rt = rt;
 	ins.R.shamt = shamt;
 
 	return ins.val;
 }
 
-uint32_t mips_decode_st_imm(opcode_value_t *opv) {
-	uint32_t rs = mips_decode_operand();
-	mips_match(',');
+uint32_t mips_decode_ts_imm(opcode_value_t *opv) {
 	uint32_t rt = mips_decode_operand();
 	mips_match(',');
+	uint32_t rs = mips_decode_operand();
+	mips_match(',');
 	erase_blank();
-	uint32_t imm = struint(&ins_p);
-
-	logw("match int:%d\n", imm);
+	uint32_t imm = strint(&ins_p, NULL);
 
 	ins_t ins = { .val = opv->opc };
 	ins.I.rs = rs;
@@ -128,7 +126,7 @@ uint32_t mips_decode_t_imm(opcode_value_t *opv) {
 	uint32_t rt = mips_decode_operand();
 	mips_match(',');
 	erase_blank();
-	uint32_t imm = struint(&ins_p);
+	uint32_t imm = strint(&ins_p, NULL);
 
 	ins_t ins = { .val = opv->opc };
 	ins.I.rt = rt;
@@ -150,7 +148,7 @@ uint32_t mips_decode_st(opcode_value_t *opv) {
 }
 
 uint32_t mips_decode_addr(opcode_value_t *opv) {
-	uint32_t addr = struint(&ins_p);
+	uint32_t addr = strint(&ins_p, NULL);
 
 	ins_t ins = { .val = opv->opc };
 	ins.J.addr = addr;
@@ -165,9 +163,9 @@ uint32_t mips_decode_none(opcode_value_t *opv) {
 }
 
 uint32_t (*mips_decode_handler[])(opcode_value_t *) = {
-	[IT_TYPE_STD]		= mips_decode_std,
-	[IT_TYPE_ST_SHAMT]	= mips_decode_st_shamt,
-	[IT_TYPE_ST_IMM]	= mips_decode_st_imm,
+	[IT_TYPE_DST]		= mips_decode_dst,
+	[IT_TYPE_DT_SHAMT]	= mips_decode_dt_shamt,
+	[IT_TYPE_TS_IMM]	= mips_decode_ts_imm,
 	[IT_TYPE_T_IMM]		= mips_decode_t_imm,
 	[IT_TYPE_ST]		= mips_decode_st,
 	[IT_TYPE_ADDR]		= mips_decode_addr,
@@ -279,14 +277,14 @@ void register_opcode() {
 	trie_push(&kvi_set, #a, &opv[sp ++]);					\
 } while(0)
 
-#define REGISTER_OPCODE_STD(a)			\
-   	REGISTER_OPCODE(a, IT_TYPE_STD)
+#define REGISTER_OPCODE_DST(a)			\
+   	REGISTER_OPCODE(a, IT_TYPE_DST)
 
-#define REGISTER_OPCODE_ST_SHAMT(a)		\
-	REGISTER_OPCODE(a, IT_TYPE_ST_SHAMT)
+#define REGISTER_OPCODE_DT_SHAMT(a)		\
+	REGISTER_OPCODE(a, IT_TYPE_DT_SHAMT)
 
-#define REGISTER_OPCODE_ST_IMM(a)		\
-	REGISTER_OPCODE(a, IT_TYPE_ST_IMM)
+#define REGISTER_OPCODE_TS_IMM(a)		\
+	REGISTER_OPCODE(a, IT_TYPE_TS_IMM)
 
 #define REGISTER_OPCODE_T_IMM(a)		\
 	REGISTER_OPCODE(a, IT_TYPE_T_IMM)
@@ -300,39 +298,38 @@ void register_opcode() {
 #define REGISTER_OPCODE_NONE(a)			\
 	REGISTER_OPCODE(a, IT_TYPE_NONE)
 
-	REGISTER_OPCODE_STD(add);
-	REGISTER_OPCODE_STD(addu);
-	REGISTER_OPCODE_STD(sub);
-	REGISTER_OPCODE_STD(subu);
-	REGISTER_OPCODE_STD(and);
-	REGISTER_OPCODE_STD(or);
-	REGISTER_OPCODE_STD(xor);
-	REGISTER_OPCODE_STD(nor);
-	REGISTER_OPCODE_STD(slt);
-	REGISTER_OPCODE_STD(sltu);
-	REGISTER_OPCODE_STD(sllv);
-	REGISTER_OPCODE_STD(srlv);
-	REGISTER_OPCODE_STD(srav);
+	REGISTER_OPCODE_DST(add);
+	REGISTER_OPCODE_DST(addu);
+	REGISTER_OPCODE_DST(sub);
+	REGISTER_OPCODE_DST(subu);
+	REGISTER_OPCODE_DST(and);
+	REGISTER_OPCODE_DST(or);
+	REGISTER_OPCODE_DST(xor);
+	REGISTER_OPCODE_DST(nor);
+	REGISTER_OPCODE_DST(slt);
+	REGISTER_OPCODE_DST(sltu);
+	REGISTER_OPCODE_DST(sllv);
+	REGISTER_OPCODE_DST(srlv);
+	REGISTER_OPCODE_DST(srav);
 
-	REGISTER_OPCODE_ST_SHAMT(sll);
-	REGISTER_OPCODE_ST_SHAMT(srl);
-	REGISTER_OPCODE_ST_SHAMT(sra);
+	REGISTER_OPCODE_DT_SHAMT(sll);
+	REGISTER_OPCODE_DT_SHAMT(srl);
+	REGISTER_OPCODE_DT_SHAMT(sra);
 
-	REGISTER_OPCODE_ST_IMM(addi);
-	REGISTER_OPCODE_ST_IMM(addiu);
-	REGISTER_OPCODE_ST_IMM(andi);
-	REGISTER_OPCODE_ST_IMM(ori);
-	REGISTER_OPCODE_ST_IMM(xori);
+	REGISTER_OPCODE_TS_IMM(addi);
+	REGISTER_OPCODE_TS_IMM(addiu);
+	REGISTER_OPCODE_TS_IMM(andi);
+	REGISTER_OPCODE_TS_IMM(ori);
+	REGISTER_OPCODE_TS_IMM(xori);
 
 	REGISTER_OPCODE_T_IMM(lui);
 
-	REGISTER_OPCODE_ST_IMM(lw);
-	REGISTER_OPCODE_ST_IMM(sw);
-	REGISTER_OPCODE_ST_IMM(slti);
-	REGISTER_OPCODE_ST_IMM(sltiu);
-
-	REGISTER_OPCODE_ST(beq);
-	REGISTER_OPCODE_ST(bne);
+	REGISTER_OPCODE_TS_IMM(lw);
+	REGISTER_OPCODE_TS_IMM(sw);
+	REGISTER_OPCODE_TS_IMM(slti);
+	REGISTER_OPCODE_TS_IMM(sltiu);
+	REGISTER_OPCODE_TS_IMM(beq);
+	REGISTER_OPCODE_TS_IMM(bne);
 
 	REGISTER_OPCODE_ADDR(j);
 	REGISTER_OPCODE_ADDR(jal);

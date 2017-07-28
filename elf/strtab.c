@@ -1,6 +1,6 @@
 #include "elfio.h"
 
-extern Elf32_Sec _strtab;
+extern Elf32_Sec *_strtab;
 
 static hash_table_t kvmap;
 
@@ -22,9 +22,9 @@ uint32_t strtab_append(char *string) {
 
 	int len = strlen(string) + 1;
 
-	addr = elfsec_get_content_size(&_strtab);
+	addr = elfsec_get_content_size(_strtab);
 
-	elfsec_append_data(&_strtab, string, len);
+	elfsec_append_data(_strtab, string, len);
 
 	hash_push(&kvmap, string, len, (void *)(intptr_t)~addr);
 
@@ -33,5 +33,5 @@ uint32_t strtab_append(char *string) {
 
 void init_strtab() {
 	hash_init(&kvmap);
-	elfsec_append_data(&_strtab, "", 1);
+	elfsec_append_data(_strtab, "", 1);
 }

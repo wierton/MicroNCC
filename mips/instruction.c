@@ -38,17 +38,17 @@ void mips_emit_j(uint32_t opcode, uint32_t addr) {
 }
 
 
-#define MAKE_FUNC_STD(name)								\
+#define MAKE_FUNC_DST(name)								\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, reg_info_t *rd) { \
 		mips_emit_r(IT_ ## name, rs, rt, rd, 0);		\
 	}
 
-#define MAKE_FUNC_ST_SHAMT(name)						\
+#define MAKE_FUNC_DT_SHAMT(name)						\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t shamt) { \
 		mips_emit_r(IT_ ## name, rs, rt, reg_zero, shamt);		\
 	}
 
-#define MAKE_FUNC_ST_IMM(name)							\
+#define MAKE_FUNC_TS_IMM(name)							\
 	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm) { \
 		mips_emit_i(IT_ ## name, rs, rt, imm);			\
 	}
@@ -74,39 +74,38 @@ void mips_emit_j(uint32_t opcode, uint32_t addr) {
 	}
 
 
-MAKE_FUNC_STD(add);
-MAKE_FUNC_STD(addu);
-MAKE_FUNC_STD(sub);
-MAKE_FUNC_STD(subu);
-MAKE_FUNC_STD(and);
-MAKE_FUNC_STD(or);
-MAKE_FUNC_STD(xor);
-MAKE_FUNC_STD(nor);
-MAKE_FUNC_STD(slt);
-MAKE_FUNC_STD(sltu);
-MAKE_FUNC_STD(sllv);
-MAKE_FUNC_STD(srlv);
-MAKE_FUNC_STD(srav);
+MAKE_FUNC_DST(add);
+MAKE_FUNC_DST(addu);
+MAKE_FUNC_DST(sub);
+MAKE_FUNC_DST(subu);
+MAKE_FUNC_DST(and);
+MAKE_FUNC_DST(or);
+MAKE_FUNC_DST(xor);
+MAKE_FUNC_DST(nor);
+MAKE_FUNC_DST(slt);
+MAKE_FUNC_DST(sltu);
+MAKE_FUNC_DST(sllv);
+MAKE_FUNC_DST(srlv);
+MAKE_FUNC_DST(srav);
 
-MAKE_FUNC_ST_SHAMT(sll);
-MAKE_FUNC_ST_SHAMT(srl);
-MAKE_FUNC_ST_SHAMT(sra);
+MAKE_FUNC_DT_SHAMT(sll);
+MAKE_FUNC_DT_SHAMT(srl);
+MAKE_FUNC_DT_SHAMT(sra);
 
-MAKE_FUNC_ST_IMM(addi);
-MAKE_FUNC_ST_IMM(addiu);
-MAKE_FUNC_ST_IMM(andi);
-MAKE_FUNC_ST_IMM(ori);
-MAKE_FUNC_ST_IMM(xori);
+MAKE_FUNC_TS_IMM(addi);
+MAKE_FUNC_TS_IMM(addiu);
+MAKE_FUNC_TS_IMM(andi);
+MAKE_FUNC_TS_IMM(ori);
+MAKE_FUNC_TS_IMM(xori);
 
 MAKE_FUNC_T_IMM(lui);
 
-MAKE_FUNC_ST_IMM(lw);
-MAKE_FUNC_ST_IMM(sw);
-MAKE_FUNC_ST_IMM(slti);
-MAKE_FUNC_ST_IMM(sltiu);
-
-MAKE_FUNC_ST(beq);
-MAKE_FUNC_ST(bne);
+MAKE_FUNC_TS_IMM(lw);
+MAKE_FUNC_TS_IMM(sw);
+MAKE_FUNC_TS_IMM(slti);
+MAKE_FUNC_TS_IMM(sltiu);
+MAKE_FUNC_TS_IMM(beq);
+MAKE_FUNC_TS_IMM(bne);
 
 MAKE_FUNC_ADDR(j);
 MAKE_FUNC_ADDR(jal);
@@ -114,7 +113,7 @@ MAKE_FUNC_ADDR(jal);
 MAKE_FUNC_NONE(syscall);
 
 reg_info_t regs[] = {
-	{.idx = 0,  .base_weight = 2147483647, .name = "$0"},
+	{.idx = 0,  .base_weight = 0x3fffffff, .name = "$0"},
 
 	{.idx = 1,  .base_weight = 65536,      .name = "$1"},
 
