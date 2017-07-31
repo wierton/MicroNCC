@@ -1,47 +1,47 @@
 #include "elfio.h"
 #include "secapi.h"
 
-void elfio_init(Elf32_IO *elfio) {
+void elfio_init(Elf32_IO *this) {
 	/* : file stream */
-	pool_init(&elfio->stream);
-	pool_resize(&elfio->stream, sizeof(Elf32_Ehdr));
+	pool_init(&this->stream);
+	pool_resize(&this->stream, sizeof(Elf32_Ehdr));
 
 	/* section header table */
-	vector_init(&elfio->sh_table, sizeof(Elf32_Shdr));
+	vector_init(&this->sh_table, sizeof(Elf32_Shdr));
 
 	/* clear the memory of elf elf header */
-	Elf32_Ehdr *elf = pool_ptr(&elfio->stream);
+	Elf32_Ehdr *elf = pool_ptr(&this->stream);
 	memset(elf, 0, sizeof(Elf32_Ehdr));
 
 	/* push a null section */
-	void *p = vector_new(&elfio->sh_table);
+	void *p = vector_new(&this->sh_table);
 	memset(p, 0, sizeof(Elf32_Shdr));
 }
 
 
-void elfio_free(Elf32_IO *elfio) {
-	pool_free(&elfio->stream);
-	vector_free(&elfio->sh_table);
+void elfio_free(Elf32_IO *this) {
+	pool_free(&this->stream);
+	vector_free(&this->sh_table);
 }
 
 
-pool_t *elfio_get_stream(Elf32_IO *elfio) {
-	return &elfio->stream;
+pool_t *elfio_get_stream(Elf32_IO *this) {
+	return &this->stream;
 }
 
-Elf32_Ehdr *elfio_get_header(Elf32_IO *elfio) {
-	return pool_ptr(elfio_get_stream(elfio));
+Elf32_Ehdr *elfio_get_header(Elf32_IO *this) {
+	return pool_ptr(elfio_get_stream(this));
 }
 
-vec_t *elfio_get_section_header_table(Elf32_IO *elfio) {
-	return &elfio->sh_table;
+vec_t *elfio_get_section_header_table(Elf32_IO *this) {
+	return &this->sh_table;
 }
 
 
-void elfio_write_to_file(Elf32_IO *elfio, const char *file) {
+void elfio_write_to_file(Elf32_IO *this, const char *file) {
 	FILE *fp = fopen(file, "wb+");
 
-	pool_t *stream = elfio_get_stream(elfio);
+	pool_t *stream = elfio_get_stream(this);
 
 	void *p = pool_ptr(stream);
 
@@ -52,8 +52,8 @@ void elfio_write_to_file(Elf32_IO *elfio, const char *file) {
 	fclose(fp);
 }
 
-void elfio_set_shstrtab(Elf32_IO *elfio, Elf32_Sec *shstrtab) {
-	Elf32_Ehdr *elf = elfio_get_header(elfio);
+void elfio_set_shstrtab(Elf32_IO *this, Elf32_Sec *shstrtab) {
+	Elf32_Ehdr *elf = elfio_get_header(this);
 
 	elf->e_shstrndx = shstrtab->idx;
 }
@@ -139,8 +139,8 @@ void elfio_fill_symtab(Elf32_Sec *symtab, Elf32_Sec *strtab, Elf32_Sec sections[
 }
 
 /* set the elf header to common case */
-void elfio_set_header(Elf32_IO *elfio) {
-	Elf32_Ehdr *elf = elfio_get_header(elfio);
+void elfio_set_header(Elf32_IO *this) {
+	Elf32_Ehdr *elf = elfio_get_header(this);
 
 	elf->e_ident[EI_MAG0] = ELFMAG0;
 	elf->e_ident[EI_MAG1] = ELFMAG1;
@@ -160,11 +160,21 @@ void elfio_set_header(Elf32_IO *elfio) {
 	elf->e_ehsize = sizeof(Elf32_Ehdr);
 }
 
-void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
+void elfio_set_stream(Elf32_IO *this) {
+	elfio_set_header(this);
+}
+
+void elfio_append_section(Elf32_IO *this, Elf32_Sec *sec) {
+	/* first section is null section */
+	sec->idx = list_size(this->sections) + 1;
+	list_append(this->sections, sec);
+}
+
+void elfio_set_section(Elf32_IO *this, Elf32_Sec *sec) {
 	/* prepare data */
 	Elf32_Shdr *sec_header = elfsec_get_header(sec);
 
-	pool_t *stream = elfio_get_stream(elfio);
+	pool_t *stream = elfio_get_stream(this);
 
 	/* align file stream */
 	pool_align(stream, sec_header->sh_addralign);
@@ -182,17 +192,17 @@ void elfio_append_section(Elf32_IO *elfio, Elf32_Sec *sec) {
 	// logd("section:%s, offset:%d, size:%d\n", sec->name, sec_header->sh_offset, sec_header->sh_size);
 
 	/* append section header to section header table */
-	vec_t *sh_table_ptr = elfio_get_section_header_table(elfio);
+	vec_t *sh_table_ptr = elfio_get_section_header_table(this);
 	/* append this record into section header table */
 	vector_push(sh_table_ptr, elfsec_get_header(sec));
 }
 
-void elfio_append_section_header_table(Elf32_IO *elfio) {
-	pool_t *stream = elfio_get_stream(elfio);
+void elfio_append_section_header_table(Elf32_IO *this) {
+	pool_t *stream = elfio_get_stream(this);
 
-	Elf32_Ehdr *elf = elfio_get_header(elfio);
+	Elf32_Ehdr *elf = elfio_get_header(this);
 
-	vec_t *sh_table_ptr = elfio_get_section_header_table(elfio);
+	vec_t *sh_table_ptr = elfio_get_section_header_table(this);
 
 	size_t shnum = vector_size(sh_table_ptr);
 	size_t shentsize = sizeof(Elf32_Shdr);

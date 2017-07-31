@@ -37,6 +37,7 @@ typedef unsigned char bool;
 #include "lib/hash.h"
 #include "lib/pool.h"
 #include "lib/queue.h"
+#include "lib/list.h"
 #include "lib/trie.h"
 #include "entry/opt.h"
 

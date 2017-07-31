@@ -1,6 +1,5 @@
 #include "elfio.h"
 #include "secapi.h"
-#include "symtab.h"
 
 /*
 typedef struct {
@@ -13,32 +12,52 @@ typedef struct {
 } Elf32_Sym;
 */
 
-static vec_t symtab;
-static vec_t rel_table;
+list(Elf32_WrapSym) symtab;
 
 void symtab_append(char *name, Elf32_Sec *sec, Elf32_Sym *sym) {
-	sym->st_name = strtab_append(name);
-	vector_push(&symtab, sym);
+	if(name) sym->st_name = strtab_append(name);
+	else sym->st_name = strtab_append(NULL);
 
-	Elf32_RelSym rel_sym = {.sec = sec, .sym = vector_ptr(&symtab)};
-	vector_push(&rel_table, &rel_sym);
+	Elf32_WrapSym *wsym = zalloc(sizeof(Elf32_WrapSym));
+
+	wsym->sec = sec;
+	memcpy(&(wsym->sym), sym, sizeof(Elf32_Sym));
+
+	list_append(symtab, wsym);
+}
+
+void symtab_prepend(Elf32_Sec *sec, Elf32_Sym *sym) {
+	sym->st_name = 0;
+
+	Elf32_WrapSym *wsym = zalloc(sizeof(Elf32_WrapSym));
+
+	wsym->sec = sec;
+	memcpy(&(wsym->sym), sym, sizeof(Elf32_Sym));
+
+	list_prepend(symtab, wsym);
+}
+
+void symtab_relocate() {
+	int idx = 0;
+	Elf32_WrapSym *head = list_head(symtab);
+
+	while(head) {
+		head->idx = idx ++;
+		head = head->next;
+	}
 }
 
 void append_common_symtab_to(Elf32_Sec *sec) {
-	Elf32_RelSym *rel_sym_ptr = vector_ptr(&rel_table);
-	size_t num = vector_size(&rel_table);
-	for(int i = 0; i < num; i++) {
-		rel_sym_ptr[i].sym->st_shndx = rel_sym_ptr[i].sec->idx;
+	Elf32_WrapSym *head = list_head(symtab);
+	while(head) {
+		head->sym.st_shndx = head->sec->idx;
+		elfsec_append_data(sec, &(head->sym), sizeof(Elf32_Sym));
+		head = head->next;
 	}
-
-	size_t size = vector_size(&symtab) * sizeof(Elf32_Sym);
-	elfsec_append_data(sec, vector_ptr(&symtab), size);
 }
 
 
 void init_symtab() {
-	vector_init(&symtab, sizeof(Elf32_Sym));
-
-	vector_init(&rel_table, sizeof(Elf32_RelSym));
+	list_init(symtab);
 }
 

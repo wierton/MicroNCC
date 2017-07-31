@@ -9,6 +9,7 @@ int init_pool();
 int init_hash();
 int init_vector();
 int init_queue();
+int init_array();
 
 int init_library() {
 	/*init bpool module*/
@@ -25,6 +26,9 @@ int init_library() {
 
 	/* init pool */
 	init_pool();
+
+	/* test array */
+	init_array();
 
 	return 0;
 }

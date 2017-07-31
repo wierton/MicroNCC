@@ -1,5 +1,5 @@
-#ifndef ELF_SEC_H
-#define ELF_SEC_H
+#ifndef SECAPI_H
+#define SECAPI_H
 
 #include <elf.h>
 #include "elfio.h"
@@ -35,6 +35,7 @@
 |.text     |SHT_PROGBITS   |SHF_ALLOC + SHF_EXECINSTR|
 +----------+---------------+-------------------------+
 */
+
 
 
 /* .data */

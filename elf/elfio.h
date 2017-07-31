@@ -3,13 +3,15 @@
 
 #include <elf.h>
 
-typedef struct {
+typedef struct Elf32_Sec {
 	uint16_t idx;
 	bool important;
 
 	char *name;
 	Elf32_Shdr sh;             // section header
 	pool_t content;            // content
+
+	struct Elf32_Sec *next;
 } Elf32_Sec;
 
 enum {
@@ -30,8 +32,16 @@ enum {
 typedef struct {
 	pool_t stream;             // file stream
 
+	list(Elf32_Sec) sections;
 	vec_t sh_table;            // section header table
 } Elf32_IO;
+
+typedef struct Elf32_WrapSym {
+	uint32_t idx;
+	Elf32_Sec *sec;
+	Elf32_Sym sym;
+	struct Elf32_WrapSym *next;
+} Elf32_WrapSym;
 
 /* elfsec */
 void elfsec_init(Elf32_Sec *sec);
