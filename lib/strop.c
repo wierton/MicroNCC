@@ -33,7 +33,7 @@ char *sformat_t(const char *format, ...) {
 	va_list ap;
 	va_start(ap, format);
 	int len = vsprintf(ret_str, format, ap);
-	push_bpool_state(len + 1);
+	push_bstream_state(len + 1);
 	return ret_str;
 }
 

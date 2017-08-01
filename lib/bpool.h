@@ -4,10 +4,10 @@
 void *zalloc(size_t size);
 
 /* bpool API */
-bool bpool_state_close();
+bool bstream_state_close();
 void *get_memory_pointer();
 void *require_memory(size_t size);
-void push_bpool_state(off_t op);
-void pop_bpool_state();
+void push_bstream_state(off_t op);
+void pop_bstream_state();
 
 #endif

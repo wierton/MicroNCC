@@ -8,7 +8,7 @@
 static int toggle_caller_state = 0;
 static uint32_t ptr = 0;
 static uint8_t bpool[POOL_SIZE];
-static vec_t bpool_state_stack;
+static vec_t bstream_state_stack;
 static vec_t alloced_pointer;
 
 
@@ -23,9 +23,9 @@ void *zalloc(size_t size) {
  * 0--\
  *    get_memory_pointer
  * 1--<
- *    push_bpool_state
+ *    push_bstream_state
  * 2--<
- *    pop_bpool_state
+ *    pop_bstream_state
  * 3--<
  *    require_memory
  * 0--/
@@ -43,21 +43,21 @@ void *get_memory_pointer() {
 	return &bpool[ptr];
 }
 
-bool bpool_state_close() {
+bool bstream_state_close() {
 	return (toggle_caller_state == 0 || toggle_caller_state == 2);
 }
 
-void push_bpool_state(off_t op) {
+void push_bstream_state(off_t op) {
 	toggle_caller_state = 2;
 #ifdef __DEBUG_BPOOL__
 	logd2("%s, ptr: %d --> %d.\n", __func__, ptr, ptr + op);
 #endif
-	vector_push(&bpool_state_stack, &ptr);
+	vector_push(&bstream_state_stack, &ptr);
 	ptr = ptr + op;
 }
 
-void pop_bpool_state() {
-	int *p = vector_pop(&bpool_state_stack);
+void pop_bstream_state() {
+	int *p = vector_pop(&bstream_state_stack);
 	if(!p) loge("bpool state stack should not be empty.\n");
 	toggle_caller_state = 3;
 #ifdef __DEBUG_BPOOL__
@@ -84,7 +84,7 @@ void free_bpool() {
 }
 
 int init_bpool() {
-	vector_init(&bpool_state_stack, sizeof(off_t));
+	vector_init(&bstream_state_stack, sizeof(off_t));
 	vector_init(&alloced_pointer, sizeof(void *));
 	return 0;
 }

@@ -63,6 +63,8 @@ void emit_instruction(void *p, size_t size);
 /* symtab */
 void symtab_append(char *name, Elf32_Sec *sec, Elf32_Sym *sym);
 
-void append_common_symtab_to(Elf32_Sec *sec);
+void symtab_prepend(Elf32_Sec *sec, Elf32_Sym *sym);
+
+void symtab_fill_section(Elf32_Sec *sec);
 
 #endif

@@ -11,7 +11,12 @@ size_t array_size(void *arr) {
 
 
 void *array_init_type_independent_part(size_t unit_size) {
+#ifdef __DEBUG__
+	const int init_capacity = 1;
+#else
 	const int init_capacity = 128;
+#endif
+
 	size_t init_size = sizeof(array_header_t) + unit_size * init_capacity;
 
 	void *new_p = malloc(init_size);
@@ -24,14 +29,19 @@ void *array_init_type_independent_part(size_t unit_size) {
 	return new_p + sizeof(array_header_t);
 }
 
-void *array_open_space(array_header_t *header) {
+void *array_open_space(void *arr) {
+	array_header_t *header = array_header(arr);
+
 	if(header->size < header->capacity) {
 		return (void *)header + sizeof(array_header_t);
 	} else {
 		header->capacity *= 2;
 		size_t new_size = sizeof(array_header_t) + header->unit_size * header->capacity;
 		void *new_p = realloc(header, new_size);
-
+#ifdef __DEBUG__
+		header = new_p;
+		assert(header->size < header->capacity);
+#endif
 		return new_p + sizeof(array_header_t);
 	}
 }

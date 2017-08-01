@@ -319,16 +319,16 @@ char *type_format(type_t *type) {
 	char *format_string = get_memory_pointer();
 
 	if(type->bt == SpecTypeFunction)	{
-		push_bpool_state(fs_len + 1);
+		push_bstream_state(fs_len + 1);
 		char *ret_format = type_format(type->ret);
-		pop_bpool_state();
+		pop_bstream_state();
 		fs_len += sprintf(format_string + fs_len, "%s (", ret_format);
 
 		func_arg_t *fa = type->fa;
 		while(fa) {
-			push_bpool_state(fs_len);
+			push_bstream_state(fs_len);
 			char *arg_format = type_format(fa->dt);
-			pop_bpool_state();
+			pop_bstream_state();
 
 
 			if(fa->next)
@@ -339,9 +339,9 @@ char *type_format(type_t *type) {
 		}
 		fs_len += sprintf(format_string + fs_len, ")");
 	} else if(type->bt == SpecTypePointer) {
-		push_bpool_state(fs_len + 1);
+		push_bstream_state(fs_len + 1);
 		char *dt_format = type_format(type->dt);
-		pop_bpool_state();
+		pop_bstream_state();
 
 		if(type->dt && type->dt->bt == SpecTypeFunction) {
 			fs_len += sprintf(format_string + fs_len, "*->@ %s", dt_format);
@@ -349,9 +349,9 @@ char *type_format(type_t *type) {
 			fs_len += sprintf(format_string + fs_len, "*->%s", dt_format);
 		}
 	} else if(type->bt == SpecTypeArray) {
-		push_bpool_state(fs_len + 1);
+		push_bstream_state(fs_len + 1);
 		char *dt_format = type_format(type->dt);
-		pop_bpool_state();
+		pop_bstream_state();
 
 		fs_len += sprintf(format_string + fs_len, "array(%d, %s)", type->dim, dt_format);
 	}
@@ -377,9 +377,9 @@ char *uos_format(type_t *type) {
 		uos_field_t *uf = type->uf;
 		while(uf) {
 			if(uf->dt != old_type) {
-				push_bpool_state(strlen(buf) + 1);
+				push_bstream_state(strlen(buf) + 1);
 				char *uos_type = uos_format(uf->dt);
-				pop_bpool_state();
+				pop_bstream_state();
 
 				if(uf == type->uf)
 					buf_len += sprintf(buf + buf_len,
