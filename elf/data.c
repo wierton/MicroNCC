@@ -12,6 +12,6 @@ uint32_t data_append(void *p, size_t size) {
 
 	uint32_t addr = elfsec_get_content_size(_data);
 
-	elfsec_append_data(_data, p, size);
+	elfsec_write_data(_data, p, size);
 	return addr;
 }

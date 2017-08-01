@@ -12,13 +12,13 @@ extern Elf32_Sec *_shstrtab;
 
 extern char *output_filename;
 
-extern Elf32_Sec sections[];
+extern Elf32_Sec all_sections[];
 
 void append_sections() {
 	for(int i = 0; i < NR_ELF_SEC; i++) {
-		if(elfsec_get_content_size(&sections[i]) > 0
-		|| sections[i].important)
-			elfio_append_section(&elfio, &sections[i]);
+		if(elfsec_get_content_size(&all_sections[i]) > 0
+		|| all_sections[i].important)
+			elfio_append_section(&elfio, &all_sections[i]);
 	}
 }
 

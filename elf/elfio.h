@@ -3,16 +3,30 @@
 
 #include <elf.h>
 
+
 typedef struct Elf32_Sec {
 	uint16_t idx;
 	bool important;
 
 	char *name;
-	Elf32_Shdr sh;             // section header
+	Elf32_Shdr sh;               // section header
 	stream_t content;            // content
 
 	struct Elf32_Sec *next;
 } Elf32_Sec;
+
+typedef struct Elf32_WrapSym {
+	uint32_t idx;
+	Elf32_Sec *sec;
+	Elf32_Sym sym;
+	struct Elf32_WrapSym *next;
+} Elf32_WrapSym;
+
+typedef struct {
+	Elf32_WrapSym *wsym;
+	Elf32_Rel rel;
+} Elf32_WrapRel;
+
 
 enum {
 	ELF_SEC_TEXT,
@@ -36,13 +50,6 @@ typedef struct {
 	array(Elf32_Shdr) sh_table;			// section header table
 } Elf32_IO;
 
-typedef struct Elf32_WrapSym {
-	uint32_t idx;
-	Elf32_Sec *sec;
-	Elf32_Sym sym;
-	struct Elf32_WrapSym *next;
-} Elf32_WrapSym;
-
 /* elfsec */
 void elfsec_init(Elf32_Sec *this);
 
@@ -60,7 +67,7 @@ size_t elfsec_get_content_size(Elf32_Sec *this);
 
 Elf32_Shdr *elfsec_get_header(Elf32_Sec *this);
 
-void elfsec_append_data(Elf32_Sec *this, void *p, size_t size);
+void elfsec_write_data(Elf32_Sec *this, void *p, size_t size);
 
 /* elfio */
 

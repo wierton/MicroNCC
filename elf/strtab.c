@@ -24,7 +24,7 @@ uint32_t strtab_append(char *string) {
 
 	addr = elfsec_get_content_size(_strtab);
 
-	elfsec_append_data(_strtab, string, len);
+	elfsec_write_data(_strtab, string, len);
 
 	hash_push(&kvmap, string, len, (void *)(intptr_t)~addr);
 
@@ -33,5 +33,5 @@ uint32_t strtab_append(char *string) {
 
 void init_strtab() {
 	hash_init(&kvmap);
-	elfsec_append_data(_strtab, "", 1);
+	elfsec_write_data(_strtab, "", 1);
 }

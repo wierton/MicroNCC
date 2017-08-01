@@ -73,7 +73,7 @@ void elfio_set_section_index(Elf32_Sec sections[], size_t num) {
 //----------------------------------------------------------------
 //
 void elfio_fill_shstrtab(Elf32_IO *this, Elf32_Sec *shstrtab) {
-	elfsec_append_data(shstrtab, "", 1);
+	elfsec_write_data(shstrtab, "", 1);
 
 	size_t nr_section = array_size(this->sections);
 	for(int i = 0; i < nr_section; i++) {
@@ -84,9 +84,9 @@ void elfio_fill_shstrtab(Elf32_IO *this, Elf32_Sec *shstrtab) {
 		shdr->sh_name = elfsec_get_content_size(shstrtab);
 
 		if(sec_name)
-			elfsec_append_data(shstrtab, sec_name, strlen(sec_name) + 1);
+			elfsec_write_data(shstrtab, sec_name, strlen(sec_name) + 1);
 		else
-			elfsec_append_data(shstrtab, "", 1);
+			elfsec_write_data(shstrtab, "", 1);
 	}
 
 	elfio_get_header(this)->e_shstrndx = shstrtab->idx;

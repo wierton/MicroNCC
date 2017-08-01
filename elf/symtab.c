@@ -12,7 +12,7 @@ typedef struct {
 } Elf32_Sym;
 */
 
-list(Elf32_WrapSym) symtab;
+list(Elf32_WrapSym) wrap_symtab;
 
 void symtab_append(char *name, Elf32_Sec *sec, Elf32_Sym *sym) {
 	if(name) sym->st_name = strtab_append(name);
@@ -21,9 +21,9 @@ void symtab_append(char *name, Elf32_Sec *sec, Elf32_Sym *sym) {
 	Elf32_WrapSym *wsym = zalloc(sizeof(Elf32_WrapSym));
 
 	wsym->sec = sec;
-	memcpy(&(wsym->sym), sym, sizeof(Elf32_Sym));
+	wsym->sym = *sym;
 
-	list_append(symtab, wsym);
+	list_append(wrap_symtab, wsym);
 }
 
 void symtab_prepend(Elf32_Sec *sec, Elf32_Sym *sym) {
@@ -34,12 +34,12 @@ void symtab_prepend(Elf32_Sec *sec, Elf32_Sym *sym) {
 	wsym->sec = sec;
 	memcpy(&(wsym->sym), sym, sizeof(Elf32_Sym));
 
-	list_prepend(symtab, wsym);
+	list_prepend(wrap_symtab, wsym);
 }
 
 void symtab_relocate() {
 	int idx = 2;
-	Elf32_WrapSym *head = list_head(symtab);
+	Elf32_WrapSym *head = list_head(wrap_symtab);
 
 	while(head) {
 		head->idx = idx ++;
@@ -51,7 +51,7 @@ void symtab_fill_zero_section(Elf32_Sec *sec) {
 	Elf32_Sym sym;
 	memset(&sym, 0, sizeof(Elf32_Sym));
 	
-	elfsec_append_data(sec, &sym, sizeof(Elf32_Sym));
+	elfsec_write_data(sec, &sym, sizeof(Elf32_Sym));
 }
 
 void symtab_fill_filename_section(Elf32_Sec *sec) {
@@ -67,16 +67,16 @@ void symtab_fill_filename_section(Elf32_Sec *sec) {
 	sym.st_other = 0;
 	sym.st_shndx = SHN_ABS;
 
-	elfsec_append_data(sec, &sym, sizeof(Elf32_Sym));
+	elfsec_write_data(sec, &sym, sizeof(Elf32_Sym));
 }
 
 void symtab_fill_common_section(Elf32_Sec *sec) {
-	Elf32_WrapSym *head = list_head(symtab);
+	Elf32_WrapSym *head = list_head(wrap_symtab);
 	while(head) {
 		/* which section this symbol related to */
 		head->sym.st_shndx = head->sec->idx;
 		/* append symbol to `_symtab` */
-		elfsec_append_data(sec, &(head->sym), sizeof(Elf32_Sym));
+		elfsec_write_data(sec, &(head->sym), sizeof(Elf32_Sym));
 
 		head = head->next;
 	}
@@ -94,6 +94,6 @@ void symtab_fill_section(Elf32_Sec *sec) {
 
 
 void init_symtab() {
-	list_init(symtab);
+	list_init(wrap_symtab);
 }
 

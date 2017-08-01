@@ -43,7 +43,7 @@ void elfsec_clear_data(Elf32_Sec *sec) {
 }
 
 
-void elfsec_append_data(Elf32_Sec *sec, void *p, size_t size) {
+void elfsec_write_data(Elf32_Sec *sec, void *p, size_t size) {
 	stream_t *content = elfsec_get_content(sec);
 
 	stream_write(content, p, size);
