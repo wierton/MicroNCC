@@ -1,8 +1,13 @@
 #include "array.h"
 
+#define ARRAY_SIGNATURE 0x87125436
 
 array_header_t *array_header(void *arr) {
-	return ( array_header_t * ) ( arr - sizeof(array_header_t) );
+	array_header_t *header = ( arr - sizeof(array_header_t) );
+
+	ASSERT(header->sig == ARRAY_SIGNATURE, "*** Error: invalid pseudo generic array pointer ***\n");
+
+	return header;
 }
 
 size_t array_size(void *arr) {
@@ -25,6 +30,7 @@ void *array_init_type_independent_part(size_t unit_size) {
 	header->size = 0;
 	header->capacity = init_capacity;
 	header->unit_size = unit_size;
+	header->sig = ARRAY_SIGNATURE;
 
 	return new_p + sizeof(array_header_t);
 }

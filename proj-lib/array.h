@@ -7,6 +7,8 @@ typedef struct {
 
 	size_t capacity;
 	size_t unit_size;
+
+	uint32_t sig;
 } array_header_t;;
 
 /* get array header */

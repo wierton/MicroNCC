@@ -24,4 +24,5 @@ parser
 *.gcno
 *.gcov
 cc
+ncc
 !.gitignore

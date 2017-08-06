@@ -5,6 +5,8 @@
 #include "front/ast.h"
 #include "front/scope.h"
 
+extern section_t *_text;
+
 extern node_t *active_node;
 
 reg_info_t *getreg() {
@@ -46,21 +48,21 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	node_t *compst = get_child_node_w(root, CompSt);
 	node_t *declr = get_child_node_w(root, Declr);
 
-	Elf32_Sym sym = {0};
+	sym_t *sym = zalloc(sizeof(sym_t));
 
 	enter_scope();
 
-	sym.st_value = getpc();
+	sym->name = declr->id;
+	sym->st_value = getpc();
 
 	mips_translate(compst);
 
-	sym.st_size = getpc() - sym.st_value;
+	sym->st_size = getpc() - sym->st_value;
 
-	sym.st_shndx = 1;
-	sym.st_info = ELF32_ST_INFO(STB_GLOBAL, STT_FUNC);
+	sym->sec = _text;
+	sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_FUNC);
 
-	extern Elf32_Sec *_text;
-	symtab_append(declr->id, _text, &sym);
+	symtab_append(sym);
 
 	leave_scope();
 }

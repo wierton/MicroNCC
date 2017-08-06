@@ -33,7 +33,7 @@ void stream_align(stream_t *s, size_t align) {
 
 	ASSERT(((align - 1) & align) == 0, "should be aligned to the power of 2\n");
 
-	int new_size = (s->size + align - 1) & (~(align - 1));
+	size_t new_size = (s->size + align - 1) & (~(align - 1));
 
 	stream_open_space_to(s, new_size);
 

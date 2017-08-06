@@ -30,16 +30,16 @@ typedef unsigned char bool;
 
 
 /*common header files*/
-#include "lib/debug.h"
-#include "lib/vector.h"
-#include "lib/bpool.h"
-#include "lib/strop.h"
-#include "lib/hash.h"
-#include "lib/stream.h"
-#include "lib/queue.h"
-#include "lib/list.h"
-#include "lib/array.h"
-#include "lib/trie.h"
+#include "proj-lib/debug.h"
+#include "proj-lib/vector.h"
+#include "proj-lib/bpool.h"
+#include "proj-lib/strop.h"
+#include "proj-lib/hash.h"
+#include "proj-lib/stream.h"
+#include "proj-lib/queue.h"
+#include "proj-lib/list.h"
+#include "proj-lib/array.h"
+#include "proj-lib/trie.h"
 #include "entry/opt.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

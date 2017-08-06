@@ -1,11 +1,11 @@
 #include "elfio.h"
 
-extern Elf32_Sec *_text;
+extern section_t *_text;
 
 void emit_instruction(void *p, size_t size) {
-	elfsec_write_data(_text, p, size);
+	elfsec_write_binary_data(_text, p, size);
 }
 
 uint32_t getpc() {
-	return elfsec_get_content_size(_text);
+	return elfsec_get_size(_text);
 }

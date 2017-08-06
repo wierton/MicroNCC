@@ -232,7 +232,8 @@ int64_t strint(char **ps, bool *overflow) {
 						ret = ret * 16 + ch + 10 -'A';
 				}
 				break;
-			case 8:case 10:
+			case 8:
+			case 10:
 				if('0' <= ch && ch < '0' + base) {
 					ret = ret * base + ch - '0';
 				}

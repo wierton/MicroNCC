@@ -106,7 +106,7 @@ void print_help_information() {
 	" --print-reduce-step    Print reduce step while reducing\n"
 	"\n"	
 	"This program built for nanos\n"
-	"Report bugs to <https://github.com/wierton/naive-compiler>\n";
+	"Report bugs to <https://github.com/wierton/naive-compile>\n";
 	printf("%s", help);
 	exit(0);
 }
@@ -214,7 +214,7 @@ void load_file() {
 }
 
 
-void compiler(const char *file) {
+void compile(const char *file) {
 	FILE *fp = fopen(file, "r");
 	if(!fp)
 		loge("fail to open file '%s'.\n", file);
@@ -268,7 +268,7 @@ int main(int argc, char *argv[]) {
 	logd("load file '%s'\n", global_current_filename);
 
 	/**/
-	compiler(global_current_filename);
+	compile(global_current_filename);
 
 	/*init your own module*/
 

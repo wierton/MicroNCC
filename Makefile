@@ -4,8 +4,8 @@ BRANCH_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
 CFLAGS := -c -I. -std=c11 -O0 -Wall -ggdb -MMD -include common.h # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := output
-COMPILER := compiler
-ALL_PARTS := front lib entry mips mem elf
+COMPILER := ncc
+ALL_PARTS := front proj-lib entry mips mem elf
 
 .PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)
 
@@ -37,6 +37,9 @@ run-preprocessor: $(COMPILER)
 
 clean:
 	rm -rf $(OBJ_DIR) *.gcno *.gcda *.gcov
+
+clear:
+	@for i in $$(seq 0 100);do echo ;done
 
 branch-cover:clean
 	@mkdir -p $(OBJ_DIR)

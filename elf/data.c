@@ -1,17 +1,17 @@
 #include "elfio.h"
 
 
-extern Elf32_Sec *_data;
+extern section_t *_data;
 
 uint32_t data_append(void *p, size_t size) {
 	int align = 8;
-	if(size < 4)
-		align = 4;
+	if(size < 4) align = 4;
 
-	elfsec_align_data(_data, align);
+	stream_t *content = &(_data->content);
+	stream_align(content, align);
 
-	uint32_t addr = elfsec_get_content_size(_data);
+	uint32_t addr = stream_tell(content);
 
-	elfsec_write_data(_data, p, size);
+	stream_write(content, p, size);
 	return addr;
 }

@@ -29,10 +29,10 @@ typedef struct {
 
 uint32_t getpc();
 
-extern Elf32_Sec *_rel_text;
+extern section_t *_rel_text;
 
 void append_reltext(Elf32_Rel *rel) {
-	elfsec_write_data(_rel_text, rel, sizeof(Elf32_Rel));
+	elfsec_write_binary_data(_rel_text, rel, sizeof(Elf32_Rel));
 }
 
 void append_reltext_curpc(uint32_t sym, uint32_t type) {
@@ -41,6 +41,6 @@ void append_reltext_curpc(uint32_t sym, uint32_t type) {
 	rel.r_offset = getpc();
 	rel.r_info = ELF32_ST_INFO(sym, type);
 
-	elfsec_write_data(_rel_text, &rel, sizeof(Elf32_Rel));
+	elfsec_write_binary_data(_rel_text, &rel, sizeof(Elf32_Rel));
 }
 

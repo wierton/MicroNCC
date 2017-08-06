@@ -1,73 +1,144 @@
 #ifndef ELFIO_H
 #define ELFIO_H
 
+/* reference:
+ *	 http://www.skyfree.org/linux/references/ELF_Format.pdf
+ **/
+
 #include <elf.h>
 
+struct Elf32_IO;
+typedef struct section_t section_t;
 
-typedef struct Elf32_Sec {
+typedef struct sym_t {
+	uint32_t idx;
+
+	char*         name;
+	Elf32_Addr    st_value;
+	Elf32_Word    st_size;
+	uint8_t       st_info;
+	uint8_t       st_other;
+
+	/* related to which section */
+	struct section_t* sec;
+
+	/* for list */
+	struct sym_t *next;
+} sym_t;
+
+/* relocation */
+typedef struct rel_t {
+	/* section header | rel_t rels[] */
+	Elf32_Addr r_offset;		// offset in target section
+	uint8_t    r_type;          // relocation type
+
+	sym_t *symbol;
+	/* for list */
+	struct rel_t *next;
+} rel_t;
+
+struct section_t {
 	uint16_t idx;
 	bool important;
+	bool is_root;
 
 	char *name;
-	Elf32_Shdr sh;               // section header
-	stream_t content;            // content
 
-	struct Elf32_Sec *next;
-} Elf32_Sec;
+	Elf32_Word sh_name;
+	Elf32_Word sh_type;
+	Elf32_Word sh_flags;
+	Elf32_Addr sh_addr;
+	Elf32_Off  sh_offset;
+	Elf32_Word sh_size;
 
-typedef struct Elf32_WrapSym {
-	uint32_t idx;
-	Elf32_Sec *sec;
-	Elf32_Sym sym;
-	struct Elf32_WrapSym *next;
-} Elf32_WrapSym;
+	section_t* sh_link;			// SHT_REL: section header index of
+								//	 associated symbol table
+								// SHT_SYMTAB: section header index
+								//   of the associated string table
+								// SHT_DYNAMIC, SHT_HASH, SHT_RELA
+								// SHT_SYNSYM : see Figure 1-13
+								// other : SHN_UNDEF(0)
 
-typedef struct {
-	Elf32_WrapSym *wsym;
-	Elf32_Rel rel;
-} Elf32_WrapRel;
+	Elf32_Word sh_globalindex;
+	/* sh_info specify dependencies among sections */
+	section_t* sh_info;			// SHT_REL: section header index of
+								//   the section to which the
+								//	 relocation applies
+								// SHT_SYMTAB: one greater than the
+								//   symbol table index of the last
+								//   local symbol(STB_LOCAL)
+
+	Elf32_Word sh_addralign;
+	Elf32_Word sh_entsize;
+
+	struct Elf32_IO *elfio;		// bound to which elfio
+
+	/*========================================================*/
+
+	/* SHT_PROGBITS, SHT_STRTAB */
+	stream_t content;           // content
+
+	/* SHT_SYMTAB */
+	/*  +------------+
+	 *  |      0     |
+	 *  +------------+
+	 *  |    FILE    |
+	 *  +------------+
+	 *  | other LOCAL|
+	 *  |     ...    |
+	 *  +------------+ <-- sh_info (SHT_SYMTAB)
+	 *  |   GLOBAL   |
+	 *  |     ...    |
+	 *  +------------+
+	 */
+	list(sym_t) symbols;        // for symtab
+
+	/* SHT_REL */
+	list(rel_t) rels;	        // for relocate table
+
+	/*========================================================*/
+	struct section_t *next;
+};
 
 
 enum {
 	ELF_SEC_TEXT,
 	ELF_SEC_DATA,
 	ELF_SEC_BSS,
-	ELF_SEC_PDR,
 	ELF_SEC_RODATA,
 	ELF_SEC_REL_DATA,
 	ELF_SEC_REL_TEXT,
-	ELF_SEC_REL_PDR,
 	ELF_SEC_SHSTRTAB,
 	ELF_SEC_SYMTAB,
 	ELF_SEC_STRTAB,
 	NR_ELF_SEC,
 };
 
-typedef struct {
+typedef struct Elf32_IO {
 	stream_t stream;					// file stream
 
-	array(Elf32_Sec *) sections;
-	array(Elf32_Shdr) sh_table;			// section header table
+	section_t *shstrtab;
+	section_t *shsymtab;
+
+	array(section_t *) sections;
+
+	array(Elf32_Phdr) ph_table;         // segment header table
 } Elf32_IO;
 
 /* elfsec */
-void elfsec_init(Elf32_Sec *this);
+void elfsec_init(section_t *this);
 
-void elfsec_init_content(Elf32_Sec *this);
+void elfsec_init_content(section_t *this);
 
-void elfsec_free(Elf32_Sec *this);
+void elfsec_free(section_t *this);
 
-void elfsec_clear_data(Elf32_Sec *this);
+ size_t elfsec_get_size(section_t *this);
 
-void elfsec_align_data(Elf32_Sec *this, int align);
+size_t elfsec_write_binary_data(section_t *sec, void *p, size_t size);
 
-void *elfsec_get_content_ptr(Elf32_Sec *this);
+void elfsec_write_relocation_data(section_t *sec, rel_t *rel);
 
-size_t elfsec_get_content_size(Elf32_Sec *this);
-
-Elf32_Shdr *elfsec_get_header(Elf32_Sec *this);
-
-void elfsec_write_data(Elf32_Sec *this, void *p, size_t size);
+void elfsec_write_symbol_data(section_t *sec, sym_t *sym);
 
 /* elfio */
 
@@ -75,20 +146,16 @@ void elfio_init(Elf32_IO *this);
 
 void elfio_free(Elf32_IO *this);
 
-void elfio_set_header(Elf32_IO *this);
+void elfio_append_section(Elf32_IO *this, section_t *sec);
 
-void elfio_set_section_index(Elf32_Sec sections[], size_t num);
+void elfio_write_section(section_t *this);
+
+void elfio_write_sections(Elf32_IO *this);
+
+void elfio_set_shstrtab(Elf32_IO *this, section_t *sec);
+
+void elfio_set_shsymtab(Elf32_IO *this, section_t *sec);
 
 void elfio_write_to_file(Elf32_IO *this, const char *file);
-
-void elfio_append_section(Elf32_IO *this, Elf32_Sec *sec);
-
-void elfio_append_section_header_table(Elf32_IO *this);
-
-void elfio_set_shstrtab(Elf32_IO *this, Elf32_Sec *shstrtab);
-
-void elfio_fill_shstrtab(Elf32_IO *this, Elf32_Sec *shstrtab);
-
-void elfio_prefill_symtab(Elf32_IO *this, Elf32_Sec *symtab, Elf32_Sec *strtab);
 
 #endif

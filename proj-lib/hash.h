@@ -7,6 +7,7 @@ typedef struct hash_element_t {
 	uint8_t *keybuf;
 	size_t size;
 	void *value;
+
 	struct hash_element_t *next;
 } hash_element_t;
 

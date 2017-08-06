@@ -1,56 +1,43 @@
 #include "elfio.h"
 
 
-void elfsec_init(Elf32_Sec *sec) {
-	memset(sec, 0, sizeof(Elf32_Sec));
-	elfsec_init_content(sec);
+void elfsec_init(section_t *this) {
+	memset(this, 0, sizeof(section_t));
+	elfsec_init_content(this);
 }
 
-void elfsec_init_content(Elf32_Sec *sec) {
-	sec->idx = 0;
-	stream_init(&sec->content);
+void elfsec_init_content(section_t *this) {
+	list_init(this->rels);
+	list_init(this->symbols);
+
+	stream_init(&this->content);
+	if(this->sh_type == SHT_STRTAB)
+		elfsec_write_binary_data(this, "", 1);
 }
 
-void elfsec_free(Elf32_Sec *sec) {
-	stream_free(&sec->content);
+void elfsec_free(section_t *this) {
+	stream_free(&this->content);
 }
 
-static void *elfsec_get_content(Elf32_Sec *sec) {
-	return &sec->content;
+size_t elfsec_write_binary_data(section_t *this, void *p, size_t size) {
+	size_t addr = stream_tell(&( this->content) );
+	stream_write(&( this->content ), p, size);
+	return addr;
 }
 
-void elfsec_align_data(Elf32_Sec *sec, int align) {
-	stream_align(&sec->content, align);
+void elfsec_write_relocation_data(section_t *this, rel_t *rel) {
+	list_append(this->rels, rel);
 }
 
-void *elfsec_get_content_ptr(Elf32_Sec *sec) {
-	return stream_ptr(&sec->content);
+void elfsec_write_symbol_data(section_t *this, sym_t *sym) {
+	list_append(this->symbols, sym);
 }
 
-size_t elfsec_get_content_size(Elf32_Sec *sec) {
-	return stream_tell(&sec->content);
+size_t elfsec_get_size(section_t *this) {
+	switch(this->sh_type) {
+		case SHT_REL:    return list_size(this->rels) * sizeof(Elf32_Rel);
+		case SHT_SYMTAB: return list_size(this->symbols) * sizeof(Elf32_Rel);
+		default:         return stream_tell(&( this->content ));
+	}
+	return 0;
 }
-
-Elf32_Shdr *elfsec_get_header(Elf32_Sec *sec) {
-	return &sec->sh;
-}
-
-
-void elfsec_clear_data(Elf32_Sec *sec) {
-	stream_t *content = elfsec_get_content(sec);
-
-	stream_clear(content);
-}
-
-
-void elfsec_write_data(Elf32_Sec *sec, void *p, size_t size) {
-	stream_t *content = elfsec_get_content(sec);
-
-	stream_write(content, p, size);
-	
-	Elf32_Shdr *sec_header = elfsec_get_header(sec);
-
-	sec_header->sh_size = stream_tell(content);
-}
-
-
