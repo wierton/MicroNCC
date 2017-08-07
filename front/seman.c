@@ -395,12 +395,12 @@ void backward_analyse_enumorlist(node_t *root) {
 
 	while(head) {
 		if(head->production == AST_Enumor_is_ID) {
-			head->eni.expval.i32 = enumor_value;
+			VAL_OF(head).i32 = enumor_value;
 		} else {
 			node_t *exp = get_child_node_w(head, Exp);
 			// FIXME: check constant
-			enumor_value = exp->eni.expval.i32;
-			head->eni.expval.i32 = enumor_value;
+			enumor_value = VAL_OF(exp).i32;
+			VAL_OF(head).i32 = enumor_value;
 		}
 		
 		enumor_value ++;
@@ -649,7 +649,7 @@ int check_array_subscript_is_constant(node_t *exp) {
 	if(exp->eni.et.cont == ExpTypeConstantValue) {
 		int rel = get_type_relation(BT_OF(exp), SpecTypeInt);
 		if(rel & CBitop) {
-			return exp->eni.expval.i32;
+			return VAL_OF(exp).i32;
 		} else {
 			error_at(exp, "type B: subscripted value is not integer");
 			return 0;
@@ -1335,11 +1335,11 @@ void backward_analyse_compdeclr_is_colon_exp(node_t *root) {
 	if(exp->eni.et.cont != ExpTypeConstantValue) {
 		error_at(exp, "with of '%s' exceeds its type", ID_OF(root));
 		root->eni.bw = 0;
-	} else if(exp->eni.expval.i32 > root->dt->w * 8) {
+	} else if(VAL_OF(exp).i32 > root->dt->w * 8) {
 		error_at(exp, "with of '%s' not an integer constant", ID_OF(root));
 		root->eni.bw = root->dt->w * 8;
 	} else {
-		root->eni.bw = exp->eni.expval.i32;
+		root->eni.bw = VAL_OF(exp).i32;
 	}
 }
 
@@ -1501,9 +1501,9 @@ void analyse_exp_is_num(node_t *root) {
 	root->dt = numnode->dt;
 
 	if(BT_OF(numnode) == SpecTypeInt32)
-		root->eni.expval.i32 = numnode->eni.expval.i32;
+		VAL_OF(root).i32 = VAL_OF(numnode).i32;
 	else
-		root->eni.expval.f32 = numnode->eni.expval.f32;
+		VAL_OF(root).f32 = VAL_OF(numnode).f32;
 }
 
 void analyse_exp_is_string_list(node_t *root) {
@@ -1511,7 +1511,7 @@ void analyse_exp_is_string_list(node_t *root) {
 	node_t *strnode = get_child_node_w(root, STRING_LIST);
 	root->eni.et.lrv = ExpTypeLeftValue;
 	root->dt = convert_btype_to_pointer(SpecTypeString);
-	root->eni.expval.string = strnode->eni.expval.string;
+	VAL_OF(root).string = VAL_OF(strnode).string;
 }
 
 void analyse_exp_is_literal(node_t *root) {
@@ -1519,7 +1519,7 @@ void analyse_exp_is_literal(node_t *root) {
 	root->eni.et.lrv = ExpTypeRightValue;
 	root->eni.et.cont = ExpTypeConstantValue;
 	root->dt = convert_btype_to_pointer(SpecTypeInt8);
-	root->eni.expval.i8 = charnode->eni.expval.i8;
+	VAL_OF(root).i8 = VAL_OF(charnode).i8;
 }
 
 void analyse_exp_is_lp_exp_rp(node_t *root) {
@@ -1820,7 +1820,7 @@ void analyse_exp_is_sizeof_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
 	root->dt = convert_btype_to_pointer(SpecTypeUint32);
-	root->eni.expval.u32 = exp->dt->w;
+	VAL_OF(root).u32 = exp->dt->w;
 }
 
 
@@ -1829,7 +1829,7 @@ void analyse_exp_is_sizeof_typename(node_t *root) {
 	node_t *type_name = get_child_node_w(root, TypeName);
 
 	root->dt = convert_btype_to_pointer(SpecTypeInt32);
-	root->eni.expval.i32 = type_name->dt->w;
+	VAL_OF(root).i32 = type_name->dt->w;
 }
 
 /*  (int)a */

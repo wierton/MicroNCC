@@ -113,7 +113,7 @@ int match_const_macro_exp() {
 		assert(pnd->token < sizeof(token2macro_token) / sizeof(token2macro_token[0]));
 		if(pnd->token == NUM) {
 			if(pnd->dt->bt == SpecTypeInt32){
-				cur_num = pnd->eni.expval.i32;
+				cur_num = VAL_OF(pnd).i32;
 				vector_push(&outstack, &cur_num);
 			}else{
 				report_error("only 32bit interger can appear in macro expression");

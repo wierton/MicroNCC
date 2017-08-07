@@ -34,14 +34,14 @@ node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
 }
 
 node_t* astnode_join_string(node_t *s1, node_t *s2) {
-	char *join_string = stradd(STR_OF(s1), STR_OF(s2));
+	char *join_string = stradd(VAL_OF(s1).string, VAL_OF(s2).string);
 
-	free(STR_OF(s1));
-	free(STR_OF(s2));
+	free(VAL_OF(s1).string);
+	free(VAL_OF(s2).string);
 
 	free(s2);
 
-	STR_OF(s1) = join_string;
+	VAL_OF(s1).string = join_string;
 
 	return s1;
 }
@@ -262,16 +262,16 @@ void print_ast(node_t *root) {
 	}else if(root->token == TYPE_NAME) {
 		printf("TYPE_NAME:%s", root->id);
 	}else if(root->token == STRING) {
-		printf("STRING:%s", STR_OF(root));
+		printf("STRING:%s", VAL_OF(root).string);
 	}else if(root->token == STRING_LIST) {
-		printf("STRING_LIST:%s", STR_OF(root));
+		printf("STRING_LIST:%s", VAL_OF(root).string);
 	}else if(root->token == NUM) {
 		switch(root->dt->bt) {
 			case SpecTypeInt:
-				printf("NUM:%d", root->eni.expval.i32);
+				printf("NUM:%d", VAL_OF(root).i32);
 				break;
 			case SpecTypeFloat:
-				printf("NUM:%f", root->eni.expval.f32);
+				printf("NUM:%f", VAL_OF(root).f32);
 				break;
 			default:
 				printf("NUM:<unknown>");

@@ -114,6 +114,8 @@ typedef struct location_t {
 	int last_line;
 	int first_column;
 	int last_column;
+} location_t;
+
 #define CONVERT_TO_LOCATION(a)					\
 	(location_t) {								\
 		.first_line = (a)->first_line,			\
@@ -121,7 +123,6 @@ typedef struct location_t {
 		.first_column = (a)->first_column,		\
 		.last_column = (a)->last_column,		\
 	}
-} location_t;
 
 
 /* define a node */
@@ -137,12 +138,10 @@ typedef struct node_t {
 	char *id;              // identifier
 	struct type_t *dt;     // data type: exp, initor
 
-	struct mem_info_t *pmi;
-
 	struct node_t *last_child;
 	extra_node_info_t eni; // extra node info
 
-	/*---------------------------------------------------------*/
+	/*=========================================================*/
 	location_t location;   // position of this token 
 } node_t;
 
