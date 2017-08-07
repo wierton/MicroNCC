@@ -16,17 +16,18 @@ enum {
 	QulfrClassBad = 0xffff,
 };
 
+/* CT_ COMBINE_TYPE_ */
 enum {
-	CombineTypeValid    = 0,
-	CombineTypeSigned   = 1,
-	CombineTypeUnsigned = 2,
-	CombineTypeShort    = 4,
-	CombineTypeChar     = 8,
-	CombineTypeInt      = 16,
-	CombineTypeLong     = 32,
-	CombineTypeLongLong = 64,
-	CombineTypeDouble   = 128,
-	CombineTypeInvalid  = 256,
+	CT_VALID    = 0,
+	CT_SIGNED   = 1,
+	CT_UNSIGNED = 2,
+	CT_SHORT    = 4,
+	CT_CHAR     = 8,
+	CT_INT      = 16,
+	CT_LONG     = 32,
+	CT_LONGLONG = 64,
+	CT_DOUBLE   = 128,
+	CT_INVALID  = 256,
 };
 
 

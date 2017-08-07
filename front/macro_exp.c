@@ -112,7 +112,7 @@ int match_const_macro_exp() {
 		// FIXME: error report
 		assert(pnd->token < sizeof(token2macro_token) / sizeof(token2macro_token[0]));
 		if(pnd->token == NUM) {
-			if(pnd->dt->bt == SpecTypeInt32){
+			if(pnd->dt->bt == BT_INT32){
 				cur_num = VAL_OF(pnd).i32;
 				vector_push(&outstack, &cur_num);
 			}else{

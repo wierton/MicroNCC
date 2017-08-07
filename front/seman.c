@@ -32,7 +32,7 @@ int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
 
 /* bkt, data type */
 void backfill_datatype(node_t *root, type_t *dt) {
-	if(!root->dt || BT_OF(root) == SpecTypeUnknown) {
+	if(!root->dt || BT_OF(root) == BT_UNKNOWN) {
 		root->dt = dt;
 	} else {
 		*(root->eni.bkt) = dt;
@@ -215,10 +215,10 @@ void backward_analyse_listor_is_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
 	/* if parent dt is struct or union */
-	if(pbt == SpecTypeStruct || pbt == SpecTypeUnion) {
+	if(pbt == BT_STRUCT || pbt == BT_UNION) {
 		uos_field_t *uf = root->eni.uf;
 		if(!uf) {
-			warning_at(root, "excess elements in %s initializer", uos_to_string(pbt == SpecTypeUnion));
+			warning_at(root, "excess elements in %s initializer", uos_to_string(pbt == BT_UNION));
 		} else {
 			check_listor_with_exp(root, exp);
 			/* bottom-up */
@@ -233,7 +233,7 @@ void backward_analyse_listor_is_dot_id_assignop_exp(node_t *root) {
 	int pbt = root->eni.pbt;
 	node_t *idnode = get_child_node_w(root, ID);
 
-	if(pbt != SpecTypeStruct && pbt != SpecTypeUnion) {
+	if(pbt != BT_STRUCT && pbt != BT_UNION) {
 		error_at(idnode, "member reference in something not a struct or union");
 		return;
 	}
@@ -254,7 +254,7 @@ void backward_analyse_listor_is_dot_id_assignop_exp(node_t *root) {
 
 void backward_analyse_listor_is_lb_exp_rb_assignop_exp(node_t *root) {
 	int pbt = root->eni.pbt;
-	if(pbt != SpecTypeArray) {
+	if(pbt != BT_ARRAY) {
 		node_t *exp = get_child_node_w(root, Exp);
 		error_at(exp, "array index in non-array initializer");
 		return;
@@ -276,7 +276,7 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
 
 	uos_field_t *uf = NULL;
 
-	if(bt == SpecTypeStruct || bt == SpecTypeUnion) {
+	if(bt == BT_STRUCT || bt == BT_UNION) {
 		uf = root->dt->uf;
 	}
 
@@ -284,15 +284,15 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
 		head->eni.pbt = bt;
 		head->eni.pdt = root->dt;
 
-		if(bt == SpecTypeArray) {
+		if(bt == BT_ARRAY) {
 			head->dt = root->dt->dt;
 			backward_analysis(head);
-		} else if(bt == SpecTypeStruct) {
+		} else if(bt == BT_STRUCT) {
 			head->eni.uf = uf;
 			head->dt = uf ? uf->dt : NULL;
 			backward_analysis(head);
 			uf = head->eni.uf;
-		} else if(bt == SpecTypeUnion) {
+		} else if(bt == BT_UNION) {
 			head->dt = root->dt->dt;
 			backward_analysis(head);
 			head = head->sibling;
@@ -308,7 +308,7 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
 	}
 
 	while(head) {
-		warning_at(head, "excess elements in %s initializer", uos_to_string(bt == SpecTypeUnion));
+		warning_at(head, "excess elements in %s initializer", uos_to_string(bt == BT_UNION));
 
 		head = head->sibling;
 	}
@@ -327,7 +327,7 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 		return;
 	}
 
-	if(BT_OF(root) == SpecTypeFunction) {
+	if(BT_OF(root) == BT_FUNCTION) {
 		logd2("parsing a function declaration in InitorDeclr_is_Declr, '%s':%s\n",
 				root->id, type_format(root->dt));
 		push_function_symbol(root, SYMBOL_BIND_DECL);
@@ -339,7 +339,7 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 
 void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 	if(QUALIFIER_OF(root) == QulfrTypedef) {
-		error_at(root, "type B: illegal initilizer for typedef statement (only variables can be initilzied)");
+		error_at(root, "illegal initilizer for typedef statement (only variables can be initilzied)");
 		return;
 	}
 
@@ -406,7 +406,7 @@ void backward_analyse_enumorlist(node_t *root) {
 }
 
 void analyse_enumspec(node_t *root) {
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
+	root->dt = convert_btype_to_pointer(BT_INT32);
 	if(root->production == AST_EnumSpec_is_ENUM_ID) {
 		return;
 	}
@@ -415,7 +415,7 @@ void analyse_enumspec(node_t *root) {
 }
 
 void analyse_enumor_is_id(node_t *root) {
-	type_t *int_type = convert_btype_to_pointer(SpecTypeInt);
+	type_t *int_type = convert_btype_to_pointer(BT_INT);
 	root->id = get_child_node_w(root, ID)->id;
 
 	/* alloc a new `ident_info` and set each field */
@@ -428,7 +428,7 @@ void analyse_enumor_is_id(node_t *root) {
 }
 
 void analyse_enumor_is_id_assign_exp(node_t *root) {
-	type_t *int_type = convert_btype_to_pointer(SpecTypeInt);
+	type_t *int_type = convert_btype_to_pointer(BT_INT);
 	node_t *exp = get_child_node_w(root, Exp);
 	root->id = get_child_node_w(root, ID)->id;
 
@@ -442,15 +442,15 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 
 	int rel = get_type_relation(BT_OF(exp), BT_OF(exp));
 	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
-		if(rel & CBitop) {
+		if(rel & TR_BITOP) {
 			VAL_OF(root).i32 = VAL_OF(exp).i32;
 		} else {
-			if(rel & CAddSub)
+			if(rel & TR_ADD_SUB)
 				VAL_OF(root).i32 = VAL_OF(exp).f32;
-			error_at(exp, "type B: enumerator value for '%s' is not an integer constant", root->id);
+			error_at(exp, "enumerator value for '%s' is not an integer constant", root->id);
 		}
 	} else {
-		error_at(exp, "type B: enumerator value for '%s' is not an integer constant", root->id);
+		error_at(exp, "enumerator value for '%s' is not an integer constant", root->id);
 	}
 }
 
@@ -483,24 +483,24 @@ void analyse_declnspec_is_typespec_declnspec(node_t *root) {
 	int ctB = declnspec->eni.combine_type;
 	root->eni.combine_type = ctA | ctB;
 
-	if(root->eni.combine_type & CombineTypeInvalid) {
+	if(root->eni.combine_type & CT_INVALID) {
 		/* once fail to combine, transmit bad dt to upper node */
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(declnspec, "syntax error before specifier");
 		return;
 	}
 
-	if( (ctA & CombineTypeLong)	&& (ctB & CombineTypeLong) ){
+	if( (ctA & CT_LONG)	&& (ctB & CT_LONG) ){
 		/* combine two `long` type into `long long` */
-		root->eni.combine_type |= CombineTypeLongLong;
+		root->eni.combine_type |= CT_LONGLONG;
 	}
 
 	int bt = convert_ctype2type(root->eni.combine_type);
 
 	if(bt == -1) {
 		/* invalid combination */
-		root->eni.combine_type |= CombineTypeInvalid;
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->eni.combine_type |= CT_INVALID;
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(declnspec, "syntax error before specifier");
 	} else {
 		root->dt = convert_btype_to_pointer(bt);
@@ -513,9 +513,9 @@ void analyse_declnspec_is_typequlfr(node_t *root) {
 	/* ex records combine qulfr */
 	QUALIFIER_OF(root) = QUALIFIER_OF(typequlfr);
 	/* set to combinable type */
-	root->eni.combine_type = CombineTypeValid;
+	root->eni.combine_type = CT_VALID;
 	/* default to be int32 if no typespec found */
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
+	root->dt = convert_btype_to_pointer(BT_INT32);
 }
 
 void analyse_declnspec_is_typequlfr_declnspec(node_t *root) {
@@ -538,7 +538,7 @@ void analyse_declnspec_is_typequlfr_declnspec(node_t *root) {
 void analyse_starlist_is_mult(node_t *root) {
 	// cv.t records pointer level
 	// ex records qulfr
-	root->dt = new_btype(SpecTypePointer);
+	root->dt = new_btype(BT_POINTER);
 	root->eni.bkt = &(root->dt->dt);
 }
 
@@ -547,7 +547,7 @@ void analyse_starlist_is_mult_typequlfrlist(node_t *root) {
 	// init pl, transmit qulfr
 	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
 	// alloc a type pointer
-	root->dt = new_btype(SpecTypePointer);
+	root->dt = new_btype(BT_POINTER);
 	root->eni.bkt = &(root->dt->dt);
 	// transmit qulfr
 	QUALIFIER_OF(root) = QUALIFIER_OF(typequlfrlist);
@@ -557,7 +557,7 @@ void analyse_starlist_is_mult_starlist(node_t *root) {
 	// StarList -> MULT StarList
 	// inc pl, transmit qulfr
 	node_t *starlist = get_child_node_w(root, StarList);
-	root->dt = new_btype(SpecTypePointer);
+	root->dt = new_btype(BT_POINTER);
 	if(starlist->dt) {
 		root->dt->dt = starlist->dt;
 		root->eni.bkt = starlist->eni.bkt;
@@ -572,7 +572,7 @@ void analyse_starlist_is_mult_typequlfrlist_starlist(node_t *root) {
 	// inc pl, combine qulfr
 	node_t *starlist = get_child_node_w(root, StarList);
 	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
-	root->dt = new_btype(SpecTypePointer);
+	root->dt = new_btype(BT_POINTER);
 	if(starlist->dt) {
 		root->dt->dt = starlist->dt;
 		root->eni.bkt = starlist->eni.bkt;
@@ -643,7 +643,7 @@ void analyse_directdeclr_is_id(node_t *root) {
 	// transmit id's name
 	node_t *idnode = get_child_node_w(root, ID);
 	root->id = idnode->id;
-	root->dt = convert_btype_to_pointer(SpecTypeUnknown);// need to be backfilled
+	root->dt = convert_btype_to_pointer(BT_UNKNOWN);// need to be backfilled
 
 	root->eni.bkt = &(root->dt);
 }
@@ -658,15 +658,15 @@ void analyse_directdeclr_is_lp_declr_rp(node_t *root) {
 
 int check_array_subscript_is_constant(node_t *exp) {
 	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
-		int rel = get_type_relation(BT_OF(exp), SpecTypeInt);
-		if(rel & CBitop) {
+		int rel = get_type_relation(BT_OF(exp), BT_INT);
+		if(rel & TR_BITOP) {
 			return VAL_OF(exp).i32;
 		} else {
-			error_at(exp, "type B: subscripted value is not integer");
+			error_at(exp, "subscripted value is not integer");
 			return 0;
 		}
 	} else {
-		error_at(exp, "type B: subscripted value is not constant");
+		error_at(exp, "subscripted value is not constant");
 		return 0;
 	}
 }
@@ -678,13 +678,13 @@ void analyse_directdeclr_is_self_lb_exp_rb(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 
-	if(BT_OF(directdeclr) == SpecTypeFunction) {
-		error_at(root, "type B: function declarator cannot followed by array declarator");
+	if(BT_OF(directdeclr) == BT_FUNCTION) {
+		error_at(root, "function declarator cannot followed by array declarator");
 	}
 
 	/* set dt */
 	type_t *dt = new_type();
-	dt->bt = SpecTypeArray;
+	dt->bt = BT_ARRAY;
 	dt->dim = check_array_subscript_is_constant(exp);
 
 	/* backfill value */
@@ -700,7 +700,7 @@ void analyse_directdeclr_is_self_lb_exp_rb(node_t *root) {
 
 int check_null_subscript(node_t *ddr) {
 	if(get_child_node(ddr, LB)) {
-		error_at(ddr, "type B: array type cannot followed by incomplete element type");
+		error_at(ddr, "array type cannot followed by incomplete element type");
 		return 0;
 	} else {
 		return -1;
@@ -713,13 +713,13 @@ void analyse_directdeclr_is_self_lb_rb(node_t *root) {
 	 */
 	node_t *directdeclr = get_child_node_w(root, DirectDeclr);
 
-	if(BT_OF(directdeclr) == SpecTypeFunction) {
-		error_at(root, "type B: function declarator cannot followed by array declarator");
+	if(BT_OF(directdeclr) == BT_FUNCTION) {
+		error_at(root, "function declarator cannot followed by array declarator");
 	}
 
 	/* set dt */
 	type_t *dt = new_type();
-	dt->bt = SpecTypeArray;
+	dt->bt = BT_ARRAY;
 	dt->dim = check_null_subscript(directdeclr);
 
 	/* backfill value */
@@ -770,7 +770,7 @@ void analyse_directdeclr_is_self_func_lp_rp(node_t *root) {
 	root->id = directdeclr->id;// transmit id
 
 	type_t *funcdt = new_type();
-	funcdt->bt = SpecTypeFunction;
+	funcdt->bt = BT_FUNCTION;
 	funcdt->fa = NULL;
 
 	*(directdeclr->eni.bkt) = funcdt->dt;
@@ -839,9 +839,9 @@ void analyse_directabstdeclr_is_lb_rb(node_t *root) {
 
 	/* set dt */
 	type_t *dt = new_type();
-	dt->bt = SpecTypeArray;
+	dt->bt = BT_ARRAY;
 	dt->dim = -1;
-	dt->dt = convert_btype_to_pointer(SpecTypeUnknown);
+	dt->dt = convert_btype_to_pointer(BT_UNKNOWN);
 
 	/* set root */
 	root->dt = dt;
@@ -860,9 +860,9 @@ void analyse_directabstdeclr_is_lb_exp_rb(node_t *root) {
 
 	/* set dt */
 	type_t *dt = new_type();
-	dt->bt = SpecTypeArray;
+	dt->bt = BT_ARRAY;
 	dt->dim = check_array_subscript_is_constant(exp);
-	dt->dt = convert_btype_to_pointer(SpecTypeUnknown);
+	dt->dt = convert_btype_to_pointer(BT_UNKNOWN);
 
 	/* set root */
 	root->dt = dt;
@@ -875,13 +875,13 @@ void analyse_directabstdeclr_is_self_lb_rb(node_t *root) {
 	 */
 	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
 
-	if(BT_OF(directabstdeclr) == SpecTypeFunction) {
-		error_at(root, "type B: function declarator cannot followed by array declarator");
+	if(BT_OF(directabstdeclr) == BT_FUNCTION) {
+		error_at(root, "function declarator cannot followed by array declarator");
 	}
 
 	/* set dt */
 	type_t *dt = new_type();
-	dt->bt = SpecTypeArray;
+	dt->bt = BT_ARRAY;
 	dt->dim = check_null_subscript(directabstdeclr);
 
 	/* backfill value */
@@ -899,13 +899,13 @@ void analyse_directabstdeclr_is_self_lb_exp_rb(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
 	
-	if(BT_OF(directabstdeclr) == SpecTypeFunction) {
-		error_at(root, "type B: function declarator cannot followed by array declarator");
+	if(BT_OF(directabstdeclr) == BT_FUNCTION) {
+		error_at(root, "function declarator cannot followed by array declarator");
 	}
 
 	/* set dt */
 	type_t *dt = new_type();
-	dt->bt = SpecTypeArray;
+	dt->bt = BT_ARRAY;
 	dt->dim = check_array_subscript_is_constant(exp);
 
 	/* backfill value */
@@ -920,7 +920,7 @@ void analyse_directabstdeclr_is_self_lb_exp_rb(node_t *root) {
 void analyse_directabstdeclr_is_lp_rp(node_t *root) {
 	/* set dt */
 	type_t *funcdt = new_type();
-	funcdt->bt = SpecTypeFunction;
+	funcdt->bt = BT_FUNCTION;
 	funcdt->fa = NULL;
 
 	/* set root */
@@ -944,7 +944,7 @@ void analyse_directabstdeclr_is_self_lp_rp(node_t *root) {
 
 	/* set dt */
 	type_t *funcdt = new_type();
-	funcdt->bt = SpecTypeFunction;
+	funcdt->bt = BT_FUNCTION;
 	funcdt->fa = NULL;
 
 	/* backfill type */
@@ -995,7 +995,7 @@ void analyse_typename_is_declnspec_abstdeclr(node_t *root) {
 /* IdList -> ID ... */
 void analyse_idlist_is_id(node_t *root) {
 	node_t *idnode = root->last_child;
-	idnode->dt = convert_btype_to_pointer(SpecTypeInt);
+	idnode->dt = convert_btype_to_pointer(BT_INT);
 }
 
 
@@ -1008,7 +1008,7 @@ void backward_analyse_funcarglist(node_t *root) {
 
 	type_t *dt = new_type();
 
-	dt->bt = SpecTypeFunction;
+	dt->bt = BT_FUNCTION;
 
 	func_arg_t **pfa = &(dt->fa);
 
@@ -1101,7 +1101,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 		root->dt = ii->dt;
 	} else {
 		error_at(idnode, "struct identifier '%s' has not been declared\n", id);
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 
 		push_unique_ident(uos_name, new_ident(0, root->dt, root));
 	}
@@ -1117,7 +1117,7 @@ void analyse_compspec_is_comptype_lc_rc(node_t *root) {
 
 	/* set bt */
 	type_t *dt = new_type();
-	dt->bt = (is_union) ? SpecTypeUnion : SpecTypeStruct;
+	dt->bt = (is_union) ? BT_UNION : BT_STRUCT;
 	dt->w = 0;
 
 	dt->uf = NULL;
@@ -1147,7 +1147,7 @@ void analyse_compspec_is_comptype_compdeclnlist(node_t *root) {
 	/* set bt */
 	type_t *dt = new_type();
 	root->dt = dt;
-	dt->bt = (is_union) ? SpecTypeUnion : SpecTypeStruct;
+	dt->bt = (is_union) ? BT_UNION : BT_STRUCT;
 
 	/* get CompDeclnList child node */
 	node_t *cdlist = get_child_node_w(root, CompDeclnList);
@@ -1244,8 +1244,8 @@ void backward_analyse_compdecln_is_declnspec(node_t *root) {
 	/* count anonymous struct/union */
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 
-	if(BT_OF(declnspec) != SpecTypeStruct
-	&& BT_OF(declnspec) != SpecTypeUnion) {
+	if(BT_OF(declnspec) != BT_STRUCT
+	&& BT_OF(declnspec) != BT_UNION) {
 		// report warning
 		warning_at(declnspec, "meaningless specifier in struct or union");
 		return;
@@ -1437,7 +1437,7 @@ void analyse_stmt_is_return(node_t *root) {
 	// TODO: check the return type
 	type_t *dt = active_function.ret_node->dt;
 
-	if(dt->bt != SpecTypeVoid) {
+	if(dt->bt != BT_VOID) {
 		error_at(root, "non-void function '%s' should return a value", active_function.declr_node->id);
 	}
 }
@@ -1447,13 +1447,13 @@ void analyse_stmt_is_return_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	type_t *dt = active_function.ret_node->dt;
 
-	if(dt->bt == SpecTypeVoid) {
+	if(dt->bt == BT_VOID) {
 		error_at(exp, "void function '%s' should not return a value", active_function.declr_node->id);
 		return;
 	}
 
-	if(BT_OF(exp) == SpecTypeBad
-	|| dt->bt == SpecTypeBad) {
+	if(BT_OF(exp) == BT_BAD
+	|| dt->bt == BT_BAD) {
 		return;
 	}
 	
@@ -1465,13 +1465,13 @@ void analyse_stmt_is_return_exp(node_t *root) {
 void check_type_compatility_between(node_t *node1, node_t *node2) {
 	int rel = get_type_relation(BT_OF(node1), BT_OF(node2));
 
-	if((rel & CEqualAccurate) == CEqualAccurate) {
+	if((rel & TR_EQUAL_ACCURATE) == TR_EQUAL_ACCURATE) {
 		// do nothing
-	} else if(rel & CMoreAccurate) {
+	} else if(rel & TR_MORE_ACCURATE) {
 		warning_at(node2, "implicit type conversion from '%s' to '%s'", type_format(node2->dt), type_format(node1->dt));
-	} else if(rel & CLessAccurate) {
+	} else if(rel & TR_LESS_ACCURATE) {
 		warning_at(node1, "implicit type conversion from '%s' to '%s'", type_format(node1->dt), type_format(node2->dt));
-	} else if(rel & CAssign) {
+	} else if(rel & TR_ASSIGN) {
 		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
 	} else {
 		if(is_structural_equivalent(node1->dt, node2->dt)) {
@@ -1482,7 +1482,17 @@ void check_type_compatility_between(node_t *node1, node_t *node2) {
 	}
 }
 
-
+/*
+int __attribute__((always_inline)) getbits_32 (void *p, off_t off, size_t size) {
+	if(off & (~7) == 0) {
+		uint32_t val = *(uint32_t *)(p + (off >> 3));
+		return val & ( (1 << size) - 1 );
+	} else {
+		assert(0);
+		return 0;
+	}
+}
+*/
 
 
 /*********
@@ -1493,25 +1503,30 @@ void analyse_exp_is_id(node_t *root) {
 	// FIXME
 	node_t *idnode = get_child_node_w(root, ID);
 	char *id = idnode->id;
-	ident_info_t *ii = find_ident(id);
-	if(!ii) {
+	ident_info_t *pii = find_ident(id);
+	if(!pii) {
 		error_at(idnode, "undeclared identifier '%s'", id);
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		push_unique_ident(id, new_ident(0, root->dt, idnode));
-	} else {
-		root->dt = ii->dt;
+		root->dt = convert_btype_to_pointer(BT_BAD);
+		push_unique_ident(id, new_ident(0, root->dt, root));
+		return;
+	}
+
+	root->dt = pii->dt;
+
+	if(pii->e_flags.cont == EF_CONST_VALUE) {
+		VAL_OF(root) = pii->e_val;
 	}
 }
 
 void analyse_exp_is_num(node_t *root) {
 	node_t *numnode = get_child_node_w(root, NUM);
 
+	root->dt = numnode->dt;
+
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 	FLAG_OF(root).cont = EF_CONST_VALUE;
 
-	root->dt = numnode->dt;
-
-	if(BT_OF(numnode) == SpecTypeInt32)
+	if(BT_OF(numnode) == BT_INT32)
 		VAL_OF(root).i32 = VAL_OF(numnode).i32;
 	else
 		VAL_OF(root).f32 = VAL_OF(numnode).f32;
@@ -1520,16 +1535,22 @@ void analyse_exp_is_num(node_t *root) {
 void analyse_exp_is_string_list(node_t *root) {
 	// FIXME:
 	node_t *strnode = get_child_node_w(root, STRING_LIST);
+
+	root->dt = convert_btype_to_pointer(BT_STRING);
+
 	FLAG_OF(root).lrv = EF_LEFT_VALUE;
-	root->dt = convert_btype_to_pointer(SpecTypeString);
+
 	VAL_OF(root).string = VAL_OF(strnode).string;
 }
 
 void analyse_exp_is_literal(node_t *root) {
 	node_t *charnode = get_child_node_w(root, LITERAL);
+
+	root->dt = convert_btype_to_pointer(BT_INT8);
+
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 	FLAG_OF(root).cont = EF_CONST_VALUE;
-	root->dt = convert_btype_to_pointer(SpecTypeInt8);
+
 	VAL_OF(root).i8 = VAL_OF(charnode).i8;
 }
 
@@ -1544,14 +1565,14 @@ void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	node_t *index = get_child_node_with_skip_w(root, Exp, 1);
 
-	if(BT_OF(exp) != SpecTypeArray && BT_OF(exp) != SpecTypePointer) {
+	if(BT_OF(exp) != BT_ARRAY && BT_OF(exp) != BT_POINTER) {
 		error_at(exp, "expression subscripted is not an array or a pointer");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
 	int rel = get_type_relation(BT_OF(index), BT_OF(index));
-	if(!(rel & CBitop)) {
+	if(!(rel & TR_BITOP)) {
 		error_at(index, "array subscript is not an integer");
 		root->dt = exp->dt->dt;
 		return;
@@ -1563,10 +1584,10 @@ void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
 /*  function pointer or function */
 /*  return function type or NULL */
 type_t *get_callable_object(type_t *dt) {
-	if(BT_OF(dt) == SpecTypeFunction) {
+	if(BT_OF(dt) == BT_FUNCTION) {
 		return dt;
-	} else if(BT_OF(dt) == SpecTypePointer) {
-		if(BT_OF(dt->dt) == SpecTypeFunction) {
+	} else if(BT_OF(dt) == BT_POINTER) {
+		if(BT_OF(dt->dt) == BT_FUNCTION) {
 			return dt->dt;
 		} else {
 			return NULL;
@@ -1583,12 +1604,12 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	} else if(dt == NULL) {
 		error_at(exp, "called object is not a function or function pointer");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
@@ -1606,17 +1627,17 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	} else if(dt == NULL) {
 		error_at(exp, "called object is not a function or function pointer");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
@@ -1643,14 +1664,14 @@ void analyse_exp_is_dot_member(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	node_t *idnode = get_child_node_w(root, ID);
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
-	if(BT_OF(exp) != SpecTypeStruct
-	&& BT_OF(exp) != SpecTypeUnion) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) != BT_STRUCT
+	&& BT_OF(exp) != BT_UNION) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(exp, "request for member '%s' in something not a structure or union", idnode->id);
 		return;
 	}
@@ -1658,7 +1679,7 @@ void analyse_exp_is_dot_member(node_t *root) {
 	uos_field_t *uf = find_member(exp->dt, idnode->id);
 
 	if(!uf) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(idnode, "no member named '%s' in target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
@@ -1668,23 +1689,23 @@ void analyse_exp_is_dot_member(node_t *root) {
 void analyse_exp_is_ptr_member(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
-	if(BT_OF(exp) != SpecTypePointer) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "type B: member reference target type is not a pointer");
+	if(BT_OF(exp) != BT_POINTER) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
+		error_at(exp, "member reference target type is not a pointer");
 		return;
 	}
 
 	type_t *dt = exp->dt->dt;
 
-	if(dt->bt != SpecTypeStruct
-	&& dt->bt != SpecTypeUnion) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "type B: member reference to pointer which doesn't point to union or struct");
+	if(dt->bt != BT_STRUCT
+	&& dt->bt != BT_UNION) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
+		error_at(exp, "member reference to pointer which doesn't point to union or struct");
 		return;
 	}
 
@@ -1693,8 +1714,8 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	uos_field_t *uf = find_member(dt, idnode->id);
 
 	if(!uf) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(idnode, "type B: no member named '%s' in target expression", idnode->id);
+		root->dt = convert_btype_to_pointer(BT_BAD);
+		error_at(idnode, "no member named '%s' in target expression", idnode->id);
 	} else {
 		root->dt = uf->dt;
 	}
@@ -1704,21 +1725,21 @@ void analyse_exp_is_ptr_member(node_t *root) {
 void analyse_exp_is_take_addr(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
 	if(FLAG_OF(exp).lrv == EF_RIGHT_VALUE) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "type B: cannot take the address of an rvalue of target type");
+		root->dt = convert_btype_to_pointer(BT_BAD);
+		error_at(exp, "cannot take the address of an rvalue of target type");
 		return;
 	}
 
 	type_t *dt = new_type();
-	dt->bt = SpecTypePointer;
+	dt->bt = BT_POINTER;
 	dt->dt = exp->dt;
 
 	root->dt = dt;
@@ -1728,16 +1749,16 @@ void analyse_exp_is_take_addr(node_t *root) {
 void analyse_exp_is_indirection(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
 	FLAG_OF(root).lrv = EF_LEFT_VALUE;
 
-	if(BT_OF(exp) != SpecTypePointer) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		error_at(exp, "type B: indirection requires pointer operand");
+	if(BT_OF(exp) != BT_POINTER) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
+		error_at(exp, "indirection requires pointer operand");
 		return;
 	}
 
@@ -1749,26 +1770,26 @@ void analyse_exp_is_indirection(node_t *root) {
 void analyse_inc_or_dec(node_t *root, int lrv) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
-	int rel = get_type_relation(BT_OF(exp), SpecTypeInt32);
+	int rel = get_type_relation(BT_OF(exp), BT_INT32);
 
 	FLAG_OF(root).lrv = lrv;
 
 	if(FLAG_OF(exp).lrv == EF_RIGHT_VALUE) {
-		error_at(exp, "type B: rvalue can't be assignable");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		error_at(exp, "rvalue can't be assignable");
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
-	if(rel & CAddSub) {
+	if(rel & TR_ADD_SUB) {
 		root->dt = exp->dt;
 	} else {
-		error_at(root, "type B: illegal operand to increment or decrement");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		error_at(root, "illegal operand to increment or decrement");
+		root->dt = convert_btype_to_pointer(BT_BAD);
 	}
 }
 
@@ -1791,8 +1812,8 @@ int analyse_unary_operator(node_t *root, int vrel) {
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
-	if(BT_OF(exp) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return -1;
 	}
 
@@ -1800,37 +1821,87 @@ int analyse_unary_operator(node_t *root, int vrel) {
 		root->dt = exp->dt;
 		return 0;
 	} else {
-		error_at(root, "type B: wrong value type to unary operator");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		error_at(root, "wrong value type to unary operator");
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return -1;
 	}
+
 }
+
+#define CALCULATE_CONSTANT_UNARY_EXPRESSION(root, exp, op) do {	\
+	switch(BT_OF(exp)) {								\
+		case BT_INT8:								\
+			VAL_OF(root).i8  = op VAL_OF(exp).i8;		\
+			break;										\
+		case BT_UINT8:								\
+			VAL_OF(root).u8  = op VAL_OF(exp).u8;		\
+			break;										\
+		case BT_INT16:								\
+			VAL_OF(root).i16 = op VAL_OF(exp).i16;		\
+			break;										\
+		case BT_UINT16:							\
+			VAL_OF(root).u16 = op VAL_OF(exp).u16;		\
+			break;										\
+		case BT_INT32:								\
+			VAL_OF(root).i32 = op VAL_OF(exp).i32;		\
+			break;										\
+		case BT_UINT32:							\
+			VAL_OF(root).u32 = op VAL_OF(exp).u32;		\
+			break;										\
+		case BT_INT64:								\
+			VAL_OF(root).i64 = op VAL_OF(exp).i64;		\
+			break;										\
+		case BT_UINT64:							\
+			VAL_OF(root).u64 = op VAL_OF(exp).u64;		\
+			break;										\
+		case BT_FLOAT32:							\
+			VAL_OF(root).f32 = op VAL_OF(exp).f32;		\
+			break;										\
+		case BT_FLOAT64:							\
+			VAL_OF(root).f64 = op VAL_OF(exp).f64;		\
+			break;										\
+		case BT_INT:								\
+			VAL_OF(root).i32 = op VAL_OF(exp).i32;		\
+			break;										\
+		case BT_FLOAT:								\
+			VAL_OF(root).f32 = op VAL_OF(exp).f32;		\
+			break;										\
+		default:										\
+			assert(0);									\
+	}													\
+} while(0)
 
 /*  +a */
 void analyse_exp_is_plus_exp(node_t *root) {
-	analyse_unary_operator(root, CAddSub);
+	node_t *exp = get_child_node_w(root, Exp);
+	if(analyse_unary_operator(root, TR_ADD_SUB) < 0) return;
+
 }
 
 /*  -a */
 void analyse_exp_is_minus_exp(node_t *root) {
-	analyse_unary_operator(root, CAddSub);
+	node_t *exp = get_child_node_w(root, Exp);
+	if(analyse_unary_operator(root, TR_ADD_SUB) < 0) return;
+
+	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
+	}
 }
 
 /*  ~a */
 void analyse_exp_is_arithmetic_not(node_t *root) {
-	analyse_unary_operator(root, CBitop);
+	analyse_unary_operator(root, TR_BITOP);
 }
 
 /*  !a */
 void analyse_exp_is_logic_not(node_t *root) {
-	analyse_unary_operator(root, CLogic);
+	analyse_unary_operator(root, TR_LOGIC);
 }
 
 /*  sizeof(a) */
 void analyse_exp_is_sizeof_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	root->dt = convert_btype_to_pointer(SpecTypeUint32);
+	root->dt = convert_btype_to_pointer(BT_UINT32);
 	VAL_OF(root).u32 = exp->dt->w;
 }
 
@@ -1839,7 +1910,7 @@ void analyse_exp_is_sizeof_exp(node_t *root) {
 void analyse_exp_is_sizeof_typename(node_t *root) {
 	node_t *type_name = get_child_node_w(root, TypeName);
 
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);
+	root->dt = convert_btype_to_pointer(BT_INT32);
 	VAL_OF(root).i32 = type_name->dt->w;
 }
 
@@ -1856,8 +1927,8 @@ void analyse_exp_is_cast_exp(node_t *root) {
 		exp->dt = type_name->dt;
 		listorlist->dt = type_name->dt;
 		backward_analysis(listorlist);
-	} else if(BT_OF(type_name) == SpecTypeStruct
-			|| BT_OF(exp) == SpecTypeStruct) {
+	} else if(BT_OF(type_name) == BT_STRUCT
+			|| BT_OF(exp) == BT_STRUCT) {
 		if(exp->dt != type_name->dt) {
 			error_at(type_name, "conversion to non-scalar type requested");
 		}
@@ -1875,8 +1946,8 @@ int analyse_binary_operator(node_t *root, int vrel) {
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
 
-	if(BT_OF(exp1) == SpecTypeBad || BT_OF(exp2) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp1) == BT_BAD || BT_OF(exp2) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return -1;
 	}
 
@@ -1888,7 +1959,7 @@ int analyse_binary_operator(node_t *root, int vrel) {
 		root->dt = exp1->dt;
 		return 0;
 	} else {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(root, "illegal operands to binary expression");
 		return -1;
 	}
@@ -1900,29 +1971,29 @@ type_t *implicit_type_conversion(node_t *exp1, node_t *exp2) {
 	type_t *dt2 = exp2->dt;
 	int rel = get_type_relation(dt1->bt, dt2->bt);
 
-	if((rel & CMoreAccurate) && (rel & CLessAccurate)) {
-		if(dt1->bt == SpecTypeInt
-		|| dt1->bt == SpecTypeFloat)
+	if((rel & TR_MORE_ACCURATE) && (rel & TR_LESS_ACCURATE)) {
+		if(dt1->bt == BT_INT
+		|| dt1->bt == BT_FLOAT)
 			return dt2;
 		else
 			return dt1;
-	} else if(rel & CMoreAccurate) {
-		rel = get_type_relation(dt1->bt, SpecTypeInt32);
-		if(rel & CLessAccurate) {
+	} else if(rel & TR_MORE_ACCURATE) {
+		rel = get_type_relation(dt1->bt, BT_INT32);
+		if(rel & TR_LESS_ACCURATE) {
 			warning_at(exp2, "implicit conversion from '%s' to 'int'",
 					type_format(dt2));
-			return convert_btype_to_pointer(SpecTypeInt32);
+			return convert_btype_to_pointer(BT_INT32);
 		} else {
 			warning_at(exp2, "implicit conversion from '%s' to '%s'",
 					type_format(dt2), type_format(dt1));
 			return dt1;
 		}
-	} else if(rel & CLessAccurate) {
-		rel = get_type_relation(dt2->bt, SpecTypeInt32);
-		if(rel & CLessAccurate) {
+	} else if(rel & TR_LESS_ACCURATE) {
+		rel = get_type_relation(dt2->bt, BT_INT32);
+		if(rel & TR_LESS_ACCURATE) {
 			warning_at(exp1, "implicit conversion from '%s' to 'int'",
 					type_format(dt1));
-			return convert_btype_to_pointer(SpecTypeInt32);
+			return convert_btype_to_pointer(BT_INT32);
 		} else {
 			warning_at(exp1, "implicit conversion from '%s' to '%s'",
 					type_format(dt1), type_format(dt2));
@@ -1938,16 +2009,16 @@ void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
-	if(BT_OF(exp1) == SpecTypeBad || BT_OF(exp2) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp1) == BT_BAD || BT_OF(exp2) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
 	int rel = get_type_relation(BT_OF(exp1), BT_OF(exp2));
 
-	if(!(rel & CMultDiv)) {
+	if(!(rel & TR_MUL_DIV)) {
 		error_at(root, "invalid operands to binary(mul or div) expression");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
@@ -1960,25 +2031,25 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
-	if(BT_OF(exp1) == SpecTypeBad || BT_OF(exp2) == SpecTypeBad) {
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+	if(BT_OF(exp1) == BT_BAD || BT_OF(exp2) == BT_BAD) {
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
 	int rel = get_type_relation(BT_OF(exp1), BT_OF(exp2));
 
-	if(!(rel & CAddSub)) {
+	if(!(rel & TR_ADD_SUB)) {
 		logi("%d, %d, %x\n", BT_OF(exp1), BT_OF(exp2), rel);
 		error_at(root, "invalid operands to binary(add or sub) expression");
-		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		root->dt = convert_btype_to_pointer(BT_BAD);
 		return;
 	}
 
-	if((rel & CEqualAccurate) == 0) {
+	if((rel & TR_EQUAL_ACCURATE) == 0) {
 		// pointer + integer
-		if(BT_OF(exp1) == SpecTypePointer) {
+		if(BT_OF(exp1) == BT_POINTER) {
 			root->dt = exp1->dt;
-		} else if(BT_OF(exp2) == SpecTypePointer) {
+		} else if(BT_OF(exp2) == BT_POINTER) {
 			root->dt = exp2->dt;
 		} else {
 			logw("check here\n");
@@ -1991,27 +2062,27 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 
 /*  a << b, a >> b */
 void analyse_exp_is_shift(node_t *root) {
-	analyse_binary_operator(root, CBitop);
+	analyse_binary_operator(root, TR_BITOP);
 }
 
 /*  a > b, a < b, a >= b, a <= b */
 void analyse_exp_is_relop(node_t *root) {
-	analyse_binary_operator(root, CRelop);
+	analyse_binary_operator(root, TR_RELOP);
 }
 
 /*  a == b, a != b */
 void analyse_exp_is_eq_or_ne(node_t *root) {
-	analyse_binary_operator(root, CRelop);
+	analyse_binary_operator(root, TR_RELOP);
 }
 
 /*  a & b, a | b, a ^ b */
 void analyse_exp_is_and_or_xor(node_t *root) {
-	analyse_binary_operator(root, CBitop);
+	analyse_binary_operator(root, TR_BITOP);
 }
 
 /*  a && b, a || b */
 void analyse_exp_is_logic_and_or(node_t *root) {
-	analyse_binary_operator(root, CLogic);
+	analyse_binary_operator(root, TR_LOGIC);
 }
 
 
@@ -2037,13 +2108,13 @@ void analyse_exp_is_equop(node_t *root) {
 	node_t *equop = get_child_node_w(root, EQUOP);
 	if(equop->production == ADDE
 	|| equop->production == SUBE) {
-		analyse_binary_operator(root, CAddSub);
+		analyse_binary_operator(root, TR_ADD_SUB);
 	} else if(equop->production == MULTE
 		   || equop->production == DIVE
 		   || equop->production == MODE) {
-		analyse_binary_operator(root, CMultDiv);
+		analyse_binary_operator(root, TR_MUL_DIV);
 	} else {
-		analyse_binary_operator(root, CBitop);
+		analyse_binary_operator(root, TR_BITOP);
 	}
 }
 
@@ -2057,12 +2128,12 @@ void analyse_exp_is_qop(node_t *root) {
 }
 
 void analyse_exp_is_listorlist(node_t *root) {
-	root->dt = convert_btype_to_pointer(SpecTypeBad);
+	root->dt = convert_btype_to_pointer(BT_BAD);
 }
 
 
 void analyse_exp_is_badnode(node_t *root) {
-	root->dt = convert_btype_to_pointer(SpecTypeBad);
+	root->dt = convert_btype_to_pointer(BT_BAD);
 }
 
 

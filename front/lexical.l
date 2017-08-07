@@ -194,15 +194,15 @@ linecomment      \/\/.*$
 					}
 [ \t\r\f]+          {return node_blank(SPACE);}
 
-void                {return node_type(VOID, SpecTypeVoid, CombineTypeInvalid);}
-char                {return node_type(CHAR, SpecTypeInt8, CombineTypeChar);}
-short               {return node_type(SHORT, SpecTypeInt16, CombineTypeShort);}
-int                 {return node_type(INT, SpecTypeInt32, CombineTypeInt);}
-long                {return node_type(LONG, SpecTypeInt32, CombineTypeLong);}
-signed              {return node_type(SIGNED, SpecTypeInt32, CombineTypeSigned);}
-unsigned            {return node_type(UNSIGNED, SpecTypeUint32, CombineTypeUnsigned);}
-float               {return node_type(FLOAT, SpecTypeFloat32, CombineTypeInvalid);}
-double              {return node_type(DOUBLE, SpecTypeFloat64, CombineTypeDouble);}
+void                {return node_type(VOID, BT_VOID, CT_INVALID);}
+char                {return node_type(CHAR, BT_INT8, CT_CHAR);}
+short               {return node_type(SHORT, BT_INT16, CT_SHORT);}
+int                 {return node_type(INT, BT_INT32, CT_INT);}
+long                {return node_type(LONG, BT_INT32, CT_LONG);}
+signed              {return node_type(SIGNED, BT_INT32, CT_SIGNED);}
+unsigned            {return node_type(UNSIGNED, BT_UINT32, CT_UNSIGNED);}
+float               {return node_type(FLOAT, BT_FLOAT32, CT_INVALID);}
+double              {return node_type(DOUBLE, BT_FLOAT64, CT_DOUBLE);}
 
 
 enum                {return node_sym(ENUM);}
@@ -260,13 +260,13 @@ asm                 {return node_sym(ASM);}
 	pnd->location.last_column = yycolumn;
 
 	active_node = pnd;
-	report_error("type A: unterminated comment");
+	report_error("unterminated comment");
 
 	yyterminate();
 }
 .					{
 	node_invalid_token();
-	report_error("type A: stray '%s' in program", yytext);
+	report_error("stray '%s' in program", yytext);
 }
 
 %%
@@ -359,21 +359,21 @@ static int node_num(int numtype) {
 	switch(numtype) {
 		case 'i':
 			VAL_OF(pnd).i32 = next_number(&pstr, 10);
-			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
+			pnd->dt = convert_btype_to_pointer(BT_INT);
 			break;
 		case 'o':
 			pstr++;
 			VAL_OF(pnd).i32 = next_number(&pstr, 8);
-			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
+			pnd->dt = convert_btype_to_pointer(BT_INT);
 			break;
 		case 'x':
 			pstr+=2;
 			VAL_OF(pnd).i32 = next_number(&pstr, 16);
-			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
+			pnd->dt = convert_btype_to_pointer(BT_INT);
 			break;
 		case 'f':
 			VAL_OF(pnd).f32 = atof(pstr);
-			pnd->dt = convert_btype_to_pointer(SpecTypeFloat);
+			pnd->dt = convert_btype_to_pointer(BT_FLOAT);
 			break;
 	}
 	assert(pnd->dt);
@@ -385,19 +385,19 @@ static int node_invalid_num() {
 
 	NODE_SET_VALUE(pnd, NUM, 0);
 
-	pnd->dt = convert_btype_to_pointer(SpecTypeInt);
+	pnd->dt = convert_btype_to_pointer(BT_INT);
 
 	if(strseek(yytext, '.')) {
-		error_at(pnd, "type A: invalid digit '%s' in floating constant", yytext);
-		pnd->dt = convert_btype_to_pointer(SpecTypeFloat);
+		error_at(pnd, "invalid digit '%s' in floating constant", yytext);
+		pnd->dt = convert_btype_to_pointer(BT_FLOAT);
 	}else if(yytext[0] == '0') {
 		if(yytext[1] == 'x' || yytext[1] == 'X') {
-			error_at(pnd, "type A: invalid digit '%s' in hexadecimal constant", yytext);
+			error_at(pnd, "invalid digit '%s' in hexadecimal constant", yytext);
 		}else{
-			error_at(pnd, "type A: invalid digit '%s' in octal constant", yytext);
+			error_at(pnd, "invalid digit '%s' in octal constant", yytext);
 		}
 	}else{
-		error_at(pnd, "type A: invalid digit '%s' in decimal constant", yytext);
+		error_at(pnd, "invalid digit '%s' in decimal constant", yytext);
 	}
 	return NUM;
 }
@@ -414,13 +414,13 @@ static int node_reg(int token) {
 
 	switch(token) {
 	case LITERAL:
-		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
+		pnd->dt = convert_btype_to_pointer(BT_INT8);
 		FLAG_OF(pnd).lrv = EF_RIGHT_VALUE;
 		VAL_OF(pnd).string = copy_string_l(yytext, yyleng);
 		VAL_OF(pnd).i32 = register_literal(yytext);
 		break;
 	case STRING:
-		pnd->dt = convert_btype_to_pointer(SpecTypeString);
+		pnd->dt = convert_btype_to_pointer(BT_STRING);
 		FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 		VAL_OF(pnd).string = register_string(yytext);
 		break;
@@ -451,7 +451,7 @@ static int reg_macro_line() {
 	pnd->dt = new_type();
 
 	VAL_OF(pnd).i32 = yylineno;
-	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
+	pnd->dt = convert_btype_to_pointer(BT_INT32);
 	return NUM;
 }
 
@@ -459,7 +459,7 @@ static int reg_macro_func() {
 	node_t *pnd = new_node();
 	NODE_SET_VALUE(pnd, STRING, 0);
 
-	pnd->dt = convert_btype_to_pointer(SpecTypeString);
+	pnd->dt = convert_btype_to_pointer(BT_STRING);
 	VAL_OF(pnd).string = "test_func";
 	FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 	return STRING;
@@ -469,7 +469,7 @@ static int reg_macro_file() {
 	node_t *pnd = new_node();
 	NODE_SET_VALUE(pnd, STRING, 0);
 
-	pnd->dt = convert_btype_to_pointer(SpecTypeString);
+	pnd->dt = convert_btype_to_pointer(BT_STRING);
 	VAL_OF(pnd).string = global_current_filename;
 	// yytext = VAL_OF(pnd).string;
 	FLAG_OF(pnd).lrv = EF_LEFT_VALUE;

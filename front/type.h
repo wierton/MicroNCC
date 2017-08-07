@@ -8,34 +8,33 @@
 // basic data type
 enum {
 	/*number*/
-	SpecTypeInt = 0,      // integer: 10, 20
-	SpecTypeFloat = 1,    // float: 1.2, 3.4
-	SpecTypeInt8 = 2,     // also SpecTypeChar
-	SpecTypeUint8 = 3,    // also SpecTypeBool
-	SpecTypeInt16 = 4,
-	SpecTypeUint16 = 5,
-	SpecTypeInt32 = 6,
-	SpecTypeUint32 = 7,
-	SpecTypeInt64 = 8,
-	SpecTypeUint64 = 9,
-	SpecTypeFloat32 = 10,
-	SpecTypeFloat64 = 11,
-#define IS_VALUE_TYPE(a) ((a) <= SpecTypeFloat64)
+	BT_INT     = 0,      // integer: 10, 20
+	BT_FLOAT   = 1,      // float: 1.2, 3.4
+	BT_INT8    = 2,      // also BT_CHAR
+	BT_UINT8   = 3,      // also BT_BOOL
+	BT_INT16   = 4,
+	BT_UINT16  = 5,
+	BT_INT32   = 6,
+	BT_UINT32  = 7,
+	BT_INT64   = 8,
+	BT_UINT64  = 9,
+	BT_FLOAT32 = 10,
+	BT_FLOAT64 = 11,
+#define IS_VALUE_TYPE(a) ((a) <= BT_FLOAT64)
 	/*number*/
-	SpecTypeString = 12,  // char *s="hello";equivalent to `char *`
-	SpecTypeVoid = 13,
+	BT_STRING  = 12,     // char *s="hello";equivalent to `char *`
+	BT_VOID    = 13,
 	/*-------type for semantic errors-------*/
-	SpecTypeBad = 14,     // fail to deduce type
-	SpecTypeUnknown = 15, // declarator
-	SpecBTSeparator,
-	// the above must be registered firstly
-	SpecTypePointer,      // pointer type
-	SpecTypeArray,
-	SpecTypeComplex,
-	SpecTypeFunction,
-	SpecTypeStruct,
-	SpecTypeUnion,
-	SpecTypeEnd,
+	BT_BAD     = 14,     // fail to deduce type
+	BT_UNKNOWN = 15,     // declarator
+	/* the above must be registered firstly */
+	BT_SEPARATOR,
+	BT_POINTER,
+	BT_ARRAY,
+	BT_FUNCTION,
+	BT_STRUCT,
+	BT_UNION,
+	NR_BT,
 };
 
 
@@ -85,17 +84,19 @@ enum {
  * float   |--OP--| float
  * pointer /      \ pointer
  */
+
+/* TR_ TYPE_RELATION */
 enum {
-	CAssign = 1,         // a=b
-	CAddSub = 2,         // a+b,a-b,a++,a--,++a,--a,a+=b,a-=b
-	CMultDiv = 4,        // a*b,a/b,a%b,a*=b,a/=b,a%=b
-	CBitop = 8,          // a&b,a|b,a^b,~a,a&=b,a|=b,a^=b,
-	                     // a<<b,a>>b,a<<=b,a>>=b
-	CRelop = 16,         // a<b,a>b,a<=b,a>=b,a==b,a!=b
-	CLogic = 32,         // a && b, a || b, !a
-	CMoreAccurate = 64,  // both 1 means eq
-	CLessAccurate = 128, // both 0 means unable to compare
-	CEqualAccurate = CMoreAccurate | CLessAccurate,
+	TR_ASSIGN  = 1,          // a=b
+	TR_ADD_SUB = 2,          // a+b,a-b,a++,a--,++a,--a,a+=b,a-=b
+	TR_MUL_DIV = 4,          // a*b,a/b,a%b,a*=b,a/=b,a%=b
+	TR_BITOP   = 8,          // a&b,a|b,a^b,~a,a&=b,a|=b,a^=b,
+	                         // a<<b,a>>b,a<<=b,a>>=b
+	TR_RELOP   = 16,         // a<b,a>b,a<=b,a>=b,a==b,a!=b
+	TR_LOGIC   = 32,         // a && b, a || b, !a
+	TR_MORE_ACCURATE  = 64,  // both 1 means eq
+	TR_LESS_ACCURATE  = 128, // both 0 means unable to compare
+	TR_EQUAL_ACCURATE = TR_MORE_ACCURATE | TR_LESS_ACCURATE,
 };
 
 

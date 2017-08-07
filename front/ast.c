@@ -267,10 +267,10 @@ void print_ast(node_t *root) {
 		printf("STRING_LIST:%s", VAL_OF(root).string);
 	}else if(root->token == NUM) {
 		switch(root->dt->bt) {
-			case SpecTypeInt:
+			case BT_INT:
 				printf("NUM:%d", VAL_OF(root).i32);
 				break;
-			case SpecTypeFloat:
+			case BT_FLOAT:
 				printf("NUM:%f", VAL_OF(root).f32);
 				break;
 			default:

@@ -57,16 +57,25 @@ typedef struct exp_value_t {
 		double   f64;
 		char*    string;
 
+		/*
 		struct {
 			void *val;
 			uint8_t *cont;
 		};
+		*/
 	};
 } exp_value_t;
 
 typedef struct exp_flags_t {
-	uint32_t lrv  :1;  // left or right value
-	uint32_t cont :2;  // constant value
+	union {
+		struct {
+			uint32_t lrv  :1;  // left or right value
+			uint32_t cont :2;  // constant value
+			uint32_t pure_function :1;
+		};
+
+		uint32_t val;
+	};
 } exp_flags_t;
 
 typedef struct extra_node_info_t {

@@ -597,7 +597,7 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 	pnd->location.last_column = yycolumn + yyleng - 1;
 
 	FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
-	pnd->dt = convert_btype_to_pointer(SpecTypeString);
+	pnd->dt = convert_btype_to_pointer(BT_STRING);
 	VAL_OF(pnd).string = new_s;
 
 	buffered_token_t buft;
@@ -1070,7 +1070,7 @@ int yylex() {
 void preprocessor() {
 	while(yylex() > 0) {
 		if(strcmp(yytext, "__LINE__") == 0
-		&& yylval.pnd->dt->bt == SpecTypeInt32) {
+		&& yylval.pnd->dt->bt == BT_INT32) {
 			printf("%d", yylval.VAL_OF(pnd).i32);
 		}else if(strcmp(yytext, "__func__") == 0
 		&& yylval.pnd->token == STRING) {

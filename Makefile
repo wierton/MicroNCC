@@ -1,7 +1,7 @@
 CC := gcc
 LD := ld
 BRANCH_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
-CFLAGS := -c -I. -std=c11 -O0 -Wall -ggdb -MMD -include common.h # -m32
+CFLAGS := -c -I. -std=c11 -O0 -Wall -MMD -include common.h -ggdb # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := output
 COMPILER := ncc

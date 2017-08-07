@@ -16,20 +16,20 @@ type_t *register_type_declnspec(node_t *root);
 int backfill_typesize(type_t *dt) {
 	if(!dt) return 0;
 
-	if(dt->bt ==  SpecTypePointer) {
-		dt->w = get_width_of_btype(SpecTypePointer);
+	if(dt->bt == BT_POINTER) {
+		dt->w = get_width_of_btype(BT_POINTER);
 		backfill_typesize(dt->dt);
-	} else if(dt->bt == SpecTypeArray) {
+	} else if(dt->bt == BT_ARRAY) {
 		int w = backfill_typesize(dt->dt);
 		if(dt->dim > 0)
 			dt->w = w * dt->dim;
 		else
-			dt->w = get_width_of_btype(SpecTypePointer);
-	} else if(dt->bt == SpecTypeFunction) {
-		dt->w = get_width_of_btype(SpecTypePointer);
+			dt->w = get_width_of_btype(BT_POINTER);
+	} else if(dt->bt == BT_FUNCTION) {
+		dt->w = get_width_of_btype(BT_POINTER);
 		backfill_typesize(dt->ret);
-	} else if(dt->bt == SpecTypeStruct) {
-	} else if(dt->bt == SpecTypeUnion) {
+	} else if(dt->bt == BT_STRUCT) {
+	} else if(dt->bt == BT_UNION) {
 	} else {
 		dt->w = get_width_of_btype(dt->bt);
 	}
@@ -41,7 +41,7 @@ int backfill_typesize(type_t *dt) {
 //----------------------------------------------------------------
 //
 type_t *convert_btype_to_pointer(uint32_t bt) {
-	if(bt >= SpecBTSeparator) return NULL;
+	if(bt >= BT_SEPARATOR) return NULL;
 	return &basic_type_array[bt];
 }
 
@@ -49,45 +49,45 @@ type_t *convert_btype_to_pointer(uint32_t bt) {
 //----------------------------------------------------------------
 //
 int convert_ctype2type(int ct) {
-	if(ct & CombineTypeLongLong)
-		ct &= ~CombineTypeLong;
+	if(ct & CT_LONGLONG)
+		ct &= ~CT_LONG;
 	switch(ct) {
-		case CombineTypeSigned | CombineTypeLong:
-			return SpecTypeInt32;
-		case CombineTypeUnsigned | CombineTypeLong:
-			return SpecTypeUint32;
-		case CombineTypeSigned | CombineTypeLongLong:
-			return SpecTypeInt64;
-		case CombineTypeUnsigned | CombineTypeLongLong:
-			return SpecTypeUint64;
-		case CombineTypeSigned | CombineTypeShort:
-			return SpecTypeInt16;
-		case CombineTypeUnsigned | CombineTypeShort:
-			return SpecTypeUint16;
-		case CombineTypeSigned | CombineTypeChar:
-			return SpecTypeInt8;
-		case CombineTypeUnsigned | CombineTypeChar:
-			return SpecTypeUint8;
-		case CombineTypeSigned | CombineTypeInt:
-			return SpecTypeInt32;
-		case CombineTypeUnsigned | CombineTypeInt:
-			return SpecTypeUint32;
-		case CombineTypeSigned | CombineTypeLongLong | CombineTypeInt:
-			return SpecTypeInt64;
-		case CombineTypeUnsigned | CombineTypeLongLong | CombineTypeInt:
-			return SpecTypeUint64;
-		case CombineTypeLong | CombineTypeInt:
-			return SpecTypeInt32;
-		case CombineTypeLongLong:
-			return SpecTypeInt64;
-		case CombineTypeLongLong | CombineTypeInt:
-			return SpecTypeInt64;
-		case CombineTypeLong | CombineTypeDouble:
-			return SpecTypeFloat64;
-		case CombineTypeInt | CombineTypeShort:
-			return SpecTypeInt16;
-		case CombineTypeInt | CombineTypeShort | CombineTypeUnsigned:
-			return SpecTypeUint16;
+		case CT_SIGNED | CT_LONG:
+			return BT_INT32;
+		case CT_UNSIGNED | CT_LONG:
+			return BT_UINT32;
+		case CT_SIGNED | CT_LONGLONG:
+			return BT_INT64;
+		case CT_UNSIGNED | CT_LONGLONG:
+			return BT_UINT64;
+		case CT_SIGNED | CT_SHORT:
+			return BT_INT16;
+		case CT_UNSIGNED | CT_SHORT:
+			return BT_UINT16;
+		case CT_SIGNED | CT_CHAR:
+			return BT_INT8;
+		case CT_UNSIGNED | CT_CHAR:
+			return BT_UINT8;
+		case CT_SIGNED | CT_INT:
+			return BT_INT32;
+		case CT_UNSIGNED | CT_INT:
+			return BT_UINT32;
+		case CT_SIGNED | CT_LONGLONG | CT_INT:
+			return BT_INT64;
+		case CT_UNSIGNED | CT_LONGLONG | CT_INT:
+			return BT_UINT64;
+		case CT_LONG | CT_INT:
+			return BT_INT32;
+		case CT_LONGLONG:
+			return BT_INT64;
+		case CT_LONGLONG | CT_INT:
+			return BT_INT64;
+		case CT_LONG | CT_DOUBLE:
+			return BT_FLOAT64;
+		case CT_INT | CT_SHORT:
+			return BT_INT16;
+		case CT_INT | CT_SHORT | CT_UNSIGNED:
+			return BT_UINT16;
 	}
 	return -1;
 }
@@ -96,24 +96,24 @@ int convert_ctype2type(int ct) {
 //----------------------------------------------------------------
 //
 static size_t btype_width[] = {
-	[SpecTypeInt8] = 1,
-	[SpecTypeUint8] = 1,
-	[SpecTypeInt16] = 2,
-	[SpecTypeUint16] = 2,
-	[SpecTypeInt32] = 4,
-	[SpecTypeUint32] = 4,
-	[SpecTypeInt64] = 8,
-	[SpecTypeUint64] = 8,
-	[SpecTypeFloat32] = 4,
-	[SpecTypeFloat64] = 8,
-	[SpecTypeString] = 4,
-	[SpecTypeVoid] = 4,
-	[SpecTypeBad] = 1,
-	[SpecTypeUnknown] = 1,
+	[BT_INT8]    = 1,
+	[BT_UINT8]   = 1,
+	[BT_INT16]   = 2,
+	[BT_UINT16]  = 2,
+	[BT_INT32]   = 4,
+	[BT_UINT32]  = 4,
+	[BT_INT64]   = 8,
+	[BT_UINT64]  = 8,
+	[BT_FLOAT32] = 4,
+	[BT_FLOAT64] = 8,
+	[BT_STRING]  = 4,
+	[BT_VOID]    = 4,
+	[BT_BAD]     = 1,
+	[BT_UNKNOWN] = 1,
 #ifdef __32__
-	[SpecTypePointer] = 4,
+	[BT_POINTER] = 4,
 #elif defined(__64__)
-	[SpecTypePointer] = 8,
+	[BT_POINTER] = 8,
 #else
 #	error "unknown word size"
 #endif
@@ -123,21 +123,21 @@ static size_t btype_width[] = {
 //----------------------------------------------------------------
 //
 static const char *btype_format_string[] = {
-	[SpecTypeInt] = "int",
-	[SpecTypeFloat] = "float",
-	[SpecTypeInt8] = "char",
-	[SpecTypeUint8] = "unsigned char",
-	[SpecTypeInt16] = "short",
-	[SpecTypeUint16] = "unsigned short",
-	[SpecTypeInt32] = "int",
-	[SpecTypeUint32] = "unsigned",
-	[SpecTypeInt64] = "long long",
-	[SpecTypeUint64] = "unsigned long long",
-	[SpecTypeFloat32] = "float",
-	[SpecTypeFloat64] = "double",
-	[SpecTypeVoid] = "void",
-	[SpecTypeBad] = "<TypeBad>",
-	[SpecTypeUnknown] = "<TypeUnknown>",
+	[BT_INT]     = "int",
+	[BT_FLOAT]   = "float",
+	[BT_INT8]    = "char",
+	[BT_UINT8]   = "unsigned char",
+	[BT_INT16]   = "short",
+	[BT_UINT16]  = "unsigned short",
+	[BT_INT32]   = "int",
+	[BT_UINT32]  = "unsigned",
+	[BT_INT64]   = "long long",
+	[BT_UINT64]  = "unsigned long long",
+	[BT_FLOAT32] = "float",
+	[BT_FLOAT64] = "double",
+	[BT_VOID]    = "void",
+	[BT_BAD]     = "<TypeBad>",
+	[BT_UNKNOWN] = "<TypeUnknown>",
 };
 
 //
@@ -148,69 +148,67 @@ size_t get_width_of_btype(uint32_t bt) {
 	return btype_width[bt];
 }
 
-#define TYPE_CNT SpecTypeEnd
-
-static int type_relations[TYPE_CNT][TYPE_CNT];
+static int type_relations[NR_BT][NR_BT];
 
 //
 //----------------------------------------------------------------
 //
 void construct_type_relations() {
-	for(int i = SpecTypeInt8; i <= SpecTypeFloat64; i++) {
-		for(int j = SpecTypeInt8; j <= SpecTypeFloat64; j++) {
-			type_relations[i][j] = CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic;
-			if(i <= j) type_relations[i][j] |= CLessAccurate;
-			if(i >= j) type_relations[i][j] |= CMoreAccurate;
+	for(int i = BT_INT8; i <= BT_FLOAT64; i++) {
+		for(int j = BT_INT8; j <= BT_FLOAT64; j++) {
+			type_relations[i][j] = TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC;
+			if(i <= j) type_relations[i][j] |= TR_LESS_ACCURATE;
+			if(i >= j) type_relations[i][j] |= TR_MORE_ACCURATE;
 		}
 	}
 
-	for(int i = SpecTypeInt8; i <= SpecTypeFloat64; i++) {
+	for(int i = BT_INT8; i <= BT_FLOAT64; i++) {
 		// float and/or bit
-		type_relations[i][SpecTypeFloat32] &= ~CBitop;
-		type_relations[SpecTypeFloat32][i] &= ~CBitop;
-		type_relations[i][SpecTypeFloat64] &= ~CBitop;
-		type_relations[SpecTypeFloat64][i] &= ~CBitop;
+		type_relations[i][BT_FLOAT32] &= ~TR_BITOP;
+		type_relations[BT_FLOAT32][i] &= ~TR_BITOP;
+		type_relations[i][BT_FLOAT64] &= ~TR_BITOP;
+		type_relations[BT_FLOAT64][i] &= ~TR_BITOP;
 	}
 
-	for(int i = SpecTypeInt8; i <= SpecTypeUint64; i++) {
+	for(int i = BT_INT8; i <= BT_UINT64; i++) {
 		// ptr op bit
-		type_relations[i][SpecTypePointer] |= CAssign | CAddSub | CRelop | CLogic;
-		type_relations[SpecTypePointer][i] |= CAssign | CAddSub | CRelop | CLogic;
-		type_relations[i][SpecTypeFunction] |= CAssign | CAddSub | CRelop | CLogic;
-		type_relations[SpecTypeFunction][i] |= CAssign | CAddSub | CRelop | CLogic;
-		type_relations[i][SpecTypeString] |= CAssign | CAddSub | CRelop | CLogic;
-		type_relations[SpecTypeString][i] |= CAssign | CAddSub | CRelop | CLogic;
+		type_relations[i][BT_POINTER] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
+		type_relations[BT_POINTER][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
+		type_relations[i][BT_FUNCTION] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
+		type_relations[BT_FUNCTION][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
+		type_relations[i][BT_STRING] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
+		type_relations[BT_STRING][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		// integer constant op int
-		type_relations[SpecTypeInt][i] |= CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic | CLessAccurate | CMoreAccurate;
-		type_relations[i][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+		type_relations[BT_INT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
+		type_relations[i][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 		// float constant op int
-		type_relations[SpecTypeFloat][i] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
-		type_relations[i][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate;
+		type_relations[BT_FLOAT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_MORE_ACCURATE;
+		type_relations[i][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE;
 	}
 
 
-	for(int i = SpecTypeFloat32; i <= SpecTypeFloat64; i++) {
+	for(int i = BT_FLOAT32; i <= BT_FLOAT64; i++) {
 		// integer constant op float
-		type_relations[SpecTypeInt][i] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
-		type_relations[i][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+		type_relations[BT_INT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
+		type_relations[i][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 		// float constant op float
-		type_relations[SpecTypeFloat][i] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
-		type_relations[i][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+		type_relations[BT_FLOAT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
+		type_relations[i][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 	}
 
-	type_relations[SpecTypeInt][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CBitop | CRelop | CLogic | CLessAccurate | CMoreAccurate;
-	type_relations[SpecTypeFloat][SpecTypeInt] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
-	type_relations[SpecTypeInt][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CMoreAccurate;
-	type_relations[SpecTypeFloat][SpecTypeFloat] |= CAssign | CAddSub | CMultDiv | CRelop | CLogic | CLessAccurate | CMoreAccurate;
+	type_relations[BT_INT][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
+	type_relations[BT_FLOAT][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_MORE_ACCURATE;
+	type_relations[BT_INT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_MORE_ACCURATE;
+	type_relations[BT_FLOAT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 
-	int ptr[] = {SpecTypePointer, SpecTypeFunction, SpecTypeString};
+	int ptr[] = {BT_POINTER, BT_FUNCTION, BT_STRING};
 	for(int i = 0; i < sizeof(ptr) / sizeof(int); i++) {
-		type_relations[ptr[i]][SpecTypePointer] |= CAssign | CRelop | CLogic;
-		type_relations[SpecTypePointer][ptr[i]] |= CAssign | CRelop | CLogic;
-		type_relations[ptr[i]][SpecTypeFunction] |= CAssign | CRelop | CLogic;
-		type_relations[SpecTypeFunction][ptr[i]] |= CAssign | CRelop | CLogic;
-		type_relations[ptr[i]][SpecTypeString] |= CAssign | CRelop | CLogic;
-		type_relations[SpecTypeString][ptr[i]] |= CAssign | CRelop | CLogic;
+		type_relations[ptr[i]][BT_POINTER] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
+		type_relations[BT_POINTER][ptr[i]] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
+		type_relations[ptr[i]][BT_FUNCTION] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
+		type_relations[BT_FUNCTION][ptr[i]] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
+		type_relations[ptr[i]][BT_STRING] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
+		type_relations[BT_STRING][ptr[i]] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
 	}
 }
 
@@ -218,7 +216,7 @@ void construct_type_relations() {
 //----------------------------------------------------------------
 //
 int get_type_relation(int btA, int btB) {
-	if(btA < TYPE_CNT && btB < TYPE_CNT) {
+	if(btA < NR_BT && btB < NR_BT) {
 		return type_relations[btA][btB];
 	}
 	return 0;
@@ -273,9 +271,9 @@ int type_compatibility_between(type_t *dt1, type_t *dt2) {
 	if(dt1 == dt2) return true;
 
 	int rel = get_type_relation(dt1->bt, dt2->bt);
-	if((rel & CEqualAccurate) == CEqualAccurate)
+	if((rel & TR_EQUAL_ACCURATE) == TR_EQUAL_ACCURATE)
 		return 0;
-	else if(rel & CAssign)
+	else if(rel & TR_ASSIGN)
 		return 1;
 	else
 		return -1;
@@ -290,9 +288,9 @@ int is_type_equivalent(type_t *dt1, type_t *dt2) {
 	if(dt1 == dt2) return true;
 	if(dt1->bt != dt2->bt) return false;
 
-	if(dt1->bt == SpecTypePointer) {
+	if(dt1->bt == BT_POINTER) {
 		return is_type_equivalent(dt1->dt, dt2->dt);
-	} else if(dt1->bt == SpecTypeArray) {
+	} else if(dt1->bt == BT_ARRAY) {
 		if(dt1->dim != dt2->dim)
 			return false;
 		return is_type_equivalent(dt1->dt, dt2->dt);
@@ -306,7 +304,7 @@ int is_structural_equivalent(type_t *dt1, type_t *dt2) {
 	if(dt1 == dt2) return true;
 	if(dt1->bt != dt2->bt) return false;
 
-	if(dt1->bt == SpecTypeStruct || dt1->bt == SpecTypeUnion) {
+	if(dt1->bt == BT_STRUCT || dt1->bt == BT_UNION) {
 		uos_field_t *uf1 = dt1->uf;
 		uos_field_t *uf2 = dt2->uf;
 
@@ -323,9 +321,9 @@ int is_structural_equivalent(type_t *dt1, type_t *dt2) {
 			return false;
 		else
 			return true;
-	} else if(dt1->bt == SpecTypeArray) {
+	} else if(dt1->bt == BT_ARRAY) {
 		return dt1->dim == dt2->dim;
-	} else if(dt1->bt == SpecTypePointer) {
+	} else if(dt1->bt == BT_POINTER) {
 		return is_structural_equivalent(dt1, dt2);
 	} else {
 		return true;
@@ -337,8 +335,8 @@ int is_structural_equivalent(type_t *dt1, type_t *dt2) {
  * @return:
  *   -1 means un equal
  *   0 means equal
- *   CLessAccurate
- *   CMoreAccurate
+ *   TR_LESS_ACCURATE
+ *   TR_MORE_ACCURATE
  *
  */
 int compare_type(type_t *dtA, type_t *dtB) {
@@ -367,13 +365,13 @@ char *type_format(type_t *type) {
 #ifndef __DEBUG__
 	if(type->format_string) return type->format_string;
 #endif
-	if(type->bt == SpecTypeStruct) {
+	if(type->bt == BT_STRUCT) {
 		type->format_string = sformat("struct %s", type->uos_name);
 		return type->format_string;
-	}else if(type->bt == SpecTypeUnion){
+	}else if(type->bt == BT_UNION){
 		type->format_string = sformat("union %s", type->uos_name);
 		return type->format_string;
-	}else if(type->bt < SpecBTSeparator) {
+	}else if(type->bt < BT_SEPARATOR) {
 		type->format_string = (char*)btype_format_string[type->bt];
 		return type->format_string;
 	}
@@ -381,7 +379,7 @@ char *type_format(type_t *type) {
 	int fs_len = 0;
 	char *format_string = get_memory_pointer();
 
-	if(type->bt == SpecTypeFunction)	{
+	if(type->bt == BT_FUNCTION)	{
 		push_bstream_state(fs_len + 1);
 		char *ret_format = type_format(type->ret);
 		pop_bstream_state();
@@ -401,17 +399,17 @@ char *type_format(type_t *type) {
 			fa = fa->next;
 		}
 		fs_len += sprintf(format_string + fs_len, ")");
-	} else if(type->bt == SpecTypePointer) {
+	} else if(type->bt == BT_POINTER) {
 		push_bstream_state(fs_len + 1);
 		char *dt_format = type_format(type->dt);
 		pop_bstream_state();
 
-		if(type->dt && type->dt->bt == SpecTypeFunction) {
+		if(type->dt && type->dt->bt == BT_FUNCTION) {
 			fs_len += sprintf(format_string + fs_len, "*->@ %s", dt_format);
 		} else {
 			fs_len += sprintf(format_string + fs_len, "*->%s", dt_format);
 		}
-	} else if(type->bt == SpecTypeArray) {
+	} else if(type->bt == BT_ARRAY) {
 		push_bstream_state(fs_len + 1);
 		char *dt_format = type_format(type->dt);
 		pop_bstream_state();
@@ -428,11 +426,11 @@ char *uos_format(type_t *type) {
 	static int call_depth = 0;
 	char *tab = strmul(" ", 2 * call_depth);
 	if(!type) return "<NullType>";
-	if(type->bt == SpecTypeStruct
-	|| type->bt == SpecTypeUnion) {
+	if(type->bt == BT_STRUCT
+	|| type->bt == BT_UNION) {
 		int buf_len = 0;
 		char *buf = get_memory_pointer();
-		bool is_union = (type->bt == SpecTypeUnion);
+		bool is_union = (type->bt == BT_UNION);
 		buf_len += sprintf(buf + buf_len, "%s%s:%d {\n",
 					tab, is_union ? "union" : "struct", type->w);
 		call_depth ++;
@@ -480,11 +478,11 @@ void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
 	int rel = get_type_relation(BT_OF(dt1), BT_OF(dt2));
 	// printf("%s, %s\n", type_format(dt), type_format(node->dt));
 	
-	if((rel & CEqualAccurate) == CEqualAccurate) {
+	if((rel & TR_EQUAL_ACCURATE) == TR_EQUAL_ACCURATE) {
 		// do nothing
-	} else if(rel & CEqualAccurate) {
+	} else if(rel & TR_EQUAL_ACCURATE) {
 		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
-	} else if(rel & CAssign) {
+	} else if(rel & TR_ASSIGN) {
 		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
 		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
 	} else if(dt1 == dt2) {
@@ -514,14 +512,14 @@ char *uos_space_to_string(bool is_union) {
  */
 
 void reset_btarr_state() {
-	for(int i = 0; i < SpecBTSeparator; i++) {
+	for(int i = 0; i < BT_SEPARATOR; i++) {
 		basic_type_array[i].bt = i;
 		basic_type_array[i].w = btype_width[i];
 	}
 
 	/* char* vs. string */
-	basic_type_array[SpecTypeString].bt = SpecTypePointer;
-	basic_type_array[SpecTypeString].dt = &basic_type_array[SpecTypeInt8];
+	basic_type_array[BT_STRING].bt = BT_POINTER;
+	basic_type_array[BT_STRING].dt = &basic_type_array[BT_INT8];
 }
 
 
@@ -530,7 +528,7 @@ void free_module_type() {
 }
 
 void init_spec() {
-	basic_type_array = zalloc(sizeof(type_t) * SpecBTSeparator);
+	basic_type_array = zalloc(sizeof(type_t) * BT_SEPARATOR);
 
 	construct_type_relations();
 
@@ -539,14 +537,14 @@ void init_spec() {
 #ifdef __DEBUG__
 	UNIT_TEST_START;
 
-	for(int i = 0; i < SpecBTSeparator; i++) {
+	for(int i = 0; i < BT_SEPARATOR; i++) {
 		type_t *type = convert_btype_to_pointer(i);
-		if(i != SpecTypeString){
+		if(i != BT_STRING){
 			UNIT_TEST_EQUAL(type->bt, i);
 			UNIT_TEST_EQUAL(type->w, btype_width[i]);
 		}else{
-			UNIT_TEST_EQUAL(type->bt, SpecTypePointer);
-			UNIT_TEST_EQUAL(type->dt->bt, SpecTypeInt8);
+			UNIT_TEST_EQUAL(type->bt, BT_POINTER);
+			UNIT_TEST_EQUAL(type->dt->bt, BT_INT8);
 		}
 	}
 

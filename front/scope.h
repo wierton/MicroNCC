@@ -18,8 +18,6 @@ typedef struct ident_info_t {
 
 	uint8_t syminfo;          // used in linker
 
-	bool has_inited;          // is this identifer has been inited
-
 	struct node_t *init_node; // where is this identifer inited
 
 	struct type_t *dt;        // what is the type of this identifier
