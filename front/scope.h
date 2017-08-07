@@ -23,6 +23,9 @@ typedef struct ident_info_t {
 	struct node_t *init_node; // where is this identifer inited
 
 	struct type_t *dt;        // what is the type of this identifier
+	struct exp_flags_t e_flags;
+	struct exp_value_t e_val;
+
 	struct node_t *origin;    // where is the identifier defined
 
 	struct addr_t addr;
@@ -56,14 +59,11 @@ typedef struct scope_bucket_t {
 /* push identifer into scope */
 void push_unique_ident(char *id, ident_info_t *ii);
 
-
 /* find identifier from scope */
 ident_info_t *find_ident(char *id);
 
-
 /* find if identifier declared */
 bool is_ident_declared(char *id);
-
 
 /* enter a new scope */
 void enter_scope();
@@ -72,7 +72,6 @@ void enter_scope();
 void leave_scope();
 
 void reset_action_scope();
-
 
 /* find identifier in hash table */
 ident_info_t *find_identifier(char *id);

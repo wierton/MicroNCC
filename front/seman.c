@@ -421,7 +421,11 @@ void analyse_enumor_is_id(node_t *root) {
 	node_t *idnode = get_child_node_w(root, ID);
 	char *id = idnode->id;
 	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
-	push_unique_ident(id, new_ident(0, type, idnode));
+
+	ident_info_t *pii = new_ident(0, type, idnode);
+	pii->e_flags.lrv = EF_RIGHT_VALUE;
+	pii->e_flags.cont = EF_CONST_VALUE;
+	push_unique_ident(id, pii);
 }
 
 void analyse_enumor_is_id_assign_exp(node_t *root) {
@@ -430,7 +434,7 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 	char *id = idnode->id;
 	int rel = get_type_relation(BT_OF(exp), BT_OF(exp));
 	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
-	if(exp->eni.et.cont == ExpTypeConstantValue) {
+	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
 		if(rel & CBitop) {
 			// valid case, register constant
 			root->eni = exp->eni;
@@ -646,7 +650,7 @@ void analyse_directdeclr_is_lp_declr_rp(node_t *root) {
 }
 
 int check_array_subscript_is_constant(node_t *exp) {
-	if(exp->eni.et.cont == ExpTypeConstantValue) {
+	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
 		int rel = get_type_relation(BT_OF(exp), SpecTypeInt);
 		if(rel & CBitop) {
 			return VAL_OF(exp).i32;
@@ -1332,7 +1336,7 @@ void backward_analyse_compdeclr_is_declr(node_t *root) {
 void backward_analyse_compdeclr_is_colon_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	/* bottom up */
-	if(exp->eni.et.cont != ExpTypeConstantValue) {
+	if(FLAG_OF(exp).cont != EF_CONST_VALUE) {
 		error_at(exp, "with of '%s' exceeds its type", ID_OF(root));
 		root->eni.bw = 0;
 	} else if(VAL_OF(exp).i32 > root->dt->w * 8) {
@@ -1495,8 +1499,8 @@ void analyse_exp_is_id(node_t *root) {
 void analyse_exp_is_num(node_t *root) {
 	node_t *numnode = get_child_node_w(root, NUM);
 
-	root->eni.et.lrv = ExpTypeRightValue;
-	root->eni.et.cont = ExpTypeConstantValue;
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
+	FLAG_OF(root).cont = EF_CONST_VALUE;
 
 	root->dt = numnode->dt;
 
@@ -1509,15 +1513,15 @@ void analyse_exp_is_num(node_t *root) {
 void analyse_exp_is_string_list(node_t *root) {
 	// FIXME:
 	node_t *strnode = get_child_node_w(root, STRING_LIST);
-	root->eni.et.lrv = ExpTypeLeftValue;
+	FLAG_OF(root).lrv = EF_LEFT_VALUE;
 	root->dt = convert_btype_to_pointer(SpecTypeString);
 	VAL_OF(root).string = VAL_OF(strnode).string;
 }
 
 void analyse_exp_is_literal(node_t *root) {
 	node_t *charnode = get_child_node_w(root, LITERAL);
-	root->eni.et.lrv = ExpTypeRightValue;
-	root->eni.et.cont = ExpTypeConstantValue;
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
+	FLAG_OF(root).cont = EF_CONST_VALUE;
 	root->dt = convert_btype_to_pointer(SpecTypeInt8);
 	VAL_OF(root).i8 = VAL_OF(charnode).i8;
 }
@@ -1570,7 +1574,7 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 
 	type_t *dt = get_callable_object(exp->dt);
 
-	root->eni.et.lrv = ExpTypeRightValue;
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
 	if(BT_OF(exp) == SpecTypeBad) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
@@ -1593,7 +1597,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 
 	type_t *dt = get_callable_object(exp->dt);
 
-	root->eni.et.lrv = ExpTypeRightValue;
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
 	if(BT_OF(exp) == SpecTypeBad) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
@@ -1698,9 +1702,9 @@ void analyse_exp_is_take_addr(node_t *root) {
 		return;
 	}
 
-	root->eni.et.lrv = ExpTypeRightValue;
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
-	if(exp->eni.et.lrv == ExpTypeRightValue) {
+	if(FLAG_OF(exp).lrv == EF_RIGHT_VALUE) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		error_at(exp, "type B: cannot take the address of an rvalue of target type");
 		return;
@@ -1722,7 +1726,7 @@ void analyse_exp_is_indirection(node_t *root) {
 		return;
 	}
 
-	root->eni.et.lrv = ExpTypeLeftValue;
+	FLAG_OF(root).lrv = EF_LEFT_VALUE;
 
 	if(BT_OF(exp) != SpecTypePointer) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
@@ -1745,9 +1749,9 @@ void analyse_inc_or_dec(node_t *root, int lrv) {
 
 	int rel = get_type_relation(BT_OF(exp), SpecTypeInt32);
 
-	root->eni.et.lrv = lrv;
+	FLAG_OF(root).lrv = lrv;
 
-	if(exp->eni.et.lrv == ExpTypeRightValue) {
+	if(FLAG_OF(exp).lrv == EF_RIGHT_VALUE) {
 		error_at(exp, "type B: rvalue can't be assignable");
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		return;
@@ -1763,12 +1767,12 @@ void analyse_inc_or_dec(node_t *root, int lrv) {
 
 /*  a++ is right value */
 void analyse_exp_is_exp_inc_or_dec(node_t *root) {
-	analyse_inc_or_dec(root, ExpTypeRightValue);
+	analyse_inc_or_dec(root, EF_RIGHT_VALUE);
 }
 
 /*  ++a is left value */
 void analyse_exp_is_inc_or_dec_exp(node_t *root) {
-	analyse_inc_or_dec(root, ExpTypeLeftValue);
+	analyse_inc_or_dec(root, EF_LEFT_VALUE);
 }
 
 
@@ -1778,7 +1782,7 @@ int analyse_unary_operator(node_t *root, int vrel) {
 
 	int rel = get_type_relation(BT_OF(exp), BT_OF(exp));
 
-	root->eni.et.lrv = ExpTypeRightValue;
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
 	if(BT_OF(exp) == SpecTypeBad) {
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
@@ -1871,7 +1875,7 @@ int analyse_binary_operator(node_t *root, int vrel) {
 
 	int rel = get_type_relation(BT_OF(exp1), BT_OF(exp2));
 
-	root->eni.et.lrv = ExpTypeRightValue;
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
 	if(rel & vrel) {
 		root->dt = exp1->dt;
@@ -2011,9 +2015,9 @@ void analyse_exp_is_assignop(node_t *root) {
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
 	root->dt = exp1->dt;
-	root->eni.et.lrv = exp1->eni.et.lrv;
+	FLAG_OF(root).lrv = FLAG_OF(exp1).lrv;
 
-	if(exp1->eni.et.lrv == ExpTypeRightValue)
+	if(FLAG_OF(exp1).lrv == EF_RIGHT_VALUE)
 		error_at(exp1, "expression is not assignable");
 
 	check_type_assignable(exp1->dt, exp2->dt, exp2);

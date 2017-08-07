@@ -17,4 +17,6 @@ struct reg_info_t;
 
 struct exp_value_t;
 
+struct exp_flags_t;
+
 #endif

@@ -596,7 +596,7 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 	pnd->location.first_column = yycolumn;
 	pnd->location.last_column = yycolumn + yyleng - 1;
 
-	pnd->eni.et.lrv = ExpTypeLeftValue;
+	FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	VAL_OF(pnd).string = new_s;
 

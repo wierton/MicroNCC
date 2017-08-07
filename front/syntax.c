@@ -3080,7 +3080,7 @@ yyreduce:
 #line 333 "front/syntax.y" /* yacc.c:1646  */
     {
 		(yyval.pnd) = build_nodelist_is_node(AST_STRING_LIST_is_STRING, &(yylsp[0]), (yyvsp[0].pnd));
-		(yyval.pnd)->eni.expval.string = copy_string(VAL_OF((yyvsp[0].pnd)).string);
+		VAL_OF((yyval.pnd)).string = copy_string(VAL_OF((yyvsp[0].pnd)).string);
 	}
 #line 3086 "front/syntax.c" /* yacc.c:1646  */
     break;
@@ -3090,8 +3090,8 @@ yyreduce:
     {
 		char *join_string = stradd(VAL_OF((yyvsp[-1].pnd)).string, VAL_OF((yyvsp[0].pnd)).string);
 		(yyval.pnd) = build_nodelist_is_nodelist_node(AST_STRING_LIST_is_STRING_LIST_STRING, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));
-		free((yyval.pnd)->eni.expval.string);
-		(yyval.pnd)->eni.expval.string = join_string;
+		free(VAL_OF((yyval.pnd)).string);
+		VAL_OF((yyval.pnd)).string = join_string;
 	}
 #line 3097 "front/syntax.c" /* yacc.c:1646  */
     break;

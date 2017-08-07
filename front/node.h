@@ -16,12 +16,11 @@
  *   ExpTypeConstant + ExpTypeVariable --> ExpTypeHalfConst
  * */
 enum {
-	ExpTypeLeftValue = 0,
-	ExpTypeRightValue = 1,
-	/*------------------*/
-	ExpTypeVariableValue = 0,  // basic type: int, float, stirng
-	ExpTypeConstantValue = 1,  // same as the above
-	ExpTypeComplexValue = 2,
+	EF_LEFT_VALUE = 0,
+	EF_RIGHT_VALUE = 1,
+	/*==================*/
+	EF_VAR_VALUE = 0,  // basic type: int, float, stirng
+	EF_CONST_VALUE = 1,  // same as the above
 };
 
 
@@ -65,6 +64,11 @@ typedef struct exp_value_t {
 	};
 } exp_value_t;
 
+typedef struct exp_flags_t {
+	uint32_t lrv  :1;  // left or right value
+	uint32_t cont :2;  // constant value
+} exp_flags_t;
+
 typedef struct extra_node_info_t {
 	struct type_t **bkt;      // data type need to be backfilled
 
@@ -91,12 +95,8 @@ typedef struct extra_node_info_t {
 
 
 		struct {
-			struct {
-				uint32_t lrv  :1;  // left or right value
-				uint32_t cont :2;  // constant
-			} et;
-
-			struct exp_value_t expval;
+			struct exp_flags_t e_flags;
+			struct exp_value_t e_val;
 		};                         // Exp
 	};
 
@@ -159,7 +159,8 @@ typedef struct node_t {
 
 #define QUALIFIER_OF(a) a->eni.qulfr
 #define REG_OF(a)       a->eni.addr.reg
-#define VAL_OF(a)       a->eni.expval
+#define VAL_OF(a)       a->eni.e_val
+#define FLAG_OF(a)      a->eni.e_flags
 
 typedef void (*node_handler_t)(node_t *);
 

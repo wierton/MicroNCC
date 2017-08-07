@@ -127,11 +127,11 @@ enum {
  *   ExpTypeConstant + ExpTypeVariable --> ExpTypeHalfConst
  * */
 enum {
-	ExpTypeLeftValue = 0,
-	ExpTypeRightValue = 1,
+	EF_LEFT_VALUE = 0,
+	EF_RIGHT_VALUE = 1,
 	/*------------------*/
-	ExpTypeVariableValue = 0,  // basic type: int, float, stirng
-	ExpTypeConstantValue = 1,  // same as the above
+	EF_VAR_VALUE = 0,  // basic type: int, float, stirng
+	EF_CONST_VALUE = 1,  // same as the above
 	ExpTypeComplexValue = 2,
 };
 

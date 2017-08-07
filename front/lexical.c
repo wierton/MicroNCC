@@ -2909,13 +2909,13 @@ static int node_reg(int token) {
 	switch(token) {
 	case LITERAL:
 		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
-		pnd->eni.et.lrv = ExpTypeRightValue;
+		FLAG_OF(pnd).lrv = EF_RIGHT_VALUE;
 		VAL_OF(pnd).string = copy_string_l(yytext, yyleng);
 		VAL_OF(pnd).i32 = register_literal(yytext);
 		break;
 	case STRING:
 		pnd->dt = convert_btype_to_pointer(SpecTypeString);
-		pnd->eni.et.lrv = ExpTypeLeftValue;
+		FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 		VAL_OF(pnd).string = register_string(yytext);
 		break;
 	case ID: {
@@ -2955,7 +2955,7 @@ static int reg_macro_func() {
 
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	VAL_OF(pnd).string = "test_func";
-	pnd->eni.et.lrv = ExpTypeLeftValue;
+	FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 	return STRING;
 }
 
@@ -2966,7 +2966,7 @@ static int reg_macro_file() {
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
 	VAL_OF(pnd).string = global_current_filename;
 	// yytext = VAL_OF(pnd).string;
-	pnd->eni.et.lrv = ExpTypeLeftValue;
+	FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 	return STRING;
 }
 
