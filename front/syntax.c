@@ -3080,7 +3080,7 @@ yyreduce:
 #line 333 "front/syntax.y" /* yacc.c:1646  */
     {
 		(yyval.pnd) = build_nodelist_is_node(AST_STRING_LIST_is_STRING, &(yylsp[0]), (yyvsp[0].pnd));
-		(yyval.pnd)->eni.str = copy_string((yyvsp[0].pnd)->eni.str);
+		(yyval.pnd)->eni.expval.string = copy_string((yyvsp[0].pnd)->eni.expval.string);
 	}
 #line 3086 "front/syntax.c" /* yacc.c:1646  */
     break;
@@ -3088,10 +3088,10 @@ yyreduce:
   case 121:
 #line 337 "front/syntax.y" /* yacc.c:1646  */
     {
-		char *join_string = stradd((yyvsp[-1].pnd)->eni.str, (yyvsp[0].pnd)->eni.str);
+		char *join_string = stradd((yyvsp[-1].pnd)->eni.expval.string, (yyvsp[0].pnd)->eni.expval.string);
 		(yyval.pnd) = build_nodelist_is_nodelist_node(AST_STRING_LIST_is_STRING_LIST_STRING, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));
-		free((yyval.pnd)->eni.str);
-		(yyval.pnd)->eni.str = join_string;
+		free((yyval.pnd)->eni.expval.string);
+		(yyval.pnd)->eni.expval.string = join_string;
 	}
 #line 3097 "front/syntax.c" /* yacc.c:1646  */
     break;

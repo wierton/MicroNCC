@@ -15,4 +15,6 @@ struct nodelist_t;
 
 struct reg_info_t;
 
+struct exp_value_t;
+
 #endif

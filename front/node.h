@@ -44,6 +44,26 @@ typedef struct active_function_t {
 	uint32_t stack_size;
 } active_function_t;
 
+typedef struct exp_value_t {
+	union {
+		int8_t   i8;
+		uint8_t  u8;
+		int16_t  i16;
+		uint16_t u16;
+		int32_t  i32;
+		uint32_t u32;
+		int64_t  i64;
+		uint64_t u64;
+		float    f32;
+		double   f64;
+		char*    string;
+
+		struct {
+			void *val;
+			uint8_t *cont;
+		};
+	};
+} exp_value_t;
 
 typedef struct extra_node_info_t {
 	struct type_t **bkt;      // data type need to be backfilled
@@ -76,17 +96,8 @@ typedef struct extra_node_info_t {
 				uint32_t cont :2;  // constant
 			} et;
 
-			union {
-				char *str;
-				union {
-					int8_t i8;
-					uint8_t u8;
-					int32_t i32;
-					uint32_t u32;
-					float f32;
-				};
-			};
-		};                  // Exp
+			struct exp_value_t expval;
+		};                         // Exp
 	};
 
 } extra_node_info_t;
@@ -148,9 +159,8 @@ typedef struct node_t {
 			default :assert(0))                  \
 
 #define QUALIFIER_OF(a) a->eni.qulfr
-
-#define REG_OF(a) a->eni.addr.reg
-
+#define REG_OF(a)       a->eni.addr.reg
+#define VAL_OF(a)       a->eni.expval
 
 typedef void (*node_handler_t)(node_t *);
 

@@ -598,7 +598,7 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 
 	pnd->eni.et.lrv = ExpTypeLeftValue;
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
-	pnd->eni.str = new_s;
+	pnd->eni.expval.string = new_s;
 
 	buffered_token_t buft;
 	buft.token = STRING;
@@ -1071,13 +1071,13 @@ void preprocessor() {
 	while(yylex() > 0) {
 		if(strcmp(yytext, "__LINE__") == 0
 		&& yylval.pnd->dt->bt == SpecTypeInt32) {
-			printf("%d", yylval.pnd->eni.i32);
+			printf("%d", yylval.pnd->eni.expval.i32);
 		}else if(strcmp(yytext, "__func__") == 0
 		&& yylval.pnd->token == STRING) {
-			printf("\"%s\"", yylval.pnd->eni.str);
+			printf("\"%s\"", yylval.pnd->eni.expval.string);
 		}else if(strcmp(yytext, "__FILE__") == 0
 		&& yylval.pnd->token == STRING) {
-			printf("\"%s\"", yylval.pnd->eni.str);
+			printf("\"%s\"", yylval.pnd->eni.expval.string);
 		}else{
 			printf("%s", yytext);
 		}

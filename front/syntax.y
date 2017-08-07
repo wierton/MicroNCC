@@ -332,13 +332,13 @@ Stmt
 STRING_LIST
 	:STRING {
 		$$ = build_nodelist_is_node(AST_STRING_LIST_is_STRING, &@1, $1);
-		$$->eni.str = copy_string($1->eni.str);
+		$$->eni.expval.string = copy_string($1->eni.expval.string);
 	}
 	|STRING_LIST STRING {
-		char *join_string = stradd($1->eni.str, $2->eni.str);
+		char *join_string = stradd($1->eni.expval.string, $2->eni.expval.string);
 		$$ = build_nodelist_is_nodelist_node(AST_STRING_LIST_is_STRING_LIST_STRING, &@$, $1, $2);
-		free($$->eni.str);
-		$$->eni.str = join_string;
+		free($$->eni.expval.string);
+		$$->eni.expval.string = join_string;
 	}
 ;
 

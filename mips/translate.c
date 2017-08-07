@@ -69,7 +69,7 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 
 void mips_translate_exp_is_string(node_t *root) {
 	/*
-	char *string = root->eni.str;
+	char *string = root->eni.expval.string;
 	uint32_t addr = append_rodata(string, strlen(string) + 1);
 
 	uint32_t rodata_st = strtab_search(".rodata");
@@ -103,7 +103,7 @@ void mips_translate_stmt_is_asm_stringlist(node_t *root) {
 
 	while(head) {
 		active_node = head;
-		mips_assembler(head->eni.str);
+		mips_assembler(head->eni.expval.string);
 		head = head->sibling;
 	}
 }

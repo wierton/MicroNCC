@@ -2852,21 +2852,21 @@ static int node_num(int numtype) {
 
 	switch(numtype) {
 		case 'i':
-			pnd->eni.i32 = next_number(&pstr, 10);
+			pnd->eni.expval.i32 = next_number(&pstr, 10);
 			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
 			break;
 		case 'o':
 			pstr++;
-			pnd->eni.i32 = next_number(&pstr, 8);
+			pnd->eni.expval.i32 = next_number(&pstr, 8);
 			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
 			break;
 		case 'x':
 			pstr+=2;
-			pnd->eni.i32 = next_number(&pstr, 16);
+			pnd->eni.expval.i32 = next_number(&pstr, 16);
 			pnd->dt = convert_btype_to_pointer(SpecTypeInt);
 			break;
 		case 'f':
-			pnd->eni.f32 = atof(pstr);
+			pnd->eni.expval.f32 = atof(pstr);
 			pnd->dt = convert_btype_to_pointer(SpecTypeFloat);
 			break;
 	}
@@ -2910,13 +2910,13 @@ static int node_reg(int token) {
 	case LITERAL:
 		pnd->dt = convert_btype_to_pointer(SpecTypeInt8);
 		pnd->eni.et.lrv = ExpTypeRightValue;
-		pnd->eni.str = copy_string_l(yytext, yyleng);
-		pnd->eni.i32 = register_literal(yytext);
+		pnd->eni.expval.string = copy_string_l(yytext, yyleng);
+		pnd->eni.expval.i32 = register_literal(yytext);
 		break;
 	case STRING:
 		pnd->dt = convert_btype_to_pointer(SpecTypeString);
 		pnd->eni.et.lrv = ExpTypeLeftValue;
-		pnd->eni.str = register_string(yytext);
+		pnd->eni.expval.string = register_string(yytext);
 		break;
 	case ID: {
 			pnd->id = copy_string_l(yytext, yyleng);
@@ -2944,7 +2944,7 @@ static int reg_macro_line() {
 
 	pnd->dt = new_type();
 
-	pnd->eni.i32 = yylineno;
+	pnd->eni.expval.i32 = yylineno;
 	pnd->dt = convert_btype_to_pointer(SpecTypeInt32);
 	return NUM;
 }
@@ -2954,7 +2954,7 @@ static int reg_macro_func() {
 	NODE_SET_VALUE(pnd, STRING, 0);
 
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
-	pnd->eni.str = "test_func";
+	pnd->eni.expval.string = "test_func";
 	pnd->eni.et.lrv = ExpTypeLeftValue;
 	return STRING;
 }
@@ -2964,8 +2964,8 @@ static int reg_macro_file() {
 	NODE_SET_VALUE(pnd, STRING, 0);
 
 	pnd->dt = convert_btype_to_pointer(SpecTypeString);
-	pnd->eni.str = global_current_filename;
-	// yytext = pnd->eni.str;
+	pnd->eni.expval.string = global_current_filename;
+	// yytext = pnd->eni.expval.string;
 	pnd->eni.et.lrv = ExpTypeLeftValue;
 	return STRING;
 }
