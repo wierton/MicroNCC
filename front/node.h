@@ -137,6 +137,7 @@ typedef struct node_t {
 
 	char *id;              // identifier
 	struct type_t *dt;     // data type: exp, initor
+	struct ident_info_t *pii;
 
 	struct node_t *last_child;
 	extra_node_info_t eni; // extra node info

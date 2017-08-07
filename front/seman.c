@@ -394,15 +394,12 @@ void backward_analyse_enumorlist(node_t *root) {
 	node_t *head = HEAD_OF(root);
 
 	while(head) {
-		if(head->production == AST_Enumor_is_ID) {
-			VAL_OF(head).i32 = enumor_value;
-		} else {
-			node_t *exp = get_child_node_w(head, Exp);
-			// FIXME: check constant
-			enumor_value = VAL_OF(exp).i32;
-			VAL_OF(head).i32 = enumor_value;
+		ident_info_t *pii = head->pii;
+		if(head->production == AST_Enumor_is_ID_ASSIGNOP_Exp) {
+			enumor_value = VAL_OF(head).i32;
 		}
-		
+
+		pii->e_val.i32    = enumor_value;
 		enumor_value ++;
 		head = head->sibling;
 	}
@@ -418,32 +415,42 @@ void analyse_enumspec(node_t *root) {
 }
 
 void analyse_enumor_is_id(node_t *root) {
-	node_t *idnode = get_child_node_w(root, ID);
-	char *id = idnode->id;
-	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
+	type_t *int_type = convert_btype_to_pointer(SpecTypeInt);
+	root->id = get_child_node_w(root, ID)->id;
 
-	ident_info_t *pii = new_ident(0, type, idnode);
-	pii->e_flags.lrv = EF_RIGHT_VALUE;
+	/* alloc a new `ident_info` and set each field */
+	ident_info_t *pii = new_ident(0, int_type, root);
+	pii->e_flags.lrv  = EF_RIGHT_VALUE;
 	pii->e_flags.cont = EF_CONST_VALUE;
-	push_unique_ident(id, pii);
+	push_unique_ident(root->id, pii);
+	/* bind pii */
+	root->pii = pii;
 }
 
 void analyse_enumor_is_id_assign_exp(node_t *root) {
+	type_t *int_type = convert_btype_to_pointer(SpecTypeInt);
 	node_t *exp = get_child_node_w(root, Exp);
-	node_t *idnode = get_child_node_w(root, ID);
-	char *id = idnode->id;
+	root->id = get_child_node_w(root, ID)->id;
+
+	/* alloc a new `ident_info` and set each field */
+	ident_info_t *pii = new_ident(0, int_type, root);
+	pii->e_flags.lrv  = EF_RIGHT_VALUE;
+	pii->e_flags.cont = EF_CONST_VALUE;
+	push_unique_ident(root->id, pii);
+	/* bind pii */
+	root->pii = pii;
+
 	int rel = get_type_relation(BT_OF(exp), BT_OF(exp));
-	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
 	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
 		if(rel & CBitop) {
-			// valid case, register constant
-			root->eni = exp->eni;
-			push_unique_ident(id, new_ident(0, type, idnode));
+			VAL_OF(root).i32 = VAL_OF(exp).i32;
 		} else {
-			error_at(exp, "type B: enumerator value for '%s' is not an integer constant", id);
+			if(rel & CAddSub)
+				VAL_OF(root).i32 = VAL_OF(exp).f32;
+			error_at(exp, "type B: enumerator value for '%s' is not an integer constant", root->id);
 		}
 	} else {
-		error_at(exp, "type B: enumerator value for '%s' is not an integer constant", id);
+		error_at(exp, "type B: enumerator value for '%s' is not an integer constant", root->id);
 	}
 }
 
