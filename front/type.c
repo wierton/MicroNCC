@@ -50,6 +50,10 @@ int convert_ctype2type(int ct) {
 			return SpecTypeInt64;
 		case CombineTypeLong | CombineTypeDouble:
 			return SpecTypeFloat64;
+		case CombineTypeInt | CombineTypeShort:
+			return SpecTypeInt16;
+		case CombineTypeInt | CombineTypeShort | CombineTypeUnsigned:
+			return SpecTypeUint16;
 	}
 	return -1;
 }

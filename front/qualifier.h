@@ -17,15 +17,16 @@ enum {
 };
 
 enum {
-	CombineTypeSigned = 1,
+	CombineTypeValid    = 0,
+	CombineTypeSigned   = 1,
 	CombineTypeUnsigned = 2,
-	CombineTypeShort = 4,
-	CombineTypeChar = 8,
-	CombineTypeInt = 16,
-	CombineTypeLong = 32,
+	CombineTypeShort    = 4,
+	CombineTypeChar     = 8,
+	CombineTypeInt      = 16,
+	CombineTypeLong     = 32,
 	CombineTypeLongLong = 64,
-	CombineTypeDouble = 128,
-	CombineInvalid = 256,
+	CombineTypeDouble   = 128,
+	CombineTypeInvalid  = 256,
 };
 
 

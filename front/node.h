@@ -69,9 +69,8 @@ typedef struct extra_node_info_t {
 
 	union {
 		struct {
-			int ct;
 			int qulfr;
-			int st_info;
+			int combine_type;
 		};                    // TypeSpec, DeclnSpec
 		                      // StarList, TypeQulfrList, TypeQulfr
 							  // InitorDeclr(backfilled by Spec)

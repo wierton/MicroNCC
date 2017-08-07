@@ -62,33 +62,33 @@ extern char *global_current_filename;
 
 #define YY_DECL int next_token(void)
 
-// __LINE__
+/* __LINE__ */
 static int reg_macro_line();
-// __func__
+/* __func__ */
 static int reg_macro_func();
-// __FILE__
+/* __FILE__ */
 static int reg_macro_file();
-// symbol
+/* symbol */
 static int node_sym(int syntaxval);
-// qualifier
+/* qualifier */
 static int node_qulfr(int token, int qulfr);
-// class storage
+/* class storage */
 static int node_class(int token, int class_storage);
-// type: int, float, double
-static int node_type(int rawtoken, int typeinfo);
-// invalid number
+/* type: int, float, double */
+static int node_type(int token, int bt, int combine_type);
+/* invalid number */
 static int node_invalid_num();
-// blank
+/* blank */
 static int node_blank(int token);
-// number
+/* number */
 static int node_num(int specval);
-// id, string, literal
+/* id, string, literal */
 static int node_reg(int syntaxval);
-// relation operator: <, >, <=, >=, ==, !=
+/* relation operator: <, >, <=, >=, ==, != */
 static int node_relop(int token);
-// assign operator: <<=, >>=, +=, -=, *=, /=
+/* assign operator: <<=, >>=, +=, -=, *=, /= */
 static int node_equop(int token);
-// invalid token
+/* invalid token */
 static void node_invalid_token();
 
 %}
@@ -194,27 +194,16 @@ linecomment      \/\/.*$
 					}
 [ \t\r\f]+          {return node_blank(SPACE);}
 
-void                {return node_type(VOID, MAKE_WORD(SpecTypeVoid, false));}
-bool                {return node_type(BOOL, MAKE_WORD(SpecTypeUint8, false));}
-char                {return node_type(CHAR, MAKE_DWORD2(CombineTypeChar, MAKE_WORD(SpecTypeInt8, true)));}
-short               {return node_type(SHORT, MAKE_DWORD2(CombineTypeShort, MAKE_WORD(SpecTypeInt16, true)));}
-int                 {return node_type(INT, MAKE_DWORD2(CombineTypeInt, MAKE_WORD(SpecTypeInt32, true)));}
-long                {return node_type(LONG, MAKE_DWORD2(CombineTypeLong, MAKE_WORD(SpecTypeInt32, true)));}
-signed              {return node_type(SIGNED, MAKE_DWORD2(CombineTypeSigned, MAKE_WORD(SpecTypeInt32, true)));}
-unsigned            {return node_type(UNSIGNED, MAKE_DWORD2(CombineTypeUnsigned, MAKE_WORD(SpecTypeUint32, true)));}
-float               {return node_type(FLOAT, MAKE_WORD(SpecTypeFloat32, false));}
-double              {return node_type(DOUBLE, MAKE_DWORD2(CombineTypeDouble, MAKE_WORD(SpecTypeFloat64, true)));}
-int8_t              {return node_type(INT8T, MAKE_WORD(SpecTypeInt8, false));}
-int16_t             {return node_type(INT16T, MAKE_WORD(SpecTypeInt16, false));}
-int32_t             {return node_type(INT32T, MAKE_WORD(SpecTypeInt32, false));}
-int64_t             {return node_type(INT64T, MAKE_WORD(SpecTypeInt64, false));}
-uint8_t             {return node_type(UINT8T, MAKE_WORD(SpecTypeUint8, false));}
-uint16_t            {return node_type(UINT16T, MAKE_WORD(SpecTypeUint16, false));}
-uint32_t            {return node_type(UINT32T, MAKE_WORD(SpecTypeUint32, false));}
-uint64_t            {return node_type(UINT64T, MAKE_WORD(SpecTypeUint64, false));}
-size_t              {return node_type(SIZET, MAKE_WORD(SpecTypeUint32, false));}
-uintptr_t           {return node_type(UINTPTRT, MAKE_WORD(SpecTypeUint32, false));}
-off_t               {return node_type(OFFT, MAKE_WORD(SpecTypeInt32, false));}
+void                {return node_type(VOID, SpecTypeVoid, CombineTypeInvalid);}
+char                {return node_type(CHAR, SpecTypeInt8, CombineTypeChar);}
+short               {return node_type(SHORT, SpecTypeInt16, CombineTypeShort);}
+int                 {return node_type(INT, SpecTypeInt32, CombineTypeInt);}
+long                {return node_type(LONG, SpecTypeInt32, CombineTypeLong);}
+signed              {return node_type(SIGNED, SpecTypeInt32, CombineTypeSigned);}
+unsigned            {return node_type(UNSIGNED, SpecTypeUint32, CombineTypeUnsigned);}
+float               {return node_type(FLOAT, SpecTypeFloat32, CombineTypeInvalid);}
+double              {return node_type(DOUBLE, SpecTypeFloat64, CombineTypeDouble);}
+
 
 enum                {return node_sym(ENUM);}
 union               {return node_sym(UNION);}
@@ -349,17 +338,13 @@ static int node_sym(int token) {
 	return token;
 }
 
-static int node_type(int token, int typeinfo) {
-	/* +----------------+--------+--------+
-	 * |       ct       |   bt   |   0/1  |
-	 * +----------------+--------+--------+
-	 */
+static int node_type(int token, int bt, int combine_type) {
 	node_t *pnd = new_node();
 
 	NODE_SET_VALUE(pnd, TYPE, token);
 
-	pnd->eni.ct = typeinfo;
-	pnd->dt = convert_btype_to_pointer(WORD_PART1(typeinfo));
+	pnd->eni.combine_type = combine_type;
+	pnd->dt = convert_btype_to_pointer(bt);
 
 	return TYPE;
 }

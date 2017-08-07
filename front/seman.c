@@ -405,14 +405,6 @@ void analyse_initor_is_exp(node_t *root) {
 }
 
 
-/**************
- *  TypeSpec  *
- **************/
-void analyse_typespec(node_t *root) {
-	root->dt = root->child->dt;
-	root->eni.ct = root->child->eni.ct;// t records combine type
-}
-
 
 /************
  *  Enumor  *
@@ -472,66 +464,67 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 }
 
 
+/**************
+ *  TypeSpec  *
+ **************/
+void analyse_typespec(node_t *root) {
+	root->dt = root->child->dt;
+	root->eni.combine_type = root->child->eni.combine_type;
+}
+
 /***************
  *  DeclnSpec  *
  ***************/
 void analyse_declnspec_is_typespec(node_t *root) {
 	node_t *typespec = get_child_node_w(root, TypeSpec);
-	root->dt = typespec->dt;       // actual type pointer
-	root->eni.ct = typespec->eni.ct; // t records combine type
+	root->dt = typespec->dt;
+	root->eni.combine_type = typespec->eni.combine_type;
 }
 
 void analyse_declnspec_is_typespec_declnspec(node_t *root) {
-	// combine ct, transmit ex
+	/* combine ct, transmit ex */
 	node_t *typespec = get_child_node_w(root, TypeSpec);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
-	QUALIFIER_OF(root) = QUALIFIER_OF(declnspec); // transmit type qulfr
-	/* structure of cv.t
-	 * 31               15       7        0
-	 * +----------------+--------+--------+
-	 * |       ct       |   bt   |   0/1  |
-	 * +----------------+--------+--------+
-	 *
-	 * 0/1 field:
-	 *   0 means invalid to combine,
-	 *   1 means can be combine again
-	 */
-	int ctA = typespec->eni.ct;
-	int ctB = declnspec->eni.ct;
-	if((ctA & 1) && (ctB & 1)) {
-		root->eni.ct = ctA | ctB; // ct records combine type
-		if((DWORD2_PART1(ctA) & CombineTypeLong)
-		&& (DWORD2_PART1(ctB) & CombineTypeLong)){
-			// combine two `long` type into `long long`
-			root->eni.ct |= (CombineTypeLongLong << 16);
-		}
+	/* transmit type qulfr */
+	QUALIFIER_OF(root) = QUALIFIER_OF(declnspec);
+	/* caculate combine_type */
+	int ctA = typespec->eni.combine_type;
+	int ctB = declnspec->eni.combine_type;
+	root->eni.combine_type = ctA | ctB;
 
-		int bt = convert_ctype2type(DWORD2_PART1(root->eni.ct));
-
-		if(bt == -1) { // invalid combination
-			root->eni.ct &= ~1; // set 0/1 field to zero
-			root->dt = convert_btype_to_pointer(SpecTypeBad);
-			error_at(declnspec, "syntax error before specifier");
-		} else {
-			root->dt = convert_btype_to_pointer(bt);
-		}
-	} else {
-		// TODO:invalid combination
-		//  may need some strategies to report error to
-		//  upper node so to omit further type combination
-		root->eni.ct &= ~1;
-		// once fail to combine, transmit null spec to upper node
+	if(root->eni.combine_type & CombineTypeInvalid) {
+		/* once fail to combine, transmit bad dt to upper node */
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 		error_at(declnspec, "syntax error before specifier");
+		return;
+	}
+
+	if( (ctA & CombineTypeLong)	&& (ctB & CombineTypeLong) ){
+		/* combine two `long` type into `long long` */
+		root->eni.combine_type |= CombineTypeLongLong;
+	}
+
+	int bt = convert_ctype2type(root->eni.combine_type);
+
+	if(bt == -1) {
+		/* invalid combination */
+		root->eni.combine_type |= CombineTypeInvalid;
+		root->dt = convert_btype_to_pointer(SpecTypeBad);
+		error_at(declnspec, "syntax error before specifier");
+	} else {
+		root->dt = convert_btype_to_pointer(bt);
 	}
 }
 
 void analyse_declnspec_is_typequlfr(node_t *root) {
-	// default dt and ct, transmit ex
+	/* default dt and ct, transmit ex */
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
-	QUALIFIER_OF(root) = QUALIFIER_OF(typequlfr);// ex records combine qulfr
-	root->eni.ct = 1;// 1 means combinable
-	root->dt = convert_btype_to_pointer(SpecTypeInt32);// default to be int32 if no typespec found
+	/* ex records combine qulfr */
+	QUALIFIER_OF(root) = QUALIFIER_OF(typequlfr);
+	/* set to combinable type */
+	root->eni.combine_type = CombineTypeValid;
+	/* default to be int32 if no typespec found */
+	root->dt = convert_btype_to_pointer(SpecTypeInt32);
 }
 
 void analyse_declnspec_is_typequlfr_declnspec(node_t *root) {
@@ -539,8 +532,10 @@ void analyse_declnspec_is_typequlfr_declnspec(node_t *root) {
 	// FIXME:invalid combination of qualifier
 	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
+
 	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(typequlfr), QUALIFIER_OF(declnspec));
-	root->eni.ct = declnspec->eni.ct;// deliver combine type to upper node
+
+	root->eni.combine_type = declnspec->eni.combine_type;
 	root->dt = declnspec->dt;
 }
 
@@ -2321,11 +2316,10 @@ int init_seman() {
 		{DeclnSpec, "long long int a;", "long long", 8},
 		{DeclnSpec, "long double a;", "double", 8},
 
-		{DeclnSpec, "size_t a;", "unsigned", 4},
-		{DeclnSpec, "off_t a;", "int", 4},
-		{DeclnSpec, "uint32_t a;", "unsigned", 4},
-
 		{InitorDeclr, "int b;", "int", 4},
+		{InitorDeclr, "int short a;", "short", 2},
+		{InitorDeclr, "unsigned int short a;", "unsigned short", 2},
+		{InitorDeclr, "unsigned short int a;", "unsigned short", 2},
 		{InitorDeclr, "unsigned b;", "unsigned", 4},
 		{InitorDeclr, "long long b;", "long long", 8},
 		{InitorDeclr, "signed long b;", "int", 4},
@@ -2383,7 +2377,7 @@ int init_seman() {
 		{Declr, "int (*func)(int, float);", "*->@ int (int, float)", 4},
 		{Declr, "int (*func)(int(*p)(float,short), char);", "*->@ int (*->@ int (float, short), char)", 4},
 		{Declr, "int (**func[2])(int, float);", "array(2, *->*->@ int (int, float))", 8},
-		{Declr, "int check_dupset(char *dupformat, void *set, size_t len, size_t unitsize, off_t off){}", "int (*->char, *->void, unsigned, unsigned, int)"},
+		{Declr, "int check_dupset(char *dupformat, void *set, unsigned len, unsigned unitsize, int off){}", "int (*->char, *->void, unsigned, unsigned, int)"},
 
 
 		{DeclnSpec, "struct{};", "struct:0 {\n;\n}", 0},

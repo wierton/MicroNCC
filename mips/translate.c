@@ -48,9 +48,9 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	node_t *compst = get_child_node_w(root, CompSt);
 	node_t *declr = get_child_node_w(root, Declr);
 
-	sym_t *sym = zalloc(sizeof(sym_t));
-
 	enter_scope();
+
+	sym_t *sym = zalloc(sizeof(sym_t));
 
 	sym->name = declr->id;
 	sym->st_value = getpc();

@@ -265,7 +265,6 @@ void register_regs() {
 	REGISTER_REG("$sp", 29);
 	REGISTER_REG("$fp", 30);
 	REGISTER_REG("$ra", 31);
-
 }
 
 void register_opcode() {
