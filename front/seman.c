@@ -6,6 +6,14 @@ void backward_analysis(node_t *root);
 
 active_function_t active_function;
 
+/* alloc a new ident descriptor */
+ident_info_t *new_ident(int syminfo, type_t *dt, node_t *origin) {
+	ident_info_t *pii = zalloc(sizeof(ident_info_t));
+	pii->syminfo = syminfo;
+	pii->dt      = dt;
+	pii->origin  = origin;
+	return pii;
+}
 
 /* combine qualifier */
 int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
@@ -22,34 +30,7 @@ int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
 	}
 }
 
-
-/* Decln -> DeclnSpec Declr
- *     the type width need to be backfilled
- */
-int backfill_typesize(type_t *dt) {
-	if(!dt) return 0;
-
-	if(dt->bt ==  SpecTypePointer) {
-		dt->w = get_width_of_btype(SpecTypePointer);
-		backfill_typesize(dt->dt);
-	} else if(dt->bt == SpecTypeArray) {
-		int w = backfill_typesize(dt->dt);
-		if(dt->dim > 0)
-			dt->w = w * dt->dim;
-		else
-			dt->w = get_width_of_btype(SpecTypePointer);
-	} else if(dt->bt == SpecTypeFunction) {
-		dt->w = get_width_of_btype(SpecTypePointer);
-		backfill_typesize(dt->ret);
-	} else if(dt->bt == SpecTypeStruct) {
-	} else if(dt->bt == SpecTypeUnion) {
-	} else {
-		dt->w = get_width_of_btype(dt->bt);
-	}
-
-	return dt->w;
-}
-
+/* bkt, data type */
 void backfill_datatype(node_t *root, type_t *dt) {
 	if(!root->dt || BT_OF(root) == SpecTypeUnknown) {
 		root->dt = dt;
@@ -63,7 +44,7 @@ void backfill_datatype(node_t *root, type_t *dt) {
 void push_function_arguments(node_t *declr) {
 	func_arg_t *fa = declr->dt->fa;
 	while(fa) {
-		push_unique_ident(fa->id, MAKE_IDENT_POINTER(0, fa->dt, fa->origin));
+		push_unique_ident(fa->id, new_ident(0, fa->dt, fa->origin));
 		fa = fa->next;
 	}
 }
@@ -75,7 +56,7 @@ void push_function_symbol(node_t *declr, int bind_attr) {
 
 
 	if(!is_ident_declared(declr->id)) {
-		push_unique_ident(declr->id, MAKE_IDENT_POINTER(ST_INFO(bind_attr, SYMBOL_TYPE_FUNC), declr->dt, declr));
+		push_unique_ident(declr->id, new_ident(ST_INFO(bind_attr, SYMBOL_TYPE_FUNC), declr->dt, declr));
 		return;
 	}
 
@@ -179,14 +160,13 @@ void analyse_funcdef_is_declnspec_declr(node_t *root) {
 }
 
 
-
 /* typedef extern static auto register const volatile */
 
 /***********
  *  Decln  *
  ***********/
 void analyse_decln_is_declnspec(node_t *root) {
-	// do nothing
+	/* do nothing */
 }
 
 /* typedef struct {} a, b, c; // no '=' */
@@ -238,7 +218,7 @@ void backward_analyse_listor_is_exp(node_t *root) {
 	if(pbt == SpecTypeStruct || pbt == SpecTypeUnion) {
 		uos_field_t *uf = root->eni.uf;
 		if(!uf) {
-			warning_at(root, "excess elements in %s initializer", UOS_STR(pbt == SpecTypeUnion));
+			warning_at(root, "excess elements in %s initializer", uos_to_string(pbt == SpecTypeUnion));
 		} else {
 			check_listor_with_exp(root, exp);
 			/* bottom-up */
@@ -328,7 +308,7 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
 	}
 
 	while(head) {
-		warning_at(head, "excess elements in %s initializer", UOS_STR(bt == SpecTypeUnion));
+		warning_at(head, "excess elements in %s initializer", uos_to_string(bt == SpecTypeUnion));
 
 		head = head->sibling;
 	}
@@ -342,7 +322,7 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
 void backward_analyse_initordeclr_is_declr(node_t *root) {
 	if(QUALIFIER_OF(root) == QulfrTypedef) {
 		char *redef_id = stradd(".rd.", root->id);
-		push_unique_ident(redef_id, MAKE_IDENT_POINTER(0, root->dt, root));
+		push_unique_ident(redef_id, new_ident(0, root->dt, root));
 		free(redef_id);
 		return;
 	}
@@ -352,7 +332,7 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 				root->id, type_format(root->dt));
 		push_function_symbol(root, SYMBOL_BIND_DECL);
 	} else {
-		push_unique_ident(root->id, MAKE_IDENT_POINTER(0, root->dt, root));
+		push_unique_ident(root->id, new_ident(0, root->dt, root));
 	}
 }
 
@@ -378,7 +358,7 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 		check_type_assignable(root->dt, exp->dt, exp);
 	}
 
-	push_unique_ident(declr->id, MAKE_IDENT_POINTER(0, root->dt, root));
+	push_unique_ident(declr->id, new_ident(0, root->dt, root));
 }
 
 
@@ -409,22 +389,22 @@ void analyse_initor_is_exp(node_t *root) {
 /************
  *  Enumor  *
  ************/
-int assign_value_of_enumorlist(node_t *enumorlist, int st) {
-	// first child: enumorlist
-	if(enumorlist->production == AST_EnumorList_is_EnumorList_COMMA_Enumor){
-		node_t *subenumorlist = get_child_node_w(enumorlist, EnumorList);
-		st = assign_value_of_enumorlist(subenumorlist, st);
-	}
-	// next child: enumor
-	node_t *enumor = get_child_node_w(enumorlist, Enumor);
-	if(enumor->production == AST_Enumor_is_ID) {
-		enumor->eni.i32 = st;
-		return st + 1;
-	} else {
-		node_t *exp = get_child_node_w(enumor, Exp);
-		st = exp->eni.i32;
-		enumor->eni.i32 = st;
-		return st + 1;
+void backward_analyse_enumorlist(node_t *root) {
+	int enumor_value = 0;
+	node_t *head = HEAD_OF(root);
+
+	while(head) {
+		if(head->production == AST_Enumor_is_ID) {
+			head->eni.i32 = enumor_value;
+		} else {
+			node_t *exp = get_child_node_w(head, Exp);
+			// FIXME: check constant
+			enumor_value = exp->eni.i32;
+			head->eni.i32 = enumor_value;
+		}
+		
+		enumor_value ++;
+		head = head->sibling;
 	}
 }
 
@@ -434,14 +414,14 @@ void analyse_enumspec(node_t *root) {
 		return;
 	}
 	node_t *enumorlist = get_child_node_w(root, EnumorList);
-	assign_value_of_enumorlist(enumorlist, 0);
+	backward_analyse_enumorlist(enumorlist);
 }
 
 void analyse_enumor_is_id(node_t *root) {
 	node_t *idnode = get_child_node_w(root, ID);
 	char *id = idnode->id;
 	type_t *type = convert_btype_to_pointer(SpecTypeInt32);
-	push_unique_ident(id, MAKE_IDENT_POINTER(0, type, idnode));
+	push_unique_ident(id, new_ident(0, type, idnode));
 }
 
 void analyse_enumor_is_id_assign_exp(node_t *root) {
@@ -454,7 +434,7 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 		if(rel & CBitop) {
 			// valid case, register constant
 			root->eni = exp->eni;
-			push_unique_ident(id, MAKE_IDENT_POINTER(0, type, idnode));
+			push_unique_ident(id, new_ident(0, type, idnode));
 		} else {
 			error_at(exp, "type B: enumerator value for '%s' is not an integer constant", id);
 		}
@@ -1103,7 +1083,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 	int is_union = (comptype->child->token == UNION);
 
 	/* construct uos name */
-	char *uos_name = stradd(UOS_SPACE_STR(is_union), id);
+	char *uos_name = stradd(uos_space_to_string(is_union), id);
 	/* find this complex type */
 	ident_info_t *ii = find_ident(uos_name);
 	if(ii) {
@@ -1112,7 +1092,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 		error_at(idnode, "struct identifier '%s' has not been declared\n", id);
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
 
-		push_unique_ident(uos_name, MAKE_IDENT_POINTER(0, root->dt, root));
+		push_unique_ident(uos_name, new_ident(0, root->dt, root));
 	}
 
 	free(uos_name);
@@ -1140,8 +1120,8 @@ void analyse_compspec_is_comptype_lc_rc(node_t *root) {
 		char *id = idnode->id;
 		dt->uos_name = id;
 		push_unique_ident(
-				stradd(UOS_SPACE_STR(is_union), id),
-				MAKE_IDENT_POINTER(0, dt, idnode)
+				stradd(uos_space_to_string(is_union), id),
+				new_ident(0, dt, idnode)
 				);
 	}
 }
@@ -1183,8 +1163,8 @@ void analyse_compspec_is_comptype_compdeclnlist(node_t *root) {
 		char *id = idnode->id;
 		dt->uos_name = id;
 		push_unique_ident(
-				stradd(UOS_SPACE_STR(is_union), id),
-				MAKE_IDENT_POINTER(0, dt, idnode)
+				stradd(uos_space_to_string(is_union), id),
+				new_ident(0, dt, idnode)
 				);
 	}
 }
@@ -1345,7 +1325,7 @@ void backward_analyse_compdeclr_is_declr(node_t *root) {
 	root->eni.puf = &(uf->next);
 	root->eni.bw = uf->bw;
 
-	push_unique_ident(uf->id, MAKE_IDENT_POINTER(0, uf->dt, root));
+	push_unique_ident(uf->id, new_ident(0, uf->dt, root));
 }
 
 
@@ -1506,7 +1486,7 @@ void analyse_exp_is_id(node_t *root) {
 	if(!ii) {
 		error_at(idnode, "undeclared identifier '%s'", id);
 		root->dt = convert_btype_to_pointer(SpecTypeBad);
-		push_unique_ident(id, MAKE_IDENT_POINTER(0, root->dt, idnode));
+		push_unique_ident(id, new_ident(0, root->dt, idnode));
 	} else {
 		root->dt = ii->dt;
 	}

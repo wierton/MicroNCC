@@ -33,13 +33,6 @@ enum {
 	SYMBOL_TYPE_SECTION = 3,
 };
 
-enum {
-	SYMBOL_BIND_LOCAL  = 0,
-	SYMBOL_BIND_GLOBAL = 1,
-	SYMBOL_BIND_WEAK   = 2,
-	SYMBOL_BIND_DECL   = 3, // function declaration but not definition
-};
-
 
 /* =========================================================== */
 
@@ -50,18 +43,6 @@ typedef struct active_function_t {
 
 	uint32_t stack_size;
 } active_function_t;
-
-
-#define MAKE_IDENT_POINTER(_syminfo, _dt, _origin) ({ \
-		ident_info_t *ii = (ident_info_t *)zalloc(sizeof(ident_info_t)); \
-		ii->syminfo = _syminfo;                       \
-		ii->dt      = _dt;                            \
-		ii->origin  = _origin;                        \
-		ii;                                           \
-	})
-
-#define UOS_STR(is_union) is_union ? "union" : "struct"
-#define UOS_SPACE_STR(is_union) is_union ? "union " : "struct "
 
 
 typedef struct extra_node_info_t {

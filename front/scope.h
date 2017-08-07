@@ -6,8 +6,14 @@
 
 #include "mem/mem.h"
 
-typedef struct ident_info_t {
+enum {
+	SYMBOL_BIND_LOCAL  = 0,
+	SYMBOL_BIND_GLOBAL = 1,
+	SYMBOL_BIND_WEAK   = 2,
+	SYMBOL_BIND_DECL   = 3, // function declaration but not definition
+};
 
+typedef struct ident_info_t {
 	uint16_t ref;             // how many times is this identifier referenced
 
 	uint8_t syminfo;          // used in linker
@@ -16,17 +22,16 @@ typedef struct ident_info_t {
 
 	struct node_t *init_node; // where is this identifer inited
 
-#define ST_BIND(info) ((info) >> 4)
-#define ST_TYPE(info) ((info) & 0xf)
-#define ST_INFO(bind, type) ((bind) << 4 | (type & 0xf))
-
-							  // char *id; // deprecated
 	struct type_t *dt;        // what is the type of this identifier
 	struct node_t *origin;    // where is the identifier defined
 
 	struct addr_t addr;
 
 } ident_info_t;
+
+#define ST_BIND(info) ((info) >> 4)
+#define ST_TYPE(info) ((info) & 0xf)
+#define ST_INFO(bind, type) ((bind) << 4 | (type & 0xf))
 
 
 typedef struct ident_element_t {

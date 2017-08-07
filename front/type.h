@@ -185,6 +185,9 @@ size_t get_width_of_btype(uint32_t bt);
 /* return a pointer point to a type decriptor with bt `btype` */
 type_t *convert_btype_to_pointer(uint32_t btype);
 
+/* backfill size of data type */
+int backfill_typesize(type_t *dt);
+
 /* covert combine-type to `bt` */
 int convert_ctype2type(int ct);
 
@@ -193,5 +196,9 @@ void check_type_assignable(type_t *dt1, type_t *dt2, struct node_t *location);
 
 /* calculate type compatibility */
 int type_compatibility_between(type_t *dt1, type_t *dt2);
+
+/* return a constant string for uos */
+char *uos_to_string(bool is_union);
+char *uos_space_to_string(bool is_union);
 
 #endif

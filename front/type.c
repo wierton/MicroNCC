@@ -9,11 +9,45 @@ static type_t *basic_type_array = NULL;
 void print_spec(type_t *type);
 type_t *register_type_declnspec(node_t *root);
 
+
+//
+//----------------------------------------------------------------
+//
+int backfill_typesize(type_t *dt) {
+	if(!dt) return 0;
+
+	if(dt->bt ==  SpecTypePointer) {
+		dt->w = get_width_of_btype(SpecTypePointer);
+		backfill_typesize(dt->dt);
+	} else if(dt->bt == SpecTypeArray) {
+		int w = backfill_typesize(dt->dt);
+		if(dt->dim > 0)
+			dt->w = w * dt->dim;
+		else
+			dt->w = get_width_of_btype(SpecTypePointer);
+	} else if(dt->bt == SpecTypeFunction) {
+		dt->w = get_width_of_btype(SpecTypePointer);
+		backfill_typesize(dt->ret);
+	} else if(dt->bt == SpecTypeStruct) {
+	} else if(dt->bt == SpecTypeUnion) {
+	} else {
+		dt->w = get_width_of_btype(dt->bt);
+	}
+
+	return dt->w;
+}
+
+//
+//----------------------------------------------------------------
+//
 type_t *convert_btype_to_pointer(uint32_t bt) {
 	if(bt >= SpecBTSeparator) return NULL;
 	return &basic_type_array[bt];
 }
 
+//
+//----------------------------------------------------------------
+//
 int convert_ctype2type(int ct) {
 	if(ct & CombineTypeLongLong)
 		ct &= ~CombineTypeLong;
@@ -58,6 +92,9 @@ int convert_ctype2type(int ct) {
 	return -1;
 }
 
+//
+//----------------------------------------------------------------
+//
 static size_t btype_width[] = {
 	[SpecTypeInt8] = 1,
 	[SpecTypeUint8] = 1,
@@ -82,6 +119,9 @@ static size_t btype_width[] = {
 #endif
 };
 
+//
+//----------------------------------------------------------------
+//
 static const char *btype_format_string[] = {
 	[SpecTypeInt] = "int",
 	[SpecTypeFloat] = "float",
@@ -100,6 +140,9 @@ static const char *btype_format_string[] = {
 	[SpecTypeUnknown] = "<TypeUnknown>",
 };
 
+//
+//----------------------------------------------------------------
+//
 size_t get_width_of_btype(uint32_t bt) {
 	assert(bt < sizeof(btype_width) / sizeof(btype_width[0]));
 	return btype_width[bt];
@@ -109,6 +152,9 @@ size_t get_width_of_btype(uint32_t bt) {
 
 static int type_relations[TYPE_CNT][TYPE_CNT];
 
+//
+//----------------------------------------------------------------
+//
 void construct_type_relations() {
 	for(int i = SpecTypeInt8; i <= SpecTypeFloat64; i++) {
 		for(int j = SpecTypeInt8; j <= SpecTypeFloat64; j++) {
@@ -168,6 +214,9 @@ void construct_type_relations() {
 	}
 }
 
+//
+//----------------------------------------------------------------
+//
 int get_type_relation(int btA, int btB) {
 	if(btA < TYPE_CNT && btB < TYPE_CNT) {
 		return type_relations[btA][btB];
@@ -183,6 +232,9 @@ type_t *new_type() {
 	return (type_t *) zalloc(sizeof(type_t));
 }
 
+//
+//----------------------------------------------------------------
+//
 type_t *new_btype(int bt) {
 	type_t *dt = new_type();
 	dt->bt = bt;
@@ -191,6 +243,9 @@ type_t *new_btype(int bt) {
 }
 
 
+//
+//----------------------------------------------------------------
+//
 uos_field_t *find_member(type_t *dt, char *id) {
 	uos_field_t *uf = dt->uf;
 	logd2("upper caller tries to find member identifier '%s' in data type:\n %s\n", id, uos_format(dt));
@@ -208,7 +263,9 @@ uos_field_t *find_member(type_t *dt, char *id) {
 	return NULL;
 }
 
-
+//
+//----------------------------------------------------------------
+//
 /* 0:compatible, 1:need implicit type conversion -1:incompatible */
 int type_compatibility_between(type_t *dt1, type_t *dt2) {
 	assert(dt1 && dt2);
@@ -224,6 +281,8 @@ int type_compatibility_between(type_t *dt1, type_t *dt2) {
 		return -1;
 }
 
+//
+//----------------------------------------------------------------
 /* can assigned to each other without implicit conversion */
 int is_type_equivalent(type_t *dt1, type_t *dt2) {
 	assert(dt1 && dt2);
@@ -414,6 +473,8 @@ char *uos_format(type_t *type) {
 }
 
 
+//
+//----------------------------------------------------------------
 /* node1 assignop node2 */
 void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
 	int rel = get_type_relation(BT_OF(dt1), BT_OF(dt2));
@@ -433,6 +494,18 @@ void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
 	} else {
 		error_at(location, "type mismatched for assignment");
 	}
+}
+
+
+//
+//---------------------------------------------------------------
+//
+char *uos_to_string(bool is_union) {
+	return is_union ? "union" : "struct";
+}
+
+char *uos_space_to_string(bool is_union) {
+	return is_union ? "union " : "struct ";
 }
 
 

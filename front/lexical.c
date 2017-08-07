@@ -2833,10 +2833,6 @@ static int node_sym(int token) {
 }
 
 static int node_type(int token, int bt, int combine_type) {
-	/* +----------------+--------+--------+
-	 * |       ct       |   bt   |   0/1  |
-	 * +----------------+--------+--------+
-	 */
 	node_t *pnd = new_node();
 
 	NODE_SET_VALUE(pnd, TYPE, token);
