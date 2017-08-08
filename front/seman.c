@@ -1409,7 +1409,7 @@ void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
  *  Stmt  *
  **********/
 void analyse_stmt_is_semi(node_t *root) {
-	// do nothing
+	/* do nothing */
 }
 
 void analyse_stmt_is_decln(node_t *root) {
@@ -1830,40 +1830,40 @@ int analyse_unary_operator(node_t *root, int vrel) {
 
 #define CALCULATE_CONSTANT_UNARY_EXPRESSION(root, exp, op) do {	\
 	switch(BT_OF(exp)) {								\
-		case BT_INT8:								\
+		case BT_INT8:									\
 			VAL_OF(root).i8  = op VAL_OF(exp).i8;		\
 			break;										\
-		case BT_UINT8:								\
+		case BT_UINT8:									\
 			VAL_OF(root).u8  = op VAL_OF(exp).u8;		\
 			break;										\
-		case BT_INT16:								\
+		case BT_INT16:									\
 			VAL_OF(root).i16 = op VAL_OF(exp).i16;		\
 			break;										\
-		case BT_UINT16:							\
+		case BT_UINT16:									\
 			VAL_OF(root).u16 = op VAL_OF(exp).u16;		\
 			break;										\
-		case BT_INT32:								\
+		case BT_INT32:									\
 			VAL_OF(root).i32 = op VAL_OF(exp).i32;		\
 			break;										\
-		case BT_UINT32:							\
+		case BT_UINT32:									\
 			VAL_OF(root).u32 = op VAL_OF(exp).u32;		\
 			break;										\
-		case BT_INT64:								\
+		case BT_INT64:									\
 			VAL_OF(root).i64 = op VAL_OF(exp).i64;		\
 			break;										\
-		case BT_UINT64:							\
+		case BT_UINT64:									\
 			VAL_OF(root).u64 = op VAL_OF(exp).u64;		\
 			break;										\
-		case BT_FLOAT32:							\
+		case BT_FLOAT32:								\
 			VAL_OF(root).f32 = op VAL_OF(exp).f32;		\
 			break;										\
-		case BT_FLOAT64:							\
+		case BT_FLOAT64:								\
 			VAL_OF(root).f64 = op VAL_OF(exp).f64;		\
 			break;										\
-		case BT_INT:								\
+		case BT_INT:									\
 			VAL_OF(root).i32 = op VAL_OF(exp).i32;		\
 			break;										\
-		case BT_FLOAT:								\
+		case BT_FLOAT:									\
 			VAL_OF(root).f32 = op VAL_OF(exp).f32;		\
 			break;										\
 		default:										\
@@ -1873,8 +1873,7 @@ int analyse_unary_operator(node_t *root, int vrel) {
 
 /*  +a */
 void analyse_exp_is_plus_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-	if(analyse_unary_operator(root, TR_ADD_SUB) < 0) return;
+	analyse_unary_operator(root, TR_ADD_SUB);
 
 }
 

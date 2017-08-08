@@ -9,15 +9,16 @@
 enum {
 	/*number*/
 	BT_INT     = 0,      // integer: 10, 20
-	BT_FLOAT   = 1,      // float: 1.2, 3.4
-	BT_INT8    = 2,      // also BT_CHAR
-	BT_UINT8   = 3,      // also BT_BOOL
-	BT_INT16   = 4,
-	BT_UINT16  = 5,
-	BT_INT32   = 6,
-	BT_UINT32  = 7,
-	BT_INT64   = 8,
-	BT_UINT64  = 9,
+	BT_INT8    = 1,      // also BT_CHAR
+	BT_UINT8   = 2,      // also BT_BOOL
+	BT_INT16   = 3,      // also BT_SHORT
+	BT_UINT16  = 4,
+	BT_INT32   = 5,      // BT_LONG, BT_SIGNED
+	BT_UINT32  = 6,      // BT_UNSIGNED
+	BT_INT64   = 7,      // BT_LONGLONG
+	BT_UINT64  = 8,
+#define IS_INT_TYPE(a)   ((a) <= BT_UINT64)
+	BT_FLOAT   = 9,      // float: 1.2, 3.4
 	BT_FLOAT32 = 10,
 	BT_FLOAT64 = 11,
 #define IS_VALUE_TYPE(a) ((a) <= BT_FLOAT64)

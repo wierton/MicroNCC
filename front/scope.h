@@ -3,6 +3,7 @@
 
 #include "node.h"
 #include "type.h"
+#include "operator.h"
 
 #include "mem/mem.h"
 
