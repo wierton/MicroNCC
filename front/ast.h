@@ -694,6 +694,6 @@ node_t* find_rightmost_child_node_w(node_t *root);
 char* token_format(int token);
 char* node_format(node_t *root);
 void print_ast(node_t *root);
-int init_ast();
+void init_ast();
 
 #endif

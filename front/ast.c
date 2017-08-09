@@ -282,6 +282,5 @@ void print_ast(node_t *root) {
 	if(call_depth == 0) require_memory(0);
 }
 
-int init_ast() {
-	return 0;
+void init_ast() {
 }

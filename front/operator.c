@@ -76,3 +76,6 @@ MAKE_BINARY_OPERATOR_INT(land, &&);
 MAKE_BINARY_OPERATOR_INT(lor,  ||);
 
 
+
+void compress_constant(node_t *root) {
+}
