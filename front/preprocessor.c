@@ -22,7 +22,7 @@ extern char *yycurline;
 int yylex(), next_token();
 
 // format a given token
-char *token_format(node_t *);
+char *node_format(node_t *);
 
 // current node
 extern YYSTYPE yylval;
@@ -267,7 +267,7 @@ void match_macro_store_token(macro_t *ma, int token) {
 int match_macro_store_all_token(macro_t  *ma) {
 	int lexval = -1;
 	while(lexval && lexval != NEWLINE) {
-		logd2("store all token, loop lexval:%s\n", lexval_format(lexval));
+		logd2("store all token, loop lexval:%s\n", token_format(lexval));
 		// extract and store a token
 		lexval = swallow_space();
 		match_macro_store_token(ma, lexval);
@@ -282,7 +282,7 @@ int match_macro_store_all_token(macro_t  *ma) {
 
 			do {
 				lexval = swallow_space();
-				logd2("store lexval:%s\n", token_format(yylval.pnd));
+				logd2("store lexval:%s\n", node_format(yylval.pnd));
 
 				if(!lexval) {
 					// report syntax error
@@ -306,16 +306,16 @@ int match_macro_store_all_token(macro_t  *ma) {
 				}else if(lexval == CONCAT) {
 					// do nothing
 				}else{
-					logd2("exit token: %s\n", lexval_format(lexval));
+					logd2("exit token: %s\n", token_format(lexval));
 					pmt[-1].len = ma->mtlen - st_mtlen;
 					match_macro_store_token(ma, lexval);
 					break;
 				}
 			} while(lexval && lexval != NEWLINE);
-			logd2("branch-1 token: %s\n", lexval_format(lexval));
+			logd2("branch-1 token: %s\n", token_format(lexval));
 		}
 	}
-	logd2("exit token: %s\n", lexval_format(lexval));
+	logd2("exit token: %s\n", token_format(lexval));
 	return lexval;
 }
 
@@ -446,7 +446,7 @@ int macro_expansion_match_para(macro_arg_t *marg, vec_t *paralist) {
 	// discard blanks
 	lexval = swallow_blank_and_newline_from_all();
 	while(1) {
-		logd2("match para: '%s'\n", lexval_format(lexval));
+		logd2("match para: '%s'\n", token_format(lexval));
 
 		if(lexval == 0) break;
 		else if(lexval == NEWLINE) lexval = next_token();
@@ -482,7 +482,7 @@ int macro_expansion_match_para(macro_arg_t *marg, vec_t *paralist) {
 		lexval = next_token_from_all();
 	}
 
-	logd2("para, return '%s'\n", lexval_format(lexval));
+	logd2("para, return '%s'\n", token_format(lexval));
 
 	return lexval;
 }
@@ -499,7 +499,7 @@ int macro_expansion_match_paralist(macro_t *ma, vec_t *paralist, vec_t *parainde
 	}
 
 	while(lexval) {
-		logd2("paralist.%s.\n", lexval_format(lexval));
+		logd2("paralist.%s.\n", token_format(lexval));
 		if(ma->argv[para_n].token == ELLIPSIS
 		|| ma->argv[para_n].token == IDELLIPSIS){
 			// swallow all parameters
@@ -738,7 +738,7 @@ void macro_expansion(macro_t *ma) {
 			logd2("arg[%d]: ", i);
 			for(int j = p[i]; j < p[i + 1]; j ++) {
 				buffered_token_t *pbuft = vector_ptr(&paralist);
-				logi("%s ", token_format(pbuft[j].pnd));
+				logi("%s ", node_format(pbuft[j].pnd));
 			}
 			logi("\n");
 		}
@@ -838,7 +838,7 @@ int preprocessor_ifdef() {
 			lexval = skip_branch();
 		}
 	}
-	logd2("ifdef return token %s\n", lexval_format(lexval));
+	logd2("ifdef return token %s\n", token_format(lexval));
 	return lexval;
 }
 
@@ -860,7 +860,7 @@ int preprocessor_ifndef() {
 			lexval = skip_branch();
 		}
 	}
-	logd2("ifndef return token %s\n", lexval_format(lexval));
+	logd2("ifndef return token %s\n", token_format(lexval));
 	return lexval;
 }
 
@@ -953,7 +953,7 @@ int preprocessor_include() {
 int preprocessor_undef() {
 	int lexval = swallow_space();
 	if(lexval != ID) {
-		logd2("undef '%s' is not ID", lexval_format(lexval));
+		logd2("undef '%s' is not ID", token_format(lexval));
 		if(lexval != NEWLINE)
 			lexval = swallow_until_newline();
 		report_error("#undef should be followed by identifier");
@@ -964,7 +964,7 @@ int preprocessor_undef() {
 		hash_delete(&macro_buffer, (void *)id, strlen(id));
 		lexval = swallow_space();
 		if(lexval != NEWLINE) {
-			logd2("undef id then meet '%s' before newline\n", lexval_format(lexval));
+			logd2("undef id then meet '%s' before newline\n", token_format(lexval));
 			report_error("unexpected token here");
 			lexval = swallow_until_newline();
 		}
@@ -997,7 +997,7 @@ int preprocessor_error() {
 
 // execute prepared directives, and return next token if necessary
 int yy_judge(int lexval) {
-	logd2("token to judge: %s\n", lexval_format(lexval));
+	logd2("token to judge: %s\n", token_format(lexval));
 	switch(lexval) {
 	case ID:lexval = preprocessor_macro_expansion();   break;
 	case SPACE:
@@ -1022,13 +1022,13 @@ int yy_judge(int lexval) {
 	case VA_ARGS:	   lexval = preprocessor_va_args();break;
 	default:break;
 	}
-	logd2("token has judged: %s\n", lexval_format(lexval));
+	logd2("token has judged: %s\n", token_format(lexval));
 	return lexval;
 }
 
 int yy_need_rejudge(int lexval) {
 	int rejudge = true;
-	logd2("token to rejudge: %s\n", lexval_format(lexval));
+	logd2("token to rejudge: %s\n", token_format(lexval));
 	switch(lexval) {
 		case ID:
 			if(find_macro_by_id(yylval.pnd->id))
@@ -1053,7 +1053,7 @@ int yy_need_rejudge(int lexval) {
 		case VA_ARGS:	   rejudge = true;break;
 		default:           rejudge = false;break;
 	}
-	logd2("token has rejudged: %s\n", lexval_format(lexval));
+	logd2("token has rejudged: %s\n", token_format(lexval));
 	return rejudge;
 }
 
@@ -1063,7 +1063,7 @@ int yylex() {
 		lexval = yy_judge(lexval);
 	} while(yy_need_rejudge(lexval));
 
-	logd2("return token:'%s', (%d@%s)\n", token_format(yylval.pnd), lexval, lexval_format(lexval));
+	logd2("return token:'%s', (%d@%s)\n", node_format(yylval.pnd), lexval, token_format(lexval));
 	return lexval;
 }
 
@@ -1303,8 +1303,8 @@ int init_macro() {
 		for(int j = 0; j < 64; j++) {
 			int lexval = yylex();
 			UNIT_TEST_ASSERT(lexval == test_macro_expansion_string[i].a[j], "fail at #%d:%d, %s <> %s\n", i, j,
-					lexval_format(lexval),
-					lexval_format(test_macro_expansion_string[i].a[j]));
+					token_format(lexval),
+					token_format(test_macro_expansion_string[i].a[j]));
 		}
 		yylex_destroy();
 		hash_destroy_element(&macro_buffer);

@@ -14,7 +14,6 @@ void mips_translate();
 
 /* global onoff */
 bool is_print_ast = false;
-bool is_print_reduce_step = false;
 bool is_file = false;
 
 /* line header */
@@ -27,7 +26,10 @@ extern bool is_syntax_error;
 extern bool is_only_preprocessor;
 
 /* option to forbid syntax analysis */
-bool is_no_semantic_analysis = false;
+extern bool is_no_semantic_analysis;
+
+/* option to print reduceing steps, for debugging */
+extern bool is_print_reduce_step;
 
 /* root of syntax tree */
 extern node_t *astroot;
@@ -193,7 +195,7 @@ void parse_arguments(int argc, char *argv[]) {
 	}
 }
 
-void init_front_global_onoff() {
+void init_global_onoff() {
 #define SET_ONOFF(cmd, onoff) \
 	if(get_cmd_onoff(cmd)) onoff = true;
 
@@ -250,6 +252,8 @@ void compile(const char *file) {
 int main(int argc, char *argv[]) {
 	/*dont't move it*/
 	parse_arguments(argc, argv);
+
+	init_global_onoff();
 
 	/* init library */
 	init_library();

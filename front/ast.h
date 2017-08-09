@@ -214,6 +214,7 @@ enum {
 	AST_Exp_is_LP_LC_StmtList_RC_RP,
 	AST_Exp_is_LC_ListorList_RC,
 	AST_Exp_is_LC_ListorList_COMMA_RC,
+	AST_Exp_is_TYPE_CAST,
 	AST_Exp_is_BAD_NODE,
 	AST_FuncDef_is_error_RC,
 	AST_CompSt_is_LC_StmtList_error,
@@ -454,6 +455,7 @@ static ReduceRules syntax_rules[] = {
 	[AST_Exp_is_LP_LC_StmtList_RC_RP] = {5, Exp, "AST_Exp_is_LP_LC_StmtList_RC_RP", "Exp"},
 	[AST_Exp_is_LC_ListorList_RC] = {3, Exp, "AST_Exp_is_LC_ListorList_RC", "Exp"},
 	[AST_Exp_is_LC_ListorList_COMMA_RC] = {4, Exp, "AST_Exp_is_LC_ListorList_COMMA_RC", "Exp"},
+	[AST_Exp_is_TYPE_CAST] = {1, Exp, "AST_Exp_is_TYPE_CAST", "Exp"},
 	[AST_Exp_is_BAD_NODE] = {1, Exp, "AST_Exp_is_BAD_NODE", "Exp"},
 	[AST_FuncDef_is_error_RC] = {2, FuncDef, "AST_FuncDef_is_error_RC", "FuncDef"},
 	[AST_CompSt_is_LC_StmtList_error] = {3, CompSt, "AST_CompSt_is_LC_StmtList_error", "CompSt"},
@@ -519,7 +521,7 @@ static ReduceRules syntax_rules[] = {
 	[AST_Exp_is_Exp_EQUOP_error] = {3, Exp, "AST_Exp_is_Exp_EQUOP_error", "Exp"}
 };
 
-static char* str_lexval[] = {
+static char* node_format_string[] = {
 	[ID] = "ID",
 	[NUM] = "NUM",
 	[STRING] = "STRING",
@@ -597,6 +599,7 @@ static char* str_lexval[] = {
 	[TYPE] = "TYPE",
 	[NIL] = "NIL",
 	[ASM] = "ASM",
+	[TYPE_CAST] = "TYPE_CAST",
 	[CHAR] = "CHAR",
 	[SHORT] = "SHORT",
 	[INT] = "INT",
@@ -688,6 +691,8 @@ node_t* __attribute__((noinline))get_child_node_dw(node_t *root, int depth, ...)
 node_t* find_child_node(node_t *root, int token);
 node_t* find_child_node_w(node_t *root, int token);
 node_t* find_rightmost_child_node_w(node_t *root);
+char* token_format(int token);
+char* node_format(node_t *root);
 void print_ast(node_t *root);
 int init_ast();
 

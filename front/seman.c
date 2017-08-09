@@ -1940,10 +1940,9 @@ void analyse_exp_is_cast_exp(node_t *root) {
 /* binary_operator
  * except for + - * / %
  **/
-int analyse_binary_operator(node_t *root, int vrel) {
+int analyse_binary_operator(node_t *root, int vrel, type_t *dt) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
 
 	if(BT_OF(exp1) == BT_BAD || BT_OF(exp2) == BT_BAD) {
 		root->dt = convert_btype_to_pointer(BT_BAD);
@@ -1954,14 +1953,44 @@ int analyse_binary_operator(node_t *root, int vrel) {
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
+	logd("rel:%x,%x\n", rel & TR_MORE_ACCURATE, rel & TR_LESS_ACCURATE);
+
+	/* generate type cast node */
+	if( ( rel & TR_EQUAL_ACCURATE ) == TR_EQUAL_ACCURATE) {
+	} else if(rel & TR_MORE_ACCURATE) {
+		/* exp1 > exp2 , cast exp2 */
+		node_t *child_node = malloc(sizeof(node_t));
+		memcpy(child_node, exp2, sizeof(node_t));
+
+		child_node->sibling = NULL;
+
+		exp2->child = child_node;
+		exp2->dt = exp1->dt;
+		exp2->production = AST_Exp_is_TYPE_CAST;
+
+	} else if(rel & TR_LESS_ACCURATE) {
+		/* exp1 < exp2 , cast exp1 */
+		node_t *child_node = malloc(sizeof(node_t));
+		memcpy(child_node, exp1, sizeof(node_t));
+
+		child_node->sibling = NULL;
+
+		exp1->child = child_node;
+		exp1->dt = exp2->dt;
+		exp1->production = AST_Exp_is_TYPE_CAST;
+	}
+
+	print_ast(root);
+
 	if(rel & vrel) {
-		root->dt = exp1->dt;
+		root->dt = dt ? dt : exp1->dt;
 		return 0;
 	} else {
 		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(root, "illegal operands to binary expression");
 		return -1;
 	}
+
 }
 
 
@@ -2061,27 +2090,29 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 
 /*  a << b, a >> b */
 void analyse_exp_is_shift(node_t *root) {
-	analyse_binary_operator(root, TR_BITOP);
+	analyse_binary_operator(root, TR_BITOP, NULL);
 }
 
 /*  a > b, a < b, a >= b, a <= b */
 void analyse_exp_is_relop(node_t *root) {
-	analyse_binary_operator(root, TR_RELOP);
+	type_t *dt = convert_btype_to_pointer(BT_INT32);
+	analyse_binary_operator(root, TR_RELOP, dt);
 }
 
 /*  a == b, a != b */
 void analyse_exp_is_eq_or_ne(node_t *root) {
-	analyse_binary_operator(root, TR_RELOP);
+	type_t *dt = convert_btype_to_pointer(BT_INT32);
+	analyse_binary_operator(root, TR_RELOP, dt);
 }
 
 /*  a & b, a | b, a ^ b */
 void analyse_exp_is_and_or_xor(node_t *root) {
-	analyse_binary_operator(root, TR_BITOP);
+	analyse_binary_operator(root, TR_BITOP, NULL);
 }
 
 /*  a && b, a || b */
 void analyse_exp_is_logic_and_or(node_t *root) {
-	analyse_binary_operator(root, TR_LOGIC);
+	analyse_binary_operator(root, TR_LOGIC, NULL);
 }
 
 
@@ -2107,18 +2138,18 @@ void analyse_exp_is_equop(node_t *root) {
 	node_t *equop = get_child_node_w(root, EQUOP);
 	if(equop->production == ADDE
 	|| equop->production == SUBE) {
-		analyse_binary_operator(root, TR_ADD_SUB);
+		analyse_binary_operator(root, TR_ADD_SUB, NULL);
 	} else if(equop->production == MULTE
 		   || equop->production == DIVE
 		   || equop->production == MODE) {
-		analyse_binary_operator(root, TR_MUL_DIV);
+		analyse_binary_operator(root, TR_MUL_DIV, NULL);
 	} else {
-		analyse_binary_operator(root, TR_BITOP);
+		analyse_binary_operator(root, TR_BITOP, NULL);
 	}
 }
 
 void analyse_exp_is_comma(node_t *root) {
-	analyse_binary_operator(root, 0xFFFF);
+	analyse_binary_operator(root, 0xFFFF, NULL);
 }
 
 void analyse_exp_is_qop(node_t *root) {

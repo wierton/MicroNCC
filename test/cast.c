@@ -1,9 +1,4 @@
-typedef struct A {
-	int a;
-} A;
 
 int main() {
-	int a;
-	(struct A *)a;
-	(A *)a;
+	1 < 2.5;
 }

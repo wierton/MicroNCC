@@ -106,6 +106,8 @@ static size_t btype_width[] = {
 	[BT_UINT64]  = 8,
 	[BT_FLOAT32] = 4,
 	[BT_FLOAT64] = 8,
+	[BT_INT]     = 4,
+	[BT_FLOAT]   = 4,
 	[BT_STRING]  = 4,
 	[BT_VOID]    = 4,
 	[BT_BAD]     = 1,
@@ -198,7 +200,7 @@ void construct_type_relations() {
 
 	type_relations[BT_INT][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 	type_relations[BT_FLOAT][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_MORE_ACCURATE;
-	type_relations[BT_INT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_MORE_ACCURATE;
+	type_relations[BT_INT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE;
 	type_relations[BT_FLOAT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 
 	int ptr[] = {BT_POINTER, BT_FUNCTION, BT_STRING};
@@ -527,7 +529,7 @@ void free_module_type() {
 	free(basic_type_array);
 }
 
-void init_spec() {
+void init_type() {
 	basic_type_array = zalloc(sizeof(type_t) * BT_SEPARATOR);
 
 	construct_type_relations();

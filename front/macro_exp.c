@@ -7,7 +7,7 @@ int swallow_until_newline();
 int swallow_blank_and_newline();
 
 // format a given token
-char *token_format(node_t *);
+char *node_format(node_t *);
 
 // function to find macro
 macro_t *find_macro_by_id(const char *id);
@@ -123,7 +123,7 @@ int match_const_macro_exp() {
 		}else{
 			cur_op = token2macro_token[pnd->token];
 			if(!cur_op)
-				logw("invalid token '%s'\n", token_format(pnd));
+				logw("invalid token '%s'\n", node_format(pnd));
 			if(cur_op == MacroOpADD || cur_op == MacroOpSUB) {
 				if(last_token == NUM || last_token == RP) {
 					// do nothing

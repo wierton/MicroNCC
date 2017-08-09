@@ -2,20 +2,9 @@
 #include "front-com.h"
 #undef __AST_C__
 
-// active node
-node_t *active_node;
-
-void optimize(node_t *root);
-
-extern bool front_has_been_inited;
+void process_bottom_up_hook(node_t *root);
 
 node_t *astroot = NULL;
-
-extern bool is_print_reduce_step;
-extern bool is_no_semantic_analysis;
-
-
-void leave_scope();
 
 node_t* new_node() {
 	node_t *pnd = (node_t *)malloc(sizeof(node_t));
@@ -47,9 +36,6 @@ node_t* astnode_join_string(node_t *s1, node_t *s2) {
 }
 
 node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...) {
-	if(is_print_reduce_step)
-		printf("%s\n", syntax_rules[nodetype].str_rule);
-
 	node_t *root = new_node();
 
 	/*node info*/
@@ -76,18 +62,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 	/* attach first child */
 	root->child = virtual_child->sibling;
 
-
-	/* hook operation */
-	if(!is_no_semantic_analysis) {
-		if(get_child_node(root, RC))
-			leave_scope();
-
-		active_node = root;
-
-		/* bottom-up syntax analysis */
-		syntax_analysis(root);
-
-	}
+	process_bottom_up_hook(root);
 
 	return root;
 }
@@ -149,7 +124,7 @@ node_t* get_child_node_with_skip_w(node_t *root, int token, int skip) {
 
 	node_t *ret = get_child_node_with_skip(root, token, skip);
 
-	ASSERT(ret, ERROR_PREFIX "get child node with skip fails: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
+	ASSERT(ret, ERROR_PREFIX "get child node with skip fails: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", node_format_string[root->token], node_format_string[token], syntax_rules[root->production].str_rule);
 
 	return ret;
 }
@@ -159,7 +134,7 @@ node_t* get_child_node_w(node_t *root, int token) {
 
 	node_t *ret = get_child_node(root, token);
 
-	ASSERT(ret, ERROR_PREFIX "fail to get child node: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", str_lexval[root->token], str_lexval[token], syntax_rules[root->production].str_rule);
+	ASSERT(ret, ERROR_PREFIX "fail to get child node: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", node_format_string[root->token], node_format_string[token], syntax_rules[root->production].str_rule);
 
 	return ret;
 }
@@ -191,7 +166,7 @@ node_t* find_child_node(node_t *root, int token) {
 
 node_t* find_child_node_w(node_t *root, int token) {
 	node_t *ret = find_child_node(root, token);
-	ASSERT(ret, ERROR_PREFIX "search child node fails: {root:%s, target:%s}\n", str_lexval[root->token], str_lexval[token]);
+	ASSERT(ret, ERROR_PREFIX "search child node fails: {root:%s, target:%s}\n", node_format_string[root->token], node_format_string[token]);
 	return ret;
 }
 
@@ -212,30 +187,55 @@ node_t* find_rightmost_child_node_w(node_t *root) {
 		return child;
 }
 
-char *lexval_format(int lexval) {
-	if(lexval <= 0)
-		return "<EOF>";
-	return str_lexval[lexval];
+char* token_format(int token) {
+	if(token <= 0)
+		return "<<0>>";
+	return node_format_string[token];
 }
 
-char *token_format(node_t *node) {
-	if(!node){
-		logw("fail\n");
-		return NULL;
-	}else if(node->token == ID) {
-		return node->id;
-	}else if(node->token == TYPE) {
-		return str_lexval[node->production];
-	}else if(node->token == TypeQulfr) {
-		return str_lexval[node->production];
-	}else{
-		return str_lexval[node->token];
+char* node_format(node_t *root) {
+	int token = root->token;
+	static char token_info[40];
+
+	switch(token) {
+		case ID:
+		case TYPE_NAME:
+			snprintf(token_info, sizeof(token_info) + 1, 
+				"%s:%s", token_format(token), root->id);
+			break;
+		case STRING:
+		case STRING_LIST:
+			snprintf(token_info, sizeof(token_info) + 1, 
+				"%s:%s", token_format(token), VAL_OF(root).string);
+			break;
+		case NUM:
+			if(BT_OF(root) == BT_INT) {
+				snprintf(token_info, sizeof(token_info) + 1, 
+					"NUM:%d", VAL_OF(root).i32);
+			} else if(BT_OF(root) == BT_FLOAT) {
+				snprintf(token_info, sizeof(token_info) + 1, 
+					"NUM:%f", VAL_OF(root).f32);
+			} else {
+				snprintf(token_info, sizeof(token_info) + 1, 
+					"NUM:<unknown>");
+			}
+			break;
+		case TYPE:
+		case TypeQulfr:
+			snprintf(token_info, sizeof(token_info) + 1, 
+				"%s:%s", token_format(token), node_format_string[root->production]);
+			break;
+		default:
+			snprintf(token_info, sizeof(token_info) + 1, 
+				"%s", token_format(token));
+			break;
 	}
+
+	return token_info;
 }
 
 void print_ast(node_t *root) {
-	if(root == NULL)
-		return;
+	if(root == NULL) return;
 
 	static int call_depth = 0;
 	static int tree_depth = 0;
@@ -244,7 +244,7 @@ void print_ast(node_t *root) {
 	if(call_depth == 0)
 		stack = get_memory_pointer();
 
-	//inc call_depth
+	/* inc call_depth */
 	call_depth ++;
 
 	/* print leading space */
@@ -256,39 +256,11 @@ void print_ast(node_t *root) {
 	}
 	if(tree_depth > 0) printf("+--");
 
+	printf("%s", node_format(root));
 	/* print semanval or lexval */
-	if(root->token == ID) {
-		printf("ID:%s", root->id);
-	}else if(root->token == TYPE_NAME) {
-		printf("TYPE_NAME:%s", root->id);
-	}else if(root->token == STRING) {
-		printf("STRING:%s", VAL_OF(root).string);
-	}else if(root->token == STRING_LIST) {
-		printf("STRING_LIST:%s", VAL_OF(root).string);
-	}else if(root->token == NUM) {
-		switch(root->dt->bt) {
-			case BT_INT:
-				printf("NUM:%d", VAL_OF(root).i32);
-				break;
-			case BT_FLOAT:
-				printf("NUM:%f", VAL_OF(root).f32);
-				break;
-			default:
-				printf("NUM:<unknown>");
-				break;
-		}
-	} else if(root->token == TYPE) {
-		printf("TYPE:%s", str_lexval[root->production]);
-	} else if(root->token == TypeQulfr) {
-		printf("Qulfr:%s", str_lexval[root->production]);
-	} else {
-		printf("%s", str_lexval[root->token]);
-	}
-#if 0
 	if(root->dt){
-		printf(" {type:%s, width:%d}", type_format(root->dt), root->dt->width);
+		printf(" {type:%s, width:%d}", type_format(root->dt), root->dt->w);
 	}
-#endif
 	/*
 	printf(" (%d, %d, %d, %d)",
 			root->location.first_line,
@@ -305,7 +277,7 @@ void print_ast(node_t *root) {
 	stack[tree_depth] = 0;
 	print_ast(root->sibling);
 
-	//dec call_depth
+	/* dec call_depth */
 	call_depth --;
 	if(call_depth == 0) require_memory(0);
 }

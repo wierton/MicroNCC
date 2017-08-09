@@ -716,7 +716,7 @@ void reset_spec_state() {
 	specptr ++;
 }
 
-void init_spec() {
+void init_type() {
 
 #undef __DEBUG__
 #warning "don't forget it!"

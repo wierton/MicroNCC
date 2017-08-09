@@ -12,10 +12,7 @@ ALL_PARTS := front proj-lib entry mips mem elf
 all: $(COMPILER)
 
 # use your own testcase
-# TESTCASE := test/more.c
-# TESTCASE := common.h
-# TESTCASE := test/macro_test.c
-TESTCASE := test/asm.c
+TESTCASE := test/cast.c
 
 include Makefile.build
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))

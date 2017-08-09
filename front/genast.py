@@ -44,7 +44,7 @@ def get_symbol(stream):
     token=[re.sub('/\*.*?\*/', '', i[1]) for i in result]
     token.extend(xxxx)
     token=re.findall('\w+', ' '.join(token))
-    return 'static char* str_lexval[] = {{\n{}\n}};'.format(',\n'.join(['\t[{0}] = "{0}"'.format(i) for i in token]))
+    return 'static char* node_format_string[] = {{\n{}\n}};'.format(',\n'.join(['\t[{0}] = "{0}"'.format(i) for i in token]))
 
 def delcompst(stream):
     rets = ''

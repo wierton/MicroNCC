@@ -160,6 +160,6 @@ void syntax_analysis(node_t *root);
 void scan_from_string(const char *string);
 
 /* format lexval */
-char *lexval_format(int lexval);
+char *token_format(int lexval);
 
 #endif

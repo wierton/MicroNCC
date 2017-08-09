@@ -33,7 +33,7 @@ void push_function_parameters(node_t *declnspec, node_t *declr);
 	STRUCT UNION ENUM ELLIPSIS
 	CASE DEFAULT IF ELSE SWITCH WHILE DO FOR GOTO CONTINUE BREAK RETURN
 	LC RC LB RB LP RP SEMI
-	TYPE NIL ASM
+	TYPE NIL ASM TYPE_CAST
 	CHAR SHORT INT LONG SIGNED UNSIGNED FLOAT DOUBLE VOID
 	TypeQulfr EQUOP RELOP UNARYOP
 	NEWLINE MACRO_DEFINE MACRO_UNDEF 
@@ -388,6 +388,7 @@ Exp
 	|LP LC StmtList RC RP {$$ = build_subast(AST_Exp_is_LP_LC_StmtList_RC_RP, &@$, $1, $2, $3, $4, $5);}
 	|LC ListorList RC {$$ = build_subast(AST_Exp_is_LC_ListorList_RC, &@$, $1, $2, $3);}
 	|LC ListorList COMMA RC {$$ = build_subast(AST_Exp_is_LC_ListorList_COMMA_RC, &@$, $1, $2, $3, $4);}
+	|TYPE_CAST { /* this is a fake production */ }
 	|BAD_NODE {$$ = build_subast(AST_Exp_is_BAD_NODE, &@$, $1);}
 ;
 
