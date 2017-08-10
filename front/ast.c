@@ -225,6 +225,14 @@ char *node_format(node_t *root) {
 			snprintf(token_info, sizeof(token_info) - 1, 
 				"%s:%s", token_format(token), node_format_string[root->production]);
 			break;
+		case Exp:
+			if(root->production == AST_Exp_is_TYPE_CAST)
+				snprintf(token_info, sizeof(token_info) - 1, 
+						"%s(CAST)", token_format(token));
+			else
+				snprintf(token_info, sizeof(token_info) - 1, 
+						"%s", token_format(token));
+			break;
 		default:
 			snprintf(token_info, sizeof(token_info) - 1, 
 				"%s", token_format(token));
@@ -268,7 +276,6 @@ void print_ast(node_t *root) {
 			root->location.last_column);
 			*/
 	printf("\n");
-
 
 	/* recursively print ast */
 	array_push(tree, !!root->sibling);

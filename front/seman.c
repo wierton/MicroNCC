@@ -1953,8 +1953,6 @@ int analyse_binary_operator(node_t *root, int vrel, type_t *dt) {
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
-	logd("rel:%x,%x\n", rel & TR_MORE_ACCURATE, rel & TR_LESS_ACCURATE);
-
 	/* generate type cast node */
 	if( ( rel & TR_EQUAL_ACCURATE ) == TR_EQUAL_ACCURATE) {
 	} else if(rel & TR_MORE_ACCURATE) {
@@ -1980,8 +1978,6 @@ int analyse_binary_operator(node_t *root, int vrel, type_t *dt) {
 		exp1->production = AST_Exp_is_TYPE_CAST;
 	}
 
-	print_ast(root);
-
 	if(rel & vrel) {
 		root->dt = dt ? dt : exp1->dt;
 		return 0;
@@ -1990,7 +1986,6 @@ int analyse_binary_operator(node_t *root, int vrel, type_t *dt) {
 		error_at(root, "illegal operands to binary expression");
 		return -1;
 	}
-
 }
 
 

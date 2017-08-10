@@ -222,7 +222,27 @@ MAKE_BINARY_COMPRESS_HANDLER(gt);
 
 /*=============================================================*/
 
-
+node_handler_t compress_constant_handlers[] = {
+	[AST_Exp_is_ADD_Exp] = NULL,
+	[AST_Exp_is_SUB_Exp] = NULL,
+	[AST_Exp_is_NOT_Exp] = NULL,
+	[AST_Exp_is_LNOT_Exp] = NULL,
+	[AST_Exp_is_Exp_MULT_Exp] = NULL,
+	[AST_Exp_is_Exp_DIV_Exp] = NULL,
+	[AST_Exp_is_Exp_MOD_Exp] = NULL,
+	[AST_Exp_is_Exp_ADD_Exp] = NULL,
+	[AST_Exp_is_Exp_SUB_Exp] = NULL,
+	[AST_Exp_is_Exp_LSHIFT_Exp] = NULL,
+	[AST_Exp_is_Exp_RSHIFT_Exp] = NULL,
+	[AST_Exp_is_Exp_RELOP_Exp] = NULL,
+	[AST_Exp_is_Exp_NE_Exp] = NULL,
+	[AST_Exp_is_Exp_EQ_Exp] = NULL,
+	[AST_Exp_is_Exp_AND_Exp] = NULL,
+	[AST_Exp_is_Exp_XOR_Exp] = NULL,
+	[AST_Exp_is_Exp_OR_Exp] = NULL,
+	[AST_Exp_is_Exp_LAND_Exp] = NULL,
+	[AST_Exp_is_Exp_LOR_Exp] = NULL,
+};
 
 void compress_constant(node_t *root) {
 }
