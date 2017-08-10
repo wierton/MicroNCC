@@ -1,17 +1,17 @@
 #include "array.h"
 
-#define ARRAY_SIGNATURE 0x87125436
+#define array_SIGNATURE 0x87125436
 
-array_header_t *array_header(void *arr) {
-	array_header_t *header = ( arr - sizeof(array_header_t) );
+array_header_t *array_header(void *this) {
+	array_header_t *header = ( this - sizeof(array_header_t) );
 
-	ASSERT(header->sig == ARRAY_SIGNATURE, "*** Error: invalid pseudo generic array pointer ***\n");
+	ASSERT(header->sig == array_SIGNATURE, "*** Error: invalid pseudo generic array pointer ***\n");
 
 	return header;
 }
 
-size_t array_size(void *arr) {
-	return array_header(arr)->size;
+size_t array_size(void *this) {
+	return array_header(this)->size;
 }
 
 
@@ -30,13 +30,13 @@ void *array_init_type_independent_part(size_t unit_size) {
 	header->size = 0;
 	header->capacity = init_capacity;
 	header->unit_size = unit_size;
-	header->sig = ARRAY_SIGNATURE;
+	header->sig = array_SIGNATURE;
 
 	return new_p + sizeof(array_header_t);
 }
 
-void *array_open_space(void *arr) {
-	array_header_t *header = array_header(arr);
+void *array_open_space(void *this) {
+	array_header_t *header = array_header(this);
 
 	if(header->size < header->capacity) {
 		return (void *)header + sizeof(array_header_t);
@@ -53,13 +53,8 @@ void *array_open_space(void *arr) {
 }
 
 
-void array_pop(void *arr) {
-	array_header_t *header = array_header(arr);
-	header->size --;
-}
-
-void array_free(void *arr) {
-	array_header_t *header = array_header(arr);
+void array_free(void *this) {
+	array_header_t *header = array_header(this);
 	free(header);
 }
 

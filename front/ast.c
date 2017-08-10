@@ -1,6 +1,7 @@
 #define __AST_C__
 #include "front-com.h"
 #undef __AST_C__
+#include "constant.h"
 
 void process_bottom_up_hook(node_t *root);
 
@@ -81,6 +82,8 @@ node_t *build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node) {
 	/* locate root */
 	root->location = CONVERT_TO_LOCATION(yyinfo);
 
+	process_bottom_up_hook(root);
+
 	return root;
 }
 
@@ -92,6 +95,8 @@ node_t *build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t 
 	root->last_child = node;
 
 	root->location = CONVERT_TO_LOCATION(yyinfo);
+
+	process_bottom_up_hook(root);
 
 	return root;
 }
@@ -265,6 +270,8 @@ void print_ast(node_t *root) {
 
 	printf("%s", node_format(root));
 	/* print semanval or lexval */
+	if(FLAG_OF(root).cont == EF_CONST_VALUE)
+		printf(" (%s)", value_format(BT_OF(root), VAL_OF(root)));
 	if(root->dt){
 		printf(" {'%s', '%d'}", type_format(root->dt), root->dt->w);
 	}

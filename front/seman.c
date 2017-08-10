@@ -389,29 +389,8 @@ void analyse_initor_is_exp(node_t *root) {
 /************
  *  Enumor  *
  ************/
-void backward_analyse_enumorlist(node_t *root) {
-	int enumor_value = 0;
-	node_t *head = HEAD_OF(root);
-
-	while(head) {
-		ident_info_t *pii = head->pii;
-		if(head->production == AST_Enumor_is_ID_ASSIGNOP_Exp) {
-			enumor_value = VAL_OF(head).i32;
-		}
-
-		pii->e_val.i32    = enumor_value;
-		enumor_value ++;
-		head = head->sibling;
-	}
-}
-
 void analyse_enumspec(node_t *root) {
-	root->dt = convert_btype_to_pointer(BT_INT32);
-	if(root->production == AST_EnumSpec_is_ENUM_ID) {
-		return;
-	}
-	node_t *enumorlist = get_child_node_w(root, EnumorList);
-	backward_analyse_enumorlist(enumorlist);
+	root->dt = convert_btype_to_pointer(BT_INT);
 }
 
 void analyse_enumor_is_id(node_t *root) {
@@ -422,23 +401,19 @@ void analyse_enumor_is_id(node_t *root) {
 	ident_info_t *pii = new_ident(0, int_type, root);
 	pii->e_flags.lrv  = EF_RIGHT_VALUE;
 	pii->e_flags.cont = EF_CONST_VALUE;
+
+	decrease_scope_depth();
 	push_unique_ident(root->id, pii);
+	increase_scope_depth();
 	/* bind pii */
 	root->pii = pii;
+	root->eni.enumor_value_setted = false;
 }
 
 void analyse_enumor_is_id_assign_exp(node_t *root) {
 	type_t *int_type = convert_btype_to_pointer(BT_INT);
 	node_t *exp = get_child_node_w(root, Exp);
 	root->id = get_child_node_w(root, ID)->id;
-
-	/* alloc a new `ident_info` and set each field */
-	ident_info_t *pii = new_ident(0, int_type, root);
-	pii->e_flags.lrv  = EF_RIGHT_VALUE;
-	pii->e_flags.cont = EF_CONST_VALUE;
-	push_unique_ident(root->id, pii);
-	/* bind pii */
-	root->pii = pii;
 
 	int rel = get_type_relation(BT_OF(exp), BT_OF(exp));
 	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
@@ -451,6 +426,41 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 		}
 	} else {
 		error_at(exp, "enumerator value for '%s' is not an integer constant", root->id);
+	}
+
+	/* alloc a new `ident_info` and set each field */
+	ident_info_t *pii = new_ident(0, int_type, root);
+	pii->e_flags.lrv  = EF_RIGHT_VALUE;
+	pii->e_flags.cont = EF_CONST_VALUE;
+	pii->e_val.i32    = VAL_OF(exp).i32;
+
+	decrease_scope_depth();
+	push_unique_ident(root->id, pii);
+	increase_scope_depth();
+	/* bind pii */
+	root->pii = pii;
+	root->eni.enumor_value_setted = true;
+}
+
+void analyse_enumorlist_is_enumor(node_t *root) {
+	node_t *enumor = root->last_child;
+
+	logd("enumor_value:%d\n", root->eni.enumor_value);
+
+	if(enumor == HEAD_OF(root)) {
+		if(enumor->eni.enumor_value_setted) {
+			root->eni.enumor_value = enumor->pii->e_val.i32 + 1;
+		} else {
+			enumor->pii->e_val.i32 = 0;
+			root->eni.enumor_value = 1;
+		}
+	} else {
+		if(enumor->eni.enumor_value_setted) {
+			root->eni.enumor_value = enumor->pii->e_val.i32 + 1;
+		} else {
+			enumor->pii->e_val.i32 = root->eni.enumor_value;
+			root->eni.enumor_value ++;
+		}
 	}
 }
 
@@ -1100,7 +1110,7 @@ void analyse_compspec_is_comptype_id(node_t *root) {
 	if(ii) {
 		root->dt = ii->dt;
 	} else {
-		error_at(idnode, "struct identifier '%s' has not been declared\n", id);
+		error_at(idnode, "struct identifier '%s' has not been declared", id);
 		root->dt = convert_btype_to_pointer(BT_BAD);
 
 		push_unique_ident(uos_name, new_ident(0, root->dt, root));
@@ -1513,9 +1523,8 @@ void analyse_exp_is_id(node_t *root) {
 
 	root->dt = pii->dt;
 
-	if(pii->e_flags.cont == EF_CONST_VALUE) {
-		VAL_OF(root) = pii->e_val;
-	}
+	FLAG_OF(root) = pii->e_flags;
+	VAL_OF(root) = pii->e_val;
 }
 
 void analyse_exp_is_num(node_t *root) {
@@ -2187,6 +2196,7 @@ static node_handler_t analyse_function[] = {
 	[AST_EnumSpec_is_ENUM_ID_LC_EnumorList_COMMA_RC] = analyse_enumspec,
 	[AST_Enumor_is_ID] = analyse_enumor_is_id,
 	[AST_Enumor_is_ID_ASSIGNOP_Exp] = analyse_enumor_is_id_assign_exp,
+	[AST_EnumorList_is_Enumor] = analyse_enumorlist_is_enumor,
 
 	/* Declaration Specifier */
 	[AST_DeclnSpec_is_TypeSpec] = analyse_declnspec_is_typespec,

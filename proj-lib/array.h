@@ -12,36 +12,45 @@ typedef struct {
 } array_header_t;;
 
 /* get array header */
-array_header_t *array_header(void *arr);
+array_header_t *array_header(void *this);
 /* get array size */
-size_t array_size(void *arr);
+size_t array_size(void *this);
 /* init array without type info */
 void *array_init_type_independent_part(size_t unit_size);
 /* alloc memory for new element */
-void *array_open_space(void *arr);
-/* pop an element from array */
-void array_pop(void *arr);
+void *array_open_space(void *this);
 /* free the array */
-void array_free(void *arr);
+void array_free(void *this);
 
 #define array(t) t *
 
-#define array_init(arr) \
-	arr = array_init_type_independent_part(sizeof(*(arr)))
+#define array_init(this) \
+	this = array_init_type_independent_part(sizeof(*(this)))
 
 
-#define array_push(arr, e) do {							\
-	arr = array_open_space(arr);						\
-	array_header_t *header = array_header(arr);			\
-	(arr)[header->size] = e;							\
-	header->size ++;									\
+#define array_push(this, e) do {							\
+	this = array_open_space(this);							\
+	array_header_t *header = array_header(this);			\
+	(this)[header->size] = e;								\
+	header->size ++;										\
 } while(0)
 
-#define array_new(arr) do {								\
-	arr = array_open_space(arr);						\
-	array_header_t *header = array_header(arr);			\
-	header->size ++;									\
+#define array_new(this) do {								\
+	this = array_open_space(this);							\
+	array_header_t *header = array_header(this);			\
+	header->size ++;										\
 } while(0)
 
+#define array_top(this) ({									\
+	array_header_t *header = array_header(this);			\
+	this[header->size - 1];									\
+})
+
+/* pop an element from array */
+#define array_pop(this) ({									\
+	array_header_t *header = array_header(this);			\
+	header->size --;										\
+	this[header->size];										\
+})
 
 #endif

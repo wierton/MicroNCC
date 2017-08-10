@@ -161,6 +161,8 @@ void construct_type_relations() {
 
 	for(int i = BT_INT8; i <= BT_FLOAT64; i++) {
 		// float and/or bit
+		type_relations[i][BT_FLOAT] &= ~TR_BITOP;
+		type_relations[BT_FLOAT][i] &= ~TR_BITOP;
 		type_relations[i][BT_FLOAT32] &= ~TR_BITOP;
 		type_relations[BT_FLOAT32][i] &= ~TR_BITOP;
 		type_relations[i][BT_FLOAT64] &= ~TR_BITOP;

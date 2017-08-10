@@ -1,6 +1,7 @@
 #ifndef FRONT_CONSTANT_H
 #define FRONT_CONSTANT_H
 
+
 typedef struct exp_value_t {
 	union {
 		int8_t   i8;
@@ -16,5 +17,8 @@ typedef struct exp_value_t {
 		char*    string;
 	};
 } exp_value_t;
+
+
+char *value_format(int bt, exp_value_t value);
 
 #endif

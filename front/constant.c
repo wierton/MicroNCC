@@ -69,6 +69,7 @@
 
 #define DIV_HANDLER_HEAD BINARY_HANDLER_HEAD
 
+/* MAKE_HANDLER */
 #define MAKE_COMPRESS_HANDLER(name, op, form, case_list_a, case_list_b)	\
 void compress_constant_ ## name(node_t *ROOT) {			\
 	form ## _HANDLER_HEAD								\
@@ -112,8 +113,25 @@ MAKE_COMPRESS_HANDLER(mod, /,  DIV, CASE_LIST_INT, CASE_LIST_FLOAT)
 
 /*=============================================================*/
 
-char *value_format(exp_value_t *value) {
-	return NULL;
+char *value_format(int bt, exp_value_t value) {
+	static char ret[20];
+	const int len = sizeof(ret) - 1;
+	switch(bt) {
+		case BT_INT:    snprintf(ret, len, "%d", value.i32); break;
+		case BT_INT8:   snprintf(ret, len, "%hhd", value.i8);break;
+		case BT_UINT8:  snprintf(ret, len, "%hhu", value.u8);break;
+		case BT_INT16:  snprintf(ret, len, "%hd", value.i16);break;
+		case BT_UINT16: snprintf(ret, len, "%hu", value.u16);break;
+		case BT_INT32:  snprintf(ret, len, "%d", value.i32); break;
+		case BT_UINT32: snprintf(ret, len, "%u", value.u32); break;
+		case BT_INT64:  snprintf(ret, len, "%ld", value.i64);break;
+		case BT_UINT64: snprintf(ret, len, "%lu", value.u64);break;
+		case BT_FLOAT:  snprintf(ret, len, "%f", value.f32); break;
+		case BT_FLOAT32:snprintf(ret, len, "%f", value.f32); break;
+		case BT_FLOAT64:snprintf(ret, len, "%lf", value.f64);break;
+		default:        snprintf(ret, len, "<.>");           break;
+	}
+	return ret;
 }
 
 void compress_constant_relop(node_t *root) {
@@ -126,66 +144,39 @@ void compress_constant_relop(node_t *root) {
 	}
 }
 
+node_handler_t compress_handlers[] = {
+	[AST_Exp_is_ADD_Exp] = compress_constant_plus,
+	[AST_Exp_is_SUB_Exp] = compress_constant_minus,
+	[AST_Exp_is_NOT_Exp] = compress_constant_not,
+	[AST_Exp_is_LNOT_Exp] = compress_constant_lnot,
+	[AST_Exp_is_Exp_MULT_Exp] = compress_constant_mul,
+	[AST_Exp_is_Exp_DIV_Exp] = compress_constant_div,
+	[AST_Exp_is_Exp_MOD_Exp] = compress_constant_mod,
+	[AST_Exp_is_Exp_ADD_Exp] = compress_constant_add,
+	[AST_Exp_is_Exp_SUB_Exp] = compress_constant_sub,
+	[AST_Exp_is_Exp_LSHIFT_Exp] = compress_constant_lshift,
+	[AST_Exp_is_Exp_RSHIFT_Exp] = compress_constant_rshift,
+	[AST_Exp_is_Exp_RELOP_Exp] = compress_constant_relop,
+	[AST_Exp_is_Exp_NE_Exp] = compress_constant_ne,
+	[AST_Exp_is_Exp_EQ_Exp] = compress_constant_eq,
+	[AST_Exp_is_Exp_AND_Exp] = compress_constant_and,
+	[AST_Exp_is_Exp_XOR_Exp] = compress_constant_xor,
+	[AST_Exp_is_Exp_OR_Exp] = compress_constant_or,
+	[AST_Exp_is_Exp_LAND_Exp] = compress_constant_land,
+	[AST_Exp_is_Exp_LOR_Exp] = compress_constant_lor,
+};
+
+#define NR_HANDLER ( sizeof(compress_handlers) / sizeof(compress_handlers[0]) )
+
 void compress_constant(node_t *root) {
 	int production = root->production;
+	
+	if(production >= NR_HANDLER) return;
 
-	switch(production) {
-		case AST_Exp_is_ADD_Exp:
-			compress_constant_plus(root);
-			break;
-		case AST_Exp_is_SUB_Exp:
-			compress_constant_minus(root);
-			break;
-		case AST_Exp_is_NOT_Exp:
-			compress_constant_not(root);
-			break;
-		case AST_Exp_is_LNOT_Exp:
-			compress_constant_lnot(root);
-			break;
-		case AST_Exp_is_Exp_MULT_Exp:
-			compress_constant_mul(root);
-			break;
-		case AST_Exp_is_Exp_DIV_Exp:
-			compress_constant_div(root);
-			break;
-		case AST_Exp_is_Exp_MOD_Exp:
-			compress_constant_mod(root);
-			break;
-		case AST_Exp_is_Exp_ADD_Exp:
-			compress_constant_add(root);
-			break;
-		case AST_Exp_is_Exp_SUB_Exp:
-			compress_constant_sub(root);
-			break;
-		case AST_Exp_is_Exp_LSHIFT_Exp:
-			compress_constant_lshift(root);
-			break;
-		case AST_Exp_is_Exp_RSHIFT_Exp:
-			compress_constant_rshift(root);
-			break;
-		case AST_Exp_is_Exp_RELOP_Exp:
-			compress_constant_relop(root);
-			break;
-		case AST_Exp_is_Exp_NE_Exp:
-			compress_constant_ne(root);
-			break;
-		case AST_Exp_is_Exp_EQ_Exp:
-			compress_constant_eq(root);
-			break;
-		case AST_Exp_is_Exp_AND_Exp:
-			compress_constant_and(root);
-			break;
-		case AST_Exp_is_Exp_XOR_Exp:
-			compress_constant_xor(root);
-			break;
-		case AST_Exp_is_Exp_OR_Exp:
-			compress_constant_or(root);
-			break;
-		case AST_Exp_is_Exp_LAND_Exp:
-			compress_constant_land(root);
-			break;
-		case AST_Exp_is_Exp_LOR_Exp:
-			compress_constant_lor(root);
-			break;
-	}
+	node_handler_t handler = compress_handlers[production];
+
+	if(handler) handler(root);
 }
+
+
+

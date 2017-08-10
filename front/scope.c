@@ -3,9 +3,9 @@
 
 int scope_depth = -1;
 
-static vec_t scope_head_arr;
+static array(ident_element_t *) scope_head_arr;
 
-#define NR_BUCKET 65536
+#define NR_BUCKET 1
 
 static scope_bucket_t bucket[NR_BUCKET];
 
@@ -27,6 +27,9 @@ void reset_action_scope() {
 }
 
 
+void increase_scope_depth() { scope_depth ++; }
+void decrease_scope_depth() { scope_depth --; }
+
 /***************************
  *  enter and leave scope  *
  ***************************/
@@ -34,18 +37,14 @@ void enter_scope() {
 	logd2("enter a new/inner action scope, scope_depth changed: %d --> %d\n", scope_depth, scope_depth + 1);
 	scope_depth ++;
 	
-	ident_element_t **ie = vector_new(&scope_head_arr);
-
-	memset(ie, 0, sizeof(ident_info_t *));
+	array_push(scope_head_arr, NULL);
 }
 
 void leave_scope() {
 	logd2("exit a inner action scope, scope_depth resumed: %d --> %d\n", scope_depth, scope_depth - 1);
 	scope_depth --;
 
-	ident_element_t **ht = vector_pop(&scope_head_arr);
-
-	ident_element_t *ie = ht[0];
+	ident_element_t *ie = array_pop(scope_head_arr);
 
 	while(ie) {
 		ident_element_t *prev_ie = ie->prev;
@@ -64,7 +63,7 @@ void leave_scope() {
 void push_ident(char *id, ident_info_t *ii) {
 
 	/* push into scope head */
-	ident_element_t **ht = vector_top(&scope_head_arr);
+	assert(scope_depth < array_size(scope_head_arr));
 
 	ident_element_t *ie = zalloc(sizeof(ident_element_t));
 
@@ -72,8 +71,8 @@ void push_ident(char *id, ident_info_t *ii) {
 	ie->ii = ii;
 	ie->scope_depth = scope_depth;
 
-	ie->down = ht[0];
-	ht[0] = ie;
+	ie->down = scope_head_arr[scope_depth];
+	scope_head_arr[scope_depth] = ie;
 
 
 	/* push into bucket */
@@ -168,7 +167,7 @@ int init_scope() {
 		bucket[i].tail.prev = &(bucket[i].head);
 	}
 
-	vector_init(&scope_head_arr, sizeof(ident_element_t *));
+	array_init(scope_head_arr);
 
 	return 0;
 }

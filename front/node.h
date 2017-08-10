@@ -62,6 +62,11 @@ typedef struct extra_node_info_t {
 
 	union {
 		struct {
+			int enumor_value;
+			bool enumor_value_setted;
+		};
+
+		struct {
 			int qulfr;
 			int combine_type;
 		};                    // TypeSpec, DeclnSpec

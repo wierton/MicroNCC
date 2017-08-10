@@ -70,6 +70,10 @@ void enter_scope();
 /* leave a old scope */
 void leave_scope();
 
+void increase_scope_depth();
+void decrease_scope_depth();
+
+/* reset */
 void reset_action_scope();
 
 /* find identifier in hash table */
