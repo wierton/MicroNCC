@@ -102,8 +102,6 @@ enum {
 };
 
 
-
-
 /* union or struct field */
 typedef struct uos_field_t {
 	char *id;                      // member id
