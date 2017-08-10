@@ -18,7 +18,7 @@ extern node_t *active_node;
 
 void process_bottom_up_hook(node_t *root) {
 	if(is_print_reduce_step)
-		printf("%s\n", node_format(root));
+		printf("[REDUCE]: %s\n", node_format(root));
 
 	/* hook operation */
 	if(!is_no_semantic_analysis) {

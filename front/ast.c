@@ -6,13 +6,13 @@ void process_bottom_up_hook(node_t *root);
 
 node_t *astroot = NULL;
 
-node_t* new_node() {
+node_t *new_node() {
 	node_t *pnd = (node_t *)malloc(sizeof(node_t));
 	memset(pnd, 0, sizeof(node_t));
 	return pnd;
 }
 
-node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
+node_t *new_sym_node(int lexval, YYLTYPE *yyinfo) {
 	node_t *pnd = new_node();
 	pnd->token = lexval;
 	pnd->location.first_line = yyinfo->first_line;
@@ -22,7 +22,7 @@ node_t* new_sym_node(int lexval, YYLTYPE *yyinfo) {
 	return pnd;
 }
 
-node_t* astnode_join_string(node_t *s1, node_t *s2) {
+node_t *astnode_join_string(node_t *s1, node_t *s2) {
 	char *join_string = stradd(VAL_OF(s1).string, VAL_OF(s2).string);
 
 	free(VAL_OF(s1).string);
@@ -35,7 +35,7 @@ node_t* astnode_join_string(node_t *s1, node_t *s2) {
 	return s1;
 }
 
-node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...) {
+node_t *__attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...) {
 	node_t *root = new_node();
 
 	/*node info*/
@@ -68,7 +68,7 @@ node_t* __attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 }
 
 
-node_t* build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node) {
+node_t *build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node) {
 	node_t *root = new_node();
 	/* set production */
 	root->production = production;
@@ -84,7 +84,7 @@ node_t* build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node) {
 	return root;
 }
 
-node_t* build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t *nodelist, node_t *node) {
+node_t *build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t *nodelist, node_t *node) {
 	node_t *root = nodelist;
 
 	root->last_child->sibling = node;
@@ -99,7 +99,7 @@ node_t* build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t 
 
 
 /*some function for searching child node*/
-node_t* get_child_node_with_skip(node_t *root, int token, int skip) {
+node_t *get_child_node_with_skip(node_t *root, int token, int skip) {
 	if(skip < 0) return NULL;
 	if(!root) return NULL;
 	node_t *child = root->child;
@@ -115,11 +115,11 @@ node_t* get_child_node_with_skip(node_t *root, int token, int skip) {
 	return NULL;
 }
 
-node_t* get_child_node(node_t *root, int token) {
+node_t *get_child_node(node_t *root, int token) {
 	return get_child_node_with_skip(root, token, 0);
 }
 
-node_t* get_child_node_with_skip_w(node_t *root, int token, int skip) {
+node_t *get_child_node_with_skip_w(node_t *root, int token, int skip) {
 	ASSERT(root, ERROR_PREFIX "meet invalid parameter in get_child_node_with_skip_w: 'root'=(nil)\n");
 
 	node_t *ret = get_child_node_with_skip(root, token, skip);
@@ -129,7 +129,7 @@ node_t* get_child_node_with_skip_w(node_t *root, int token, int skip) {
 	return ret;
 }
 
-node_t* get_child_node_w(node_t *root, int token) {
+node_t *get_child_node_w(node_t *root, int token) {
 	ASSERT(root, ERROR_PREFIX "meet invalid parameter in get_child_node_w: 'root'=(nil)\n");
 
 	node_t *ret = get_child_node(root, token);
@@ -139,7 +139,7 @@ node_t* get_child_node_w(node_t *root, int token) {
 	return ret;
 }
 
-node_t* __attribute__((noinline))get_child_node_dw(node_t *root, int depth, ...) {
+node_t *__attribute__((noinline))get_child_node_dw(node_t *root, int depth, ...) {
 	va_list vlist;
 	va_start(vlist, depth);
 
@@ -153,7 +153,7 @@ node_t* __attribute__((noinline))get_child_node_dw(node_t *root, int depth, ...)
 	return root;
 }
 
-node_t* find_child_node(node_t *root, int token) {
+node_t *find_child_node(node_t *root, int token) {
 	if(!root) return NULL;
 	if(root->token == token) return root;
 
@@ -164,13 +164,13 @@ node_t* find_child_node(node_t *root, int token) {
 	return node;
 }
 
-node_t* find_child_node_w(node_t *root, int token) {
+node_t *find_child_node_w(node_t *root, int token) {
 	node_t *ret = find_child_node(root, token);
 	ASSERT(ret, ERROR_PREFIX "search child node fails: {root:%s, target:%s}\n", node_format_string[root->token], node_format_string[token]);
 	return ret;
 }
 
-node_t* find_rightmost_child_node_w(node_t *root) {
+node_t *find_rightmost_child_node_w(node_t *root) {
 	node_t *child = root->child;
 	node_t *sibling = child->sibling;
 
@@ -187,46 +187,46 @@ node_t* find_rightmost_child_node_w(node_t *root) {
 		return child;
 }
 
-char* token_format(int token) {
+char *token_format(int token) {
 	if(token <= 0)
 		return "<<0>>";
 	return node_format_string[token];
 }
 
-char* node_format(node_t *root) {
+char *node_format(node_t *root) {
 	int token = root->token;
-	static char token_info[40];
+	static char token_info[70];
 
 	switch(token) {
 		case ID:
 		case TYPE_NAME:
-			snprintf(token_info, sizeof(token_info) + 1, 
+			snprintf(token_info, sizeof(token_info) - 1, 
 				"%s:%s", token_format(token), root->id);
 			break;
 		case STRING:
 		case STRING_LIST:
-			snprintf(token_info, sizeof(token_info) + 1, 
+			snprintf(token_info, sizeof(token_info) - 1, 
 				"%s:%s", token_format(token), VAL_OF(root).string);
 			break;
 		case NUM:
 			if(BT_OF(root) == BT_INT) {
-				snprintf(token_info, sizeof(token_info) + 1, 
+				snprintf(token_info, sizeof(token_info) - 1, 
 					"NUM:%d", VAL_OF(root).i32);
 			} else if(BT_OF(root) == BT_FLOAT) {
-				snprintf(token_info, sizeof(token_info) + 1, 
+				snprintf(token_info, sizeof(token_info) - 1, 
 					"NUM:%f", VAL_OF(root).f32);
 			} else {
-				snprintf(token_info, sizeof(token_info) + 1, 
+				snprintf(token_info, sizeof(token_info) - 1, 
 					"NUM:<unknown>");
 			}
 			break;
 		case TYPE:
 		case TypeQulfr:
-			snprintf(token_info, sizeof(token_info) + 1, 
+			snprintf(token_info, sizeof(token_info) - 1, 
 				"%s:%s", token_format(token), node_format_string[root->production]);
 			break;
 		default:
-			snprintf(token_info, sizeof(token_info) + 1, 
+			snprintf(token_info, sizeof(token_info) - 1, 
 				"%s", token_format(token));
 			break;
 	}
@@ -238,18 +238,17 @@ void print_ast(node_t *root) {
 	if(root == NULL) return;
 
 	static int call_depth = 0;
-	static int tree_depth = 0;
-	static int *stack = NULL;
+	static array(int) tree;
 
-	if(call_depth == 0)
-		stack = get_memory_pointer();
+	if(call_depth == 0) { array_init(tree); }
 
 	/* inc call_depth */
 	call_depth ++;
 
 	/* print leading space */
+	int tree_depth = array_size(tree);
 	for(int i = 0; i < tree_depth - 1; i++) {
-		if(stack[i+1])
+		if(tree[i + 1])
 			printf("|  ");
 		else
 			printf("   ");
@@ -259,7 +258,7 @@ void print_ast(node_t *root) {
 	printf("%s", node_format(root));
 	/* print semanval or lexval */
 	if(root->dt){
-		printf(" {type:%s, width:%d}", type_format(root->dt), root->dt->w);
+		printf(" {'%s', '%d'}", type_format(root->dt), root->dt->w);
 	}
 	/*
 	printf(" (%d, %d, %d, %d)",
@@ -272,14 +271,16 @@ void print_ast(node_t *root) {
 
 
 	/* recursively print ast */
-	stack[tree_depth] = !!root->sibling;
-	tree_depth ++;	print_ast(root->child);	tree_depth --;
-	stack[tree_depth] = 0;
-	print_ast(root->sibling);
+	array_push(tree, !!root->sibling);
+	print_ast(root->child);
+	array_pop(tree);
+
+	if(tree_depth > 0)
+		print_ast(root->sibling);
 
 	/* dec call_depth */
 	call_depth --;
-	if(call_depth == 0) require_memory(0);
+	if(call_depth == 0) { array_free(tree); }
 }
 
 void init_ast() {

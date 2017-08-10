@@ -1,5 +1,5 @@
-#ifndef FRONT_OPERATOR_H
-#define FRONT_OPERATOR_H
+#ifndef FRONT_CONSTANT_H
+#define FRONT_CONSTANT_H
 
 typedef struct exp_value_t {
 	union {

@@ -95,30 +95,25 @@ int convert_ctype2type(int ct) {
 //
 //----------------------------------------------------------------
 //
-static size_t btype_width[] = {
-	[BT_INT8]    = 1,
-	[BT_UINT8]   = 1,
-	[BT_INT16]   = 2,
-	[BT_UINT16]  = 2,
-	[BT_INT32]   = 4,
-	[BT_UINT32]  = 4,
-	[BT_INT64]   = 8,
-	[BT_UINT64]  = 8,
-	[BT_FLOAT32] = 4,
-	[BT_FLOAT64] = 8,
-	[BT_INT]     = 4,
-	[BT_FLOAT]   = 4,
-	[BT_STRING]  = 4,
-	[BT_VOID]    = 4,
-	[BT_BAD]     = 1,
-	[BT_UNKNOWN] = 1,
-#ifdef __32__
-	[BT_POINTER] = 4,
-#elif defined(__64__)
-	[BT_POINTER] = 8,
-#else
-#	error "unknown word size"
-#endif
+static size_t btype_width[NR_BT] = {
+	[BT_INT8]     = 1,
+	[BT_UINT8]    = 1,
+	[BT_INT16]    = 2,
+	[BT_UINT16]   = 2,
+	[BT_INT32]    = 4,
+	[BT_UINT32]   = 4,
+	[BT_INT64]    = 8,
+	[BT_UINT64]   = 8,
+	[BT_FLOAT32]  = 4,
+	[BT_FLOAT64]  = 8,
+	[BT_INT]      = 4,
+	[BT_FLOAT]    = 4,
+	[BT_STRING]   = 4,
+	[BT_VOID]     = 4,
+	[BT_BAD]      = 1,
+	[BT_UNKNOWN]  = 1,
+	[BT_POINTER]  = 4,
+	[BT_FUNCTION] = 4,
 };
 
 //
