@@ -221,30 +221,35 @@ int64_t strint(char **ps, bool *overflow) {
 
 	while(*s) {
 		int ch = *s;
+
 		switch(base) {
 			case 16:
-				if(is_hex(*s)) {
-					if('0' <= ch && ch <= '9')
-						ret = ret * 16 + ch - '0';
-					else if('a' <= ch && ch <= 'f')
-						ret = ret * 16 + ch + 10 - 'a';
-					else if('A' <= ch && ch <= 'F')
-						ret = ret * 16 + ch + 10 -'A';
-				}
+				if('0' <= ch && ch <= '9')
+					ret = ret * 16 + ch - '0';
+				else if('a' <= ch && ch <= 'f')
+					ret = ret * 16 + ch + 10 - 'a';
+				else if('A' <= ch && ch <= 'F')
+					ret = ret * 16 + ch + 10 -'A';
+				else
+					goto exit_loop;
 				break;
 			case 8:
 			case 10:
 				if('0' <= ch && ch < '0' + base) {
 					ret = ret * base + ch - '0';
+				} else {
+					goto exit_loop;
 				}
 				break;
 		}
 
-		if(ret < 0 && overflow)
+		if(ret < 0 && (ret != 0x8000000000000000ll || !is_neg) && overflow)
 			*overflow = true;
 
 		s++;
 	}
+
+exit_loop:
 
 	if(is_neg) ret = -ret;
 

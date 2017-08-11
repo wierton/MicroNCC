@@ -80,8 +80,10 @@ static int node_type(int token, int bt, int combine_type);
 static int node_invalid_num();
 /* blank */
 static int node_blank(int token);
-/* number */
-static int node_num(int specval);
+/* integer */
+static int node_int();
+/* float */
+static int node_float();
 /* id, string, literal */
 static int node_reg(int syntaxval);
 /* relation operator: <, >, <=, >=, ==, != */
@@ -99,9 +101,11 @@ static void node_invalid_token();
 %option noyywrap
 
 float            (((([0-9]+\.([0-9]+)?)|(([0-9]+)?\.([0-9]+)))([eE][+-]?[0-9]+)?)|([0-9]+[eE][+-]?[0-9]+))[fF]?|([0-9]+[fF])
-dec              ([1-9][0-9]*|0)[lLuU]?
+dec              ([1-9][0-9]*|0)
 hex              0[xX][0-9a-fA-F]+
 oct              0[0-7]+
+int_suffix       (?i:(l|u|ll|lu|ul|llu|ull))
+int              ({dec}|{hex}|{oct}){int_suffix}?
 invalidnum       \.*[0-9][_a-zA-Z0-9\.]*
 string           \"([^\"]*(\\\")?)*\"
 literal          \'([^\']*(\\\')?)*\'
@@ -233,10 +237,8 @@ volatile            {return node_class(VOLATILE,ClassVolatile);}
 
 asm                 {return node_sym(ASM);}
 
-{dec}               {return node_num('i');}
-{hex}               {return node_num('x');}
-{oct}               {return node_num('o');}
-{float}             {return node_num('f');}
+{int}               {return node_int();}
+{float}             {return node_float();}
 
 {invalidnum}        {return node_invalid_num();}
 {literal}           {return node_reg(LITERAL);}
@@ -271,25 +273,23 @@ asm                 {return node_sym(ASM);}
 
 %%
 
-#define RECORD_POSITION(pnd) \
-	pnd->location.first_line = yylloc.first_line; \
-	pnd->location.last_line = yylloc.last_line; \
-	pnd->location.first_column = yylloc.first_column; \
+#define RECORD_POSITION(pnd)							\
+	pnd->location.first_line = yylloc.first_line;		\
+	pnd->location.last_line = yylloc.last_line;			\
+	pnd->location.first_column = yylloc.first_column;	\
 	pnd->location.last_column = yylloc.last_column;
 
-#define NODE_SET_VALUE(_pnd, _token, _production) \
-	yylval.pnd = _pnd; \
-	active_node = yylval.pnd; \
-	_pnd->token = _token; \
-	_pnd->production = _production; \
+#define NODE_SET_VALUE(_pnd, _token, _production)		\
+	yylval.pnd = _pnd;									\
+	active_node = yylval.pnd;							\
+	_pnd->token = _token;								\
+	_pnd->production = _production;						\
 	RECORD_POSITION(_pnd);
 
 static int node_blank(int token) {
 	node_t *pnd = new_node();
 
-	yylval.pnd = pnd;
-	pnd->token = token;
-	RECORD_POSITION(pnd);
+	NODE_SET_VALUE(pnd, token, 0);
 
 	return token;
 }
@@ -349,34 +349,68 @@ static int node_type(int token, int bt, int combine_type) {
 	return TYPE;
 }
 
-static int node_num(int numtype) {
-	char *pstr = yytext;
+static int integer_suffix(char *ptext) {
+	int lnum = 0;
+	int unum = 0;
 
+	while(*ptext) {
+		if(*ptext == 'l' || *ptext == 'L')
+			lnum ++;
+		else if(*ptext == 'u' || *ptext == 'U')
+			unum ++;
+		else
+			assert(0);
+		ptext ++;
+	}
+
+	assert(lnum <= 2 || unum <= 1);
+
+	static int convert_array[3][2] = {
+		[0] = { [0] = BT_INT,   [1] = BT_UINT32, },
+		[1] = { [0] = BT_INT32, [1] = BT_UINT32, },
+		[2] = { [0] = BT_INT64, [1] = BT_UINT64, },
+	};
+
+	return convert_array[lnum][unum];
+}
+
+static int node_int() {
+	bool overflow = false;
+	char *ptext = yytext;
 	node_t *pnd = new_node();
 
 	NODE_SET_VALUE(pnd, NUM, 0);
 
-	switch(numtype) {
-		case 'i':
-			VAL_OF(pnd).i32 = next_number(&pstr, 10);
-			pnd->dt = convert_btype_to_pointer(BT_INT);
-			break;
-		case 'o':
-			pstr++;
-			VAL_OF(pnd).i32 = next_number(&pstr, 8);
-			pnd->dt = convert_btype_to_pointer(BT_INT);
-			break;
-		case 'x':
-			pstr+=2;
-			VAL_OF(pnd).i32 = next_number(&pstr, 16);
-			pnd->dt = convert_btype_to_pointer(BT_INT);
-			break;
-		case 'f':
-			VAL_OF(pnd).f32 = atof(pstr);
-			pnd->dt = convert_btype_to_pointer(BT_FLOAT);
-			break;
+	int64_t val = strint(&ptext, &overflow);
+
+	int bt = integer_suffix(ptext);
+
+	if( (bt == BT_INT32 && val > 2147483647)
+	|| (bt == BT_UINT32 && val > 4294967295) ) {
+		warning_at(pnd, "integer literal is too large for %s suffix", ptext);
+	} else if(overflow) {
+		warning_at(pnd, "integer literal is too large to be represented in any integer type");
 	}
-	assert(pnd->dt);
+
+	pnd->dt = convert_btype_to_pointer(bt);
+	
+	if(bt == BT_INT64 || bt == BT_UINT64)
+		VAL_OF(pnd).i64 = val;
+	else
+		VAL_OF(pnd).i32 = val;
+
+
+	return NUM;
+}
+
+static int node_float() {
+	node_t *pnd = new_node();
+
+	NODE_SET_VALUE(pnd, NUM, 0);
+
+	VAL_OF(pnd).f32 = atof(yytext);
+	pnd->dt = convert_btype_to_pointer(BT_FLOAT);
+
 	return NUM;
 }
 
@@ -388,16 +422,16 @@ static int node_invalid_num() {
 	pnd->dt = convert_btype_to_pointer(BT_INT);
 
 	if(strseek(yytext, '.')) {
-		error_at(pnd, "invalid digit '%s' in floating constant", yytext);
+		error_at(pnd, "invalid number '%s' in floating constant", yytext);
 		pnd->dt = convert_btype_to_pointer(BT_FLOAT);
 	}else if(yytext[0] == '0') {
 		if(yytext[1] == 'x' || yytext[1] == 'X') {
-			error_at(pnd, "invalid digit '%s' in hexadecimal constant", yytext);
+			error_at(pnd, "invalid number '%s' in hexadecimal constant", yytext);
 		}else{
-			error_at(pnd, "invalid digit '%s' in octal constant", yytext);
+			error_at(pnd, "invalid number '%s' in octal constant", yytext);
 		}
 	}else{
-		error_at(pnd, "invalid digit '%s' in decimal constant", yytext);
+		error_at(pnd, "invalid number '%s' in decimal constant", yytext);
 	}
 	return NUM;
 }
