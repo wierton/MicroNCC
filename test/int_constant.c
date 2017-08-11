@@ -11,6 +11,7 @@ int main {
 	0ll;
 	2147483647ll;
 	2147483648ll;
+	0xffffffffffffffffllu;
 	1u;
 	0u;
 	2147483647u;

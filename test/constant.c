@@ -13,6 +13,5 @@ int main() {
 	x = 1;
 	A;
 	1 > 2;
-	0x456p7;
 	printf("%d\n", (short)65537);
 }

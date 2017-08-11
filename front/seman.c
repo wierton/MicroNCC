@@ -2380,15 +2380,11 @@ void backward_analysis(node_t *root) {
 
 
 void free_seman() {
-
 }
 
-
-int init_seman() {
-	enter_scope();
-#ifdef __DEBUG__
-	UNIT_TEST_START;
+void test_type_system() {
 	extern node_t *astroot;
+
 	struct {
 		int token;
 		const char *sample;
@@ -2510,7 +2506,46 @@ int init_seman() {
 
 		reset_action_scope();
 	}
+}
 
+void test_constant() {
+	extern node_t *astroot;
+
+	struct {
+		const char *sample;
+		int bt;
+		union { double f; int i; };
+	} test_case[] = {
+		{"int a = 1 < 2;", BT_INT32, {1}},
+		{"int a = 1 > 2;", BT_INT32, {0}},
+	};
+
+	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
+		logd2("test case #%d:%s\n", i, test_case[i].sample);
+		scan_from_string(test_case[i].sample);
+		node_t *target = find_child_node_w(astroot, Exp);
+
+		UNIT_TEST_ASSERT(FLAG_OF(target).cont == EF_CONST_VALUE);
+
+		UNIT_TEST_EQUAL(BT_OF(target), test_case[i].bt);
+
+		if(IS_INT_TYPE(test_case[i].bt)) {
+			UNIT_TEST_EQUAL(test_case[i].i, VAL_OF(target).i32);
+		} else {
+			UNIT_TEST_EQUAL(test_case[i].f, VAL_OF(target).f32);
+		}
+
+		reset_action_scope();
+	}
+}
+
+
+int init_seman() {
+	enter_scope();
+#ifdef __DEBUG__
+	UNIT_TEST_START;
+
+	test_type_system();
 
 	UNIT_TEST_END;
 #endif
