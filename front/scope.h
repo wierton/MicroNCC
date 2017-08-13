@@ -19,8 +19,6 @@ typedef struct ident_info_t {
 
 	uint8_t syminfo;          // used in linker
 
-	struct node_t *init_node; // where is this identifer inited
-
 	struct type_t *dt;        // what is the type of this identifier
 	struct exp_flags_t e_flags;
 	struct exp_value_t e_val;

@@ -1,8 +1,6 @@
 #ifndef DEBUG_H
 #define DEBUG_H
 
-#include "error.h"
-
 /* reset terminal style and color */
 #define VT_RESET           "\033[0m"
 

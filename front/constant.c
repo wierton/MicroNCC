@@ -176,6 +176,20 @@ void compress_constant(node_t *root) {
 	node_handler_t handler = compress_handlers[production];
 
 	if(handler) handler(root);
+
+	if(FLAG_OF(root).cont == EF_CONST_VALUE) {
+		/* cut child nodes */
+		root->production = AST_Exp_is_NUM;
+
+		node_t *head = HEAD_OF(root);
+		while(head) {
+			node_t *cur_child = head;
+			free(cur_child);
+			head = head->sibling;
+		}
+
+		root->child = NULL;
+	}
 }
 
 

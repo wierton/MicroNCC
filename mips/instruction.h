@@ -1,5 +1,5 @@
-#ifndef INSTRUCTION_H
-#define INSTRUCTION_H
+#ifndef MIPS_INSTRUCTION_H
+#define MIPS_INSTRUCTION_H
 
 #include "mem/mem.h"
 /*

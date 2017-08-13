@@ -30,5 +30,4 @@ enum {
 	CT_INVALID  = 256,
 };
 
-
 #endif

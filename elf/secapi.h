@@ -1,5 +1,5 @@
-#ifndef SECAPI_H
-#define SECAPI_H
+#ifndef ELF_SECAPI_H
+#define ELF_SECAPI_H
 
 #include <elf.h>
 #include "elfio.h"

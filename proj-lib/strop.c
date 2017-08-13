@@ -216,6 +216,7 @@ int64_t strint(char **ps, bool *overflow) {
 			base = 8;
 		}
 	} else if(*s == '-') {
+		s ++;
 		is_neg = true;
 	}
 

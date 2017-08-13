@@ -1,7 +1,6 @@
 #ifndef FRONT_NODE_H
 #define FRONT_NODE_H
 
-#include "header.h"
 #include "type.h"
 #include "constant.h"
 #include "mem/mem.h"
@@ -58,20 +57,34 @@ typedef struct exp_flags_t {
 } exp_flags_t;
 
 typedef struct extra_node_info_t {
-	struct type_t **bkt;      // data type need to be backfilled
-
 	union {
+		struct node_t *last_child;
+		                      // ExtDeclnList, ExpList
+							  // InitorDeclrList, CompDeclnList
+							  // CompDeclrList, EnumorList
+							  // ParaDeclnList, IdList
+							  // ListorList, StmtList
+							  // STRING_LIST
+
 		struct {
 			int enumor_value;
 			bool enumor_value_setted;
 		};
 
 		struct {
+			// struct node_t *idnode;
+			                  // int *func*()
+			struct type_t **bkt;
+			                  // data type need to be backfilled
+							  // Declr, DirectDeclr, StarList, 
+							  // AbstDeclr, DirectAbstDeclr
+							  // CompDeclr, InitorDeclr
 			int qulfr;
 			int combine_type;
-		};                    // TypeSpec, DeclnSpec
+		                      // TypeSpec, DeclnSpec
 		                      // StarList, TypeQulfrList, TypeQulfr
 							  // InitorDeclr(backfilled by Spec)
+		};                    
 
 		struct {
 			struct uos_field_t *uf;
@@ -94,11 +107,6 @@ typedef struct extra_node_info_t {
 	};
 
 } extra_node_info_t;
-
-typedef struct nodelist_t {
-	struct node_t *node;
-	struct nodelist_t *next;
-} nodelist_t;
 
 
 /* location */
@@ -132,7 +140,6 @@ typedef struct node_t {
 	struct type_t *dt;     // data type: exp, initor
 	struct ident_info_t *pii;
 
-	struct node_t *last_child;
 	extra_node_info_t eni; // extra node info
 
 	/*=========================================================*/

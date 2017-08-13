@@ -1,5 +1,5 @@
-#ifndef QUEUE_H
-#define QUEUE_H
+#ifndef LIB_QUEUE_H
+#define LIB_QUEUE_H
 
 typedef struct queue_element_t {
 	struct queue_element_t *next;

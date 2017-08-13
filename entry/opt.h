@@ -1,5 +1,5 @@
-#ifndef OPT_H
-#define OPT_H
+#ifndef ENTRY_OPT_H
+#define ENTRY_OPT_H
 
 enum {
 	CmdPrintSyntaxTree,

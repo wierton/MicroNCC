@@ -1,6 +1,7 @@
 #ifndef MEM_H
 #define MEM_H
 
+// #include "front/scope.h"
 
 /* model memory */
 enum addr_type_t {
@@ -36,6 +37,8 @@ typedef struct mem_info_t {
 typedef struct reg_info_t {
 	uint16_t idx;
 	uint8_t locked;
+
+	struct ident_info_t *pii;
 
 	int base_weight;
 	int extra_weight;         // the larger weight is, the least possibility this register is selected

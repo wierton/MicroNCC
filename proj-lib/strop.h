@@ -1,5 +1,5 @@
-#ifndef STROP_H
-#define STROP_H
+#ifndef LIB_STROP_H
+#define LIB_STROP_H
 
 bool is_alpha(char ch);
 bool is_number(char ch);

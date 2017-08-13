@@ -13,7 +13,8 @@ all: $(COMPILER)
 
 # use your own testcase
 # TESTCASE := test/cast.c
-TESTCASE := test/constant.c
+# TESTCASE := test/constant.c
+TESTCASE := test/asm.c
 
 include Makefile.build
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))

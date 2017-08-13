@@ -1,11 +1,16 @@
 #include "scope.h"
+#include "error.h"
 
 
 int scope_depth = -1;
 
 static array(ident_element_t *) scope_head_arr;
 
-#define NR_BUCKET 1
+#ifdef __DEBUG__
+#  define NR_BUCKET 1
+#else
+#  define NR_BUCKET 65536
+#endif
 
 static scope_bucket_t bucket[NR_BUCKET];
 

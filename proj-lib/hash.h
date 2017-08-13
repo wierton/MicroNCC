@@ -1,5 +1,5 @@
-#ifndef HASH_H
-#define HASH_H
+#ifndef LIB_HASH_H
+#define LIB_HASH_H
 
 #define HASH_SIZE (4 * 1024)
 

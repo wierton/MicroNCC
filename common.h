@@ -6,8 +6,6 @@
 #define __DEBUG__
 // #define __DEBUG_2__
 
-#define __32__
-
 /* some common header files will be included here. */
 #include <stdio.h>
 #include <stdlib.h>

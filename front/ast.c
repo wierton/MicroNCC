@@ -78,7 +78,7 @@ node_t *build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node) {
 	/* set first child */
 	root->child = node;
 	/* set last child */
-	root->last_child = node;
+	root->eni.last_child = node;
 	/* locate root */
 	root->location = CONVERT_TO_LOCATION(yyinfo);
 
@@ -90,9 +90,9 @@ node_t *build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node) {
 node_t *build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t *nodelist, node_t *node) {
 	node_t *root = nodelist;
 
-	root->last_child->sibling = node;
+	root->eni.last_child->sibling = node;
 
-	root->last_child = node;
+	root->eni.last_child = node;
 
 	root->location = CONVERT_TO_LOCATION(yyinfo);
 

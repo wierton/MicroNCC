@@ -1,5 +1,5 @@
-#ifndef ELFIO_H
-#define ELFIO_H
+#ifndef ELF_ELFIO_H
+#define ELF_ELFIO_H
 
 /* reference:
  *	 http://www.skyfree.org/linux/references/ELF_Format.pdf

@@ -1,11 +1,9 @@
 #ifndef FRONT_TYPE_H
 #define FRONT_TYPE_H
 
-#include "header.h"
-#include "node.h"
+struct node_t;
 
-
-// basic data type
+/* basic data type */
 enum {
 	/*number*/
 	BT_INT      = 0,      // integer: 10, 20
@@ -108,7 +106,6 @@ typedef struct uos_field_t {
 	size_t bw;                     // bitwise width
 	uint32_t off;                  // bitwise offset
 	struct type_t *dt;             // data type
-	struct node_t *origin;         // bind to node
 	struct uos_field_t *next;      // next member
 } uos_field_t;
 
@@ -117,7 +114,6 @@ typedef struct uos_field_t {
 typedef struct func_arg_t {
 	char *id;                      // NULL for ellipsis
 	struct type_t *dt;
-	struct node_t *origin;         // where is this funcarg from
 	struct func_arg_t *next;
 } func_arg_t;
 
@@ -151,7 +147,6 @@ typedef struct type_t {
 		};
 	};
 } type_t;
-
 
 
 /* function alloc a new type descriptor */

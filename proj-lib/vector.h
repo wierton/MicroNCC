@@ -1,5 +1,5 @@
-#ifndef VECTOR_H
-#define VECTOR_H
+#ifndef LIB_VECTOR_H
+#define LIB_VECTOR_H
 
 #include <malloc.h>
 

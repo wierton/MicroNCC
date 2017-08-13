@@ -1,5 +1,5 @@
-#ifndef BPOOL_H
-#define BPOOL_H
+#ifndef LIB_BPOOL_H
+#define LIB_BPOOL_H
 
 void *zalloc(size_t size);
 

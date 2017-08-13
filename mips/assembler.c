@@ -9,6 +9,7 @@ static trie_tree_t kvi_set;
 typedef struct {
 	uint32_t opc;
 	uint32_t it_type;
+	char *err_info;
 #define IT_TYPE_DST        0
 #define IT_TYPE_DT_SHAMT   1
 #define IT_TYPE_TS_IMM     2
@@ -196,7 +197,6 @@ ins_t mips_single_instruction() {
 		exit(0);
 	}
 
-	// logd("it_type:%d\n", opv->it_type);
 	assert(mips_decode_handler[opv->it_type]);
 	ins.val = mips_decode_handler[opv->it_type](opv);
 
@@ -210,14 +210,13 @@ ins_t mips_single_instruction() {
 
 
 vec_t *mips_assembler(const char *string) {
-	// logd("asm:'%s'\n", string);
 	vector_clear(&asm_code);
 
 	ins_p = (char *)string;
 
 	while(*ins_p) {
 		ins_t ins = mips_single_instruction();
-		// logd("ins:%x\n", ins.val);
+
 		emit_instruction(&ins, sizeof(ins_t));
 		vector_push(&asm_code, &ins);
 	}

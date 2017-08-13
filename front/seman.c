@@ -44,16 +44,16 @@ void backfill_datatype(node_t *root, type_t *dt) {
 void push_function_arguments(node_t *declr) {
 	func_arg_t *fa = declr->dt->fa;
 	while(fa) {
-		push_unique_ident(fa->id, new_ident(0, fa->dt, fa->origin));
+		push_unique_ident(fa->id, new_ident(0, fa->dt, declr));
 		fa = fa->next;
 	}
 }
 
 void push_function_symbol(node_t *declr, int bind_attr) {
-	/* remove active function since analysis has exited funciton scope */
-	active_function.ret_node = NULL;
-	active_function.declr_node = NULL;
-
+	if(BT_OF(declr) != BT_FUNCTION) {
+		error_at(declr, "expected '=', '()' before '{'");
+		return;
+	}
 
 	if(!is_ident_declared(declr->id)) {
 		push_unique_ident(declr->id, new_ident(ST_INFO(bind_attr, SYMBOL_TYPE_FUNC), declr->dt, declr));
@@ -104,8 +104,8 @@ void push_function_symbol(node_t *declr, int bind_attr) {
 	func_arg_t *fa2 = dt2->fa;
 	while(fa1 && fa2) {
 		if(fa1->dt != fa2->dt) {
-			error_at(fa1->origin, "conflicting argument types for function '%s'", declr->id);
-			note_at(fa2->origin, prev_decl_def_here);
+			error_at(declr, "conflicting argument types for function '%s'", declr->id);
+			note_at(ii->origin, prev_decl_def_here);
 			break;
 		}
 
@@ -157,6 +157,9 @@ void push_function_parameters(node_t *declnspec, node_t *declr) {
 void analyse_funcdef_is_declnspec_declr(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
 	push_function_symbol(declr, SYMBOL_BIND_GLOBAL);
+	/* exit function definition scope */
+	active_function.ret_node = NULL;
+	active_function.declr_node = NULL;
 }
 
 
@@ -443,9 +446,7 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 }
 
 void analyse_enumorlist_is_enumor(node_t *root) {
-	node_t *enumor = root->last_child;
-
-	logd("enumor_value:%d\n", root->eni.enumor_value);
+	node_t *enumor = root->eni.last_child;
 
 	if(enumor == HEAD_OF(root)) {
 		if(enumor->eni.enumor_value_setted) {
@@ -1004,7 +1005,7 @@ void analyse_typename_is_declnspec_abstdeclr(node_t *root) {
  ************/
 /* IdList -> ID ... */
 void analyse_idlist_is_id(node_t *root) {
-	node_t *idnode = root->last_child;
+	node_t *idnode = root->eni.last_child;
 	idnode->dt = convert_btype_to_pointer(BT_INT);
 }
 
@@ -1026,7 +1027,6 @@ void backward_analyse_funcarglist(node_t *root) {
 		func_arg_t *fa = zalloc(sizeof(func_arg_t));
 		fa->dt = head->dt;
 		fa->id = head->id;
-		fa->origin = head;
 
 		*pfa = fa;
 		pfa = &(fa->next);
@@ -1510,7 +1510,6 @@ int __attribute__((always_inline)) getbits_32 (void *p, off_t off, size_t size) 
  *********/
 
 void analyse_exp_is_id(node_t *root) {
-	// FIXME
 	node_t *idnode = get_child_node_w(root, ID);
 	char *id = idnode->id;
 	ident_info_t *pii = find_ident(id);
@@ -1523,6 +1522,7 @@ void analyse_exp_is_id(node_t *root) {
 
 	root->dt = pii->dt;
 
+	root->pii = pii;
 	FLAG_OF(root) = pii->e_flags;
 	VAL_OF(root) = pii->e_val;
 }
@@ -1535,10 +1535,7 @@ void analyse_exp_is_num(node_t *root) {
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 	FLAG_OF(root).cont = EF_CONST_VALUE;
 
-	if(BT_OF(numnode) == BT_INT32)
-		VAL_OF(root).i32 = VAL_OF(numnode).i32;
-	else
-		VAL_OF(root).f32 = VAL_OF(numnode).f32;
+	VAL_OF(root) = VAL_OF(numnode);
 }
 
 void analyse_exp_is_string_list(node_t *root) {

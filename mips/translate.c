@@ -48,8 +48,6 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	node_t *compst = get_child_node_w(root, CompSt);
 	node_t *declr = get_child_node_w(root, Declr);
 
-	enter_scope();
-
 	sym_t *sym = zalloc(sizeof(sym_t));
 
 	sym->name = declr->id;
@@ -63,8 +61,6 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_FUNC);
 
 	symtab_append(sym);
-
-	leave_scope();
 }
 
 void mips_translate_exp_is_string(node_t *root) {
@@ -119,6 +115,18 @@ static node_handler_t mips_translate_handler[] = {
 };
 
 #define NR_HANDLER ( sizeof(mips_translate_handler) / sizeof(mips_translate_handler[0]) )
+
+void mips_translate_exp(node_t *root) {
+	node_t *head = HEAD_OF(root);
+
+	while(head) {
+		if(head->token == Exp)
+			mips_translate_exp(head);
+		head = head->sibling;
+	}
+
+	mips_translate_node(root);
+}
 
 void mips_translate_node(node_t *root) {
 	int prod = root->production;

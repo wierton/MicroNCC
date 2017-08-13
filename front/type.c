@@ -1,14 +1,13 @@
 #include "front-com.h"
 
-//firstly need a pool for memory alloc
+/* firstly need a pool for memory alloc */
 
-#define MAX_SIZE 1000000
+/* FIXME:
+ *   refactor this module
+ * note: finish `refactor_type_system` and merge it
+ * */
 
 static type_t *basic_type_array = NULL;
-
-void print_spec(type_t *type);
-type_t *register_type_declnspec(node_t *root);
-
 
 //
 //----------------------------------------------------------------
