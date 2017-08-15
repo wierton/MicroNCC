@@ -29,15 +29,15 @@ section_t *_strtab		= NULL;
 section_t all_sections[] ={
 /*  |ELF_ENTRY        |         |name        |sh_type       |sh_entsize |sh_flags                  |align|important| */
 	[ELF_SEC_TEXT]     = DEF_SEC(".text",     SHT_PROGBITS, 0,           SHF_ALLOC | SHF_EXECINSTR, 16,   true),
-	[ELF_SEC_BSS]      = DEF_SEC(".bss",      SHT_NOBITS,   0,           SHF_ALLOC | SHF_WRITE,     4,    true),
-	[ELF_SEC_DATA]     = DEF_SEC(".data",     SHT_PROGBITS, 0,           SHF_ALLOC | SHF_WRITE,     4,    true),
+	[ELF_SEC_BSS]      = DEF_SEC(".bss",      SHT_NOBITS,   0,           SHF_ALLOC | SHF_WRITE,     16,    true),
+	[ELF_SEC_DATA]     = DEF_SEC(".data",     SHT_PROGBITS, 0,           SHF_ALLOC | SHF_WRITE,     16,    true),
 /*  |ELF_ENTRY        |         |name        |sh_type       |sh_entsize       |sh_flags  |align|important| */
-	[ELF_SEC_RODATA]   = DEF_SEC(".rodata",   SHT_PROGBITS, 0,                 SHF_ALLOC, 4,    true),
-	[ELF_SEC_REL_DATA] = DEF_SEC(".rel.data", SHT_REL,      sizeof(Elf32_Rel), SHF_NONE,  0,    false),
-	[ELF_SEC_REL_TEXT] = DEF_SEC(".rel.text", SHT_REL,      sizeof(Elf32_Rel), SHF_NONE,  0,    false),
-	[ELF_SEC_SHSTRTAB] = DEF_SEC(".shstrtab", SHT_STRTAB,   0,                 SHF_NONE,  0,    true),
-	[ELF_SEC_SYMTAB]   = DEF_SEC(".symtab",   SHT_SYMTAB,   sizeof(Elf32_Sym), SHF_NONE,  0,    true),
-	[ELF_SEC_STRTAB]   = DEF_SEC(".strtab",   SHT_STRTAB,   0,                 SHF_NONE,  0,    true),
+	[ELF_SEC_RODATA]   = DEF_SEC(".rodata",   SHT_PROGBITS, 0,                 SHF_ALLOC, 16,   true),
+	[ELF_SEC_REL_DATA] = DEF_SEC(".rel.data", SHT_REL,      sizeof(Elf32_Rel), SHF_NONE,  4,    false),
+	[ELF_SEC_REL_TEXT] = DEF_SEC(".rel.text", SHT_REL,      sizeof(Elf32_Rel), SHF_NONE,  4,    false),
+	[ELF_SEC_SHSTRTAB] = DEF_SEC(".shstrtab", SHT_STRTAB,   0,                 SHF_NONE,  1,    true),
+	[ELF_SEC_SYMTAB]   = DEF_SEC(".symtab",   SHT_SYMTAB,   sizeof(Elf32_Sym), SHF_NONE,  4,    true),
+	[ELF_SEC_STRTAB]   = DEF_SEC(".strtab",   SHT_STRTAB,   0,                 SHF_NONE,  1,    true),
 };
 
 

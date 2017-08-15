@@ -133,7 +133,7 @@ extern int yydebug;
     FLOAT = 343,
     DOUBLE = 344,
     VOID = 345,
-    TypeQulfr = 346,
+    QulfrClass = 346,
     EQUOP = 347,
     RELOP = 348,
     UNARYOP = 349,

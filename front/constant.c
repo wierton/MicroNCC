@@ -21,7 +21,7 @@
 #define CASE_DIV(type, field, op)						\
 	case type:											\
 		if(VAL_OF(EXP_2).field == 0) {					\
-			FLAG_OF(ROOT).cont = EF_VAR_VALUE;			\
+			FLAG_OF(ROOT).cont = false;			\
 			report_error("divided by zero");			\
 		} else {										\
 			VAL_OF(ROOT).i32 = VAL_OF(EXP_1).field op VAL_OF(EXP_2).field;	\
@@ -50,19 +50,19 @@
 /* HEAD */
 #define UNARY_HANDLER_HEAD								\
 	node_t *EXP_1 = get_child_node_w(ROOT, Exp);		\
-	if(FLAG_OF(EXP_1).cont != EF_CONST_VALUE) {			\
+	if(FLAG_OF(EXP_1).cont != true) {			\
 		return;											\
 	} else {											\
-		FLAG_OF(ROOT).cont = EF_CONST_VALUE;			\
+		FLAG_OF(ROOT).cont = true;			\
 	}
 
 #define BINARY_HANDLER_HEAD										\
 	node_t *EXP_1 = get_child_node_w(ROOT, Exp);				\
 	node_t *EXP_2 = get_child_node_with_skip_w(ROOT, Exp, 1);	\
-	if(FLAG_OF(EXP_1).cont != EF_CONST_VALUE || FLAG_OF(EXP_2).cont != EF_CONST_VALUE) {	\
+	if(FLAG_OF(EXP_1).cont != true || FLAG_OF(EXP_2).cont != true) {	\
 		return;													\
 	} else {													\
-		FLAG_OF(ROOT).cont = EF_CONST_VALUE;					\
+		FLAG_OF(ROOT).cont = true;					\
 	}
 
 #define RELOP_HANDLER_HEAD BINARY_HANDLER_HEAD
@@ -177,7 +177,7 @@ void compress_constant(node_t *root) {
 
 	if(handler) handler(root);
 
-	if(FLAG_OF(root).cont == EF_CONST_VALUE) {
+	if(FLAG_OF(root).cont == true) {
 		/* cut child nodes */
 		root->production = AST_Exp_is_NUM;
 

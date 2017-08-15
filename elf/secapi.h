@@ -37,6 +37,8 @@
 */
 
 
+/* .bss */
+uint32_t bss_append(void *p, size_t size);
 
 /* .data */
 uint32_t data_append(void *p, size_t size);

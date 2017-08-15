@@ -49,35 +49,35 @@ void leave_scope() {
 	logd2("exit a inner action scope, scope_depth resumed: %d --> %d\n", scope_depth, scope_depth - 1);
 	scope_depth --;
 
-	ident_element_t *ie = array_pop(scope_head_arr);
+	ident_element_t *pie = array_pop(scope_head_arr);
 
-	while(ie) {
-		ident_element_t *prev_ie = ie->prev;
-		ident_element_t *next_ie = ie->next;
+	while(pie) {
+		ident_element_t *prev_ie = pie->prev;
+		ident_element_t *next_ie = pie->next;
 
 		prev_ie->next = next_ie;
 		next_ie->prev = prev_ie;
 
-		free(ie);
+		free(pie);
 
-		ie = ie->down;
+		pie = pie->down;
 	}
 }
 
 
-void push_ident(char *id, ident_info_t *ii) {
+void push_ident(char *id, ident_info_t *pii) {
 
 	/* push into scope head */
 	assert(scope_depth < array_size(scope_head_arr));
 
-	ident_element_t *ie = zalloc(sizeof(ident_element_t));
+	ident_element_t *pie = zalloc(sizeof(ident_element_t));
 
-	ie->key = id;
-	ie->ii = ii;
-	ie->scope_depth = scope_depth;
+	pie->key = id;
+	pie->pii = pii;
+	pie->scope_depth = scope_depth;
 
-	ie->down = scope_head_arr[scope_depth];
-	scope_head_arr[scope_depth] = ie;
+	pie->down = scope_head_arr[scope_depth];
+	scope_head_arr[scope_depth] = pie;
 
 
 	/* push into bucket */
@@ -90,12 +90,12 @@ void push_ident(char *id, ident_info_t *ii) {
 	/*  prev_ie  -->  ie  -->  tail   */
 
 	/* set next pointer */
-	prev_ie->next = ie;
-	ie->next = tail;
+	prev_ie->next = pie;
+	pie->next = tail;
 
 	/* set prev pointer */
-	ie->prev = prev_ie;
-	tail->prev = ie;
+	pie->prev = prev_ie;
+	tail->prev = pie;
 }
 
 
@@ -120,11 +120,11 @@ ident_element_t *ie_find_ident(char *id) {
 ident_info_t *find_ident(char *id) {
 	logd2("upper caller tries to find ident @%d'%s'\n", scope_depth, id);
 
-	ident_element_t *ie = ie_find_ident(id);
+	ident_element_t *pie = ie_find_ident(id);
 
-	if(ie) {
+	if(pie) {
 		logd2("the ident @%d'%s' has been found\n", scope_depth, id);
-		return ie->ii;
+		return pie->pii;
 	} else {
 		logd2("the ident @%d'%s' hasn't been pushed into hash table\n", scope_depth, id);
 		return NULL;
@@ -132,13 +132,13 @@ ident_info_t *find_ident(char *id) {
 }
 
 bool is_ident_declared(char *id) {
-	ident_element_t *ie = ie_find_ident(id);
+	ident_element_t *pie = ie_find_ident(id);
 
-	if(!ie) return false;
+	if(!pie) return false;
 
-	assert(ie->scope_depth <= scope_depth);
+	assert(pie->scope_depth <= scope_depth);
 
-	if(ie->scope_depth == scope_depth)
+	if(pie->scope_depth == scope_depth)
 		return true;
 	else
 		return false;
@@ -146,20 +146,22 @@ bool is_ident_declared(char *id) {
 
 
 /* push ident into scope */
-void push_unique_ident(char *id, ident_info_t *ii) {
-	logd2("push a new ident into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format(ii->dt));
+void push_unique_ident(char *id, ident_info_t *pii) {
+	logd2("push a new ident into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format(pii->dt));
+
+	if(pii->origin) pii->origin->pii = pii;
 
 	ident_element_t *pie = ie_find_ident(id);
 
 	/* there are no weak or strong symbols in compiling term */
 	if(pie != NULL && pie->scope_depth == scope_depth) {
-		error_at(ii->origin, "redefinition of identifier '%s'", id);
-		note_at(pie->ii->origin, "previous definition here");
+		error_at(pii->origin, "redefinition of identifier '%s'", id);
+		note_at(pie->pii->origin, "previous definition here");
 
 		return;
 	}
 
-	push_ident(id, ii);	
+	push_ident(id, pii);	
 }
 
 

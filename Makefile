@@ -17,6 +17,7 @@ all: $(COMPILER)
 TESTCASE := test/asm.c
 
 include Makefile.build
+include sample/Makefile.part
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))
 
 $(foreach part,$(ALL_PARTS),$(eval $(part): $($(part)_PART_OBJ)))

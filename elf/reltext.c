@@ -2,29 +2,15 @@
 #include "elfio.h"
 
 /*
-#define R_MIPS_16		1	 Direct 16 bit 
-#define R_MIPS_32		2	 Direct 32 bit 
-#define R_MIPS_REL32	3	 PC relative 32 bit 
-
-#define R_MIPS_26		4	 Direct 26 bit shifted 
-			target address
-
-#define R_MIPS_HI16		5	 High 16 bit 
-#define R_MIPS_LO16		6	 Low 16 bit 
-			static data
-
-#define R_MIPS_GPREL16	7	 GP relative 16 bit 
-#define R_MIPS_LITERAL	8	 16 bit literal entry 
-#define R_MIPS_GOT16	9	 16 bit GOT entry 
-#define R_MIPS_PC16		10	 PC relative 16 bit 
-#define R_MIPS_CALL16	11	 16 bit GOT entry for function 
-#define R_MIPS_GPREL32	12	 GP relative 32 bit 
-
-typedef struct {
-	Elf32_Addr	r_offset;		Address
-	Elf32_Word	r_info;			Relocation type and symbol index
-} Elf32_Rel;
-
+ * sample *
+ *
+ * [ function call ]
+ * 0c000000    jal 0 <static_func>  |  R_MIPS_26 .text(static_func)
+ *
+ * 0c000000    jal 0 <static_func>  |  R_MIPS_26 nonstatic_func
+ * 0c000000    jal 0 <static_func>  |  R_MIPS_26 undefined_func
+ * 0c000000    jal 0 <static_func>  |  R_MIPS_26 declared_func
+ *
 */
 
 uint32_t getpc();

@@ -201,7 +201,7 @@ ins_t mips_single_instruction() {
 	ins.val = mips_decode_handler[opv->it_type](opv);
 
 	erase_blank();
-	if(*ins_p == ';' || *ins_p == '\n') {
+	if(*ins_p == ';' || *ins_p == '\n' || *ins_p == ' ') {
 		ins_p ++;
 	}
 

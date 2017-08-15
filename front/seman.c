@@ -9,7 +9,7 @@ active_function_t active_function;
 /* alloc a new ident descriptor */
 ident_info_t *new_ident(int syminfo, type_t *dt, node_t *origin) {
 	ident_info_t *pii = zalloc(sizeof(ident_info_t));
-	pii->syminfo = syminfo;
+	pii->st_info = syminfo;
 	pii->dt      = dt;
 	pii->origin  = origin;
 	return pii;
@@ -69,8 +69,8 @@ void push_function_symbol(node_t *declr, int bind_attr) {
 	 */
 
 	bool prev_duplicated_id_is_funcdef = \
-		ST_TYPE(ii->syminfo) == SYMBOL_TYPE_FUNC 
-		&& ST_BIND(ii->syminfo) == SYMBOL_BIND_GLOBAL;
+		ST_TYPE(ii->st_info) == SYMBOL_TYPE_FUNC 
+		&& ST_BIND(ii->st_info) == SYMBOL_BIND_GLOBAL;
 	
 	if(prev_duplicated_id_is_funcdef
 	&& bind_attr == SYMBOL_BIND_GLOBAL) {
@@ -96,7 +96,7 @@ void push_function_symbol(node_t *declr, int bind_attr) {
 
 		ii->origin = declr;
 		ii->dt = declr->dt;
-		ii->syminfo = ST_INFO(bind_attr, SYMBOL_TYPE_FUNC);
+		ii->st_info = ST_INFO(bind_attr, SYMBOL_TYPE_FUNC);
 		return;
 	}
 
@@ -128,11 +128,11 @@ void push_function_symbol(node_t *declr, int bind_attr) {
 	 * function declaration vs. function declaration
 	 *                          ^^^^^^^^^^^^^^^^^^^^
 	 * */
-	if(ST_BIND(ii->syminfo) == SYMBOL_BIND_DECL) {
+	if(ST_BIND(ii->st_info) == SYMBOL_BIND_DECL) {
 		/* update this identifier */
 		ii->origin = declr;
 		ii->dt = declr->dt;
-		ii->syminfo = ST_INFO(bind_attr, SYMBOL_TYPE_FUNC);
+		ii->st_info = ST_INFO(bind_attr, SYMBOL_TYPE_FUNC);
 	}
 }
 
@@ -323,7 +323,7 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
  *****************/
 
 void backward_analyse_initordeclr_is_declr(node_t *root) {
-	if(QUALIFIER_OF(root) == QulfrTypedef) {
+	if(QUALIFIER_OF(root) == ClassTypedef) {
 		char *redef_id = stradd(".rd.", root->id);
 		push_unique_ident(redef_id, new_ident(0, root->dt, root));
 		free(redef_id);
@@ -341,7 +341,7 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 
 
 void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
-	if(QUALIFIER_OF(root) == QulfrTypedef) {
+	if(QUALIFIER_OF(root) == ClassTypedef) {
 		error_at(root, "illegal initilizer for typedef statement (only variables can be initilzied)");
 		return;
 	}
@@ -403,13 +403,12 @@ void analyse_enumor_is_id(node_t *root) {
 	/* alloc a new `ident_info` and set each field */
 	ident_info_t *pii = new_ident(0, int_type, root);
 	pii->e_flags.lrv  = EF_RIGHT_VALUE;
-	pii->e_flags.cont = EF_CONST_VALUE;
+	pii->e_flags.cont = true;
 
 	decrease_scope_depth();
 	push_unique_ident(root->id, pii);
 	increase_scope_depth();
-	/* bind pii */
-	root->pii = pii;
+	/* enumor value */
 	root->eni.enumor_value_setted = false;
 }
 
@@ -419,7 +418,7 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 	root->id = get_child_node_w(root, ID)->id;
 
 	int rel = get_type_relation(BT_OF(exp), BT_OF(exp));
-	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
+	if(FLAG_OF(exp).cont == true) {
 		if(rel & TR_BITOP) {
 			VAL_OF(root).i32 = VAL_OF(exp).i32;
 		} else {
@@ -434,14 +433,13 @@ void analyse_enumor_is_id_assign_exp(node_t *root) {
 	/* alloc a new `ident_info` and set each field */
 	ident_info_t *pii = new_ident(0, int_type, root);
 	pii->e_flags.lrv  = EF_RIGHT_VALUE;
-	pii->e_flags.cont = EF_CONST_VALUE;
+	pii->e_flags.cont = true;
 	pii->e_val.i32    = VAL_OF(exp).i32;
 
 	decrease_scope_depth();
 	push_unique_ident(root->id, pii);
 	increase_scope_depth();
-	/* bind pii */
-	root->pii = pii;
+	/* enumor value */
 	root->eni.enumor_value_setted = true;
 }
 
@@ -518,24 +516,24 @@ void analyse_declnspec_is_typespec_declnspec(node_t *root) {
 	}
 }
 
-void analyse_declnspec_is_typequlfr(node_t *root) {
+void analyse_declnspec_is_qulfrclass(node_t *root) {
 	/* default dt and ct, transmit ex */
-	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
+	node_t *qulfrclass = get_child_node_w(root, QulfrClass);
 	/* ex records combine qulfr */
-	QUALIFIER_OF(root) = QUALIFIER_OF(typequlfr);
+	QUALIFIER_OF(root) = QUALIFIER_OF(qulfrclass);
 	/* set to combinable type */
 	root->eni.combine_type = CT_VALID;
 	/* default to be int32 if no typespec found */
 	root->dt = convert_btype_to_pointer(BT_INT32);
 }
 
-void analyse_declnspec_is_typequlfr_declnspec(node_t *root) {
+void analyse_declnspec_is_qulfrclass_declnspec(node_t *root) {
 	// transmit dt and ct and combine qulfr
 	// FIXME:invalid combination of qualifier
-	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
+	node_t *qulfrclass = get_child_node_w(root, QulfrClass);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 
-	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(typequlfr), QUALIFIER_OF(declnspec));
+	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(qulfrclass), QUALIFIER_OF(declnspec));
 
 	root->eni.combine_type = declnspec->eni.combine_type;
 	root->dt = declnspec->dt;
@@ -553,15 +551,15 @@ void analyse_starlist_is_mult(node_t *root) {
 	root->eni.bkt = &(root->dt->dt);
 }
 
-void analyse_starlist_is_mult_typequlfrlist(node_t *root) {
-	// StarList -> MULT TypeQulfrList
+void analyse_starlist_is_mult_qulfrclasslist(node_t *root) {
+	// StarList -> MULT QulfrClassList
 	// init pl, transmit qulfr
-	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
+	node_t *qulfrclasslist = get_child_node_w(root, QulfrClassList);
 	// alloc a type pointer
 	root->dt = new_btype(BT_POINTER);
 	root->eni.bkt = &(root->dt->dt);
 	// transmit qulfr
-	QUALIFIER_OF(root) = QUALIFIER_OF(typequlfrlist);
+	QUALIFIER_OF(root) = QUALIFIER_OF(qulfrclasslist);
 }
 
 void analyse_starlist_is_mult_starlist(node_t *root) {
@@ -578,11 +576,11 @@ void analyse_starlist_is_mult_starlist(node_t *root) {
 	QUALIFIER_OF(root) = QUALIFIER_OF(starlist);// transmit qualifier
 }
 
-void analyse_starlist_is_mult_typequlfrlist_starlist(node_t *root) {
-	// StarList -> MULT TypeQulfrList StarList
+void analyse_starlist_is_mult_qulfrclasslist_starlist(node_t *root) {
+	// StarList -> MULT QulfrClassList StarList
 	// inc pl, combine qulfr
 	node_t *starlist = get_child_node_w(root, StarList);
-	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
+	node_t *qulfrclasslist = get_child_node_w(root, QulfrClassList);
 	root->dt = new_btype(BT_POINTER);
 	if(starlist->dt) {
 		root->dt->dt = starlist->dt;
@@ -590,24 +588,24 @@ void analyse_starlist_is_mult_typequlfrlist_starlist(node_t *root) {
 	} else {
 		root->eni.bkt = &(root->dt->dt);
 	}
-	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(starlist), QUALIFIER_OF(typequlfrlist)); // combine qulfr
+	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(starlist), QUALIFIER_OF(qulfrclasslist)); // combine qulfr
 }
 
 
 
 /*******************
- *  TypeQulfrList  *
+ *  QulfrClassList  *
  *******************/
-void analyse_typequlfrlist_is_typequlfr(node_t *root) {
+void analyse_qulfrclasslist_is_qulfrclass(node_t *root) {
 	// cv.ex records qulfr
-	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
-	QUALIFIER_OF(root) = QUALIFIER_OF(typequlfr);
+	node_t *qulfrclass = get_child_node_w(root, QulfrClass);
+	QUALIFIER_OF(root) = QUALIFIER_OF(qulfrclass);
 }
 
-void analyse_typequlfrlist_is_typequlfrlist_typequlfr(node_t *root) {
-	node_t *typequlfr = get_child_node_w(root, TypeQulfr);
-	node_t *typequlfrlist = get_child_node_w(root, TypeQulfrList);
-	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(typequlfr), QUALIFIER_OF(typequlfrlist));
+void analyse_qulfrclasslist_is_qulfrclasslist_qulfrclass(node_t *root) {
+	node_t *qulfrclass = get_child_node_w(root, QulfrClass);
+	node_t *qulfrclasslist = get_child_node_w(root, QulfrClassList);
+	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(qulfrclass), QUALIFIER_OF(qulfrclasslist));
 }
 
 
@@ -668,7 +666,7 @@ void analyse_directdeclr_is_lp_declr_rp(node_t *root) {
 }
 
 int check_array_subscript_is_constant(node_t *exp) {
-	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
+	if(FLAG_OF(exp).cont == true) {
 		int rel = get_type_relation(BT_OF(exp), BT_INT);
 		if(rel & TR_BITOP) {
 			return VAL_OF(exp).i32;
@@ -1147,6 +1145,7 @@ void analyse_compspec_is_comptype_lc_rc(node_t *root) {
 	}
 }
 
+
 /* CompSpec -> CompType { CompDeclnList } */
 /* CompSpec -> CompType ID { CompDeclnList }  ==>  [ENTRY] */
 void analyse_compspec_is_comptype_compdeclnlist(node_t *root) {
@@ -1167,12 +1166,10 @@ void analyse_compspec_is_comptype_compdeclnlist(node_t *root) {
 
 	/* init some data, top down */
 	cdlist->eni.puf = &(dt->uf);
-	cdlist->eni.in_union = is_union;
-	cdlist->eni.off = 0;
 	/* backward analyse cdlist */
 	backward_analysis(cdlist);
 
-	dt->w = (cdlist->eni.bw + 7) / 8;
+	backfill_uos_offset(dt);
 
 	/* leave setted scope */
 	leave_scope();
@@ -1195,19 +1192,15 @@ void analyse_compspec_is_comptype_compdeclnlist(node_t *root) {
  * CompDeclrList -> CompDeclr ...
  */
 void backward_analyse_comp_list(node_t *root) {
-	bool in_union = root->eni.in_union;
-	int offset = root->eni.off;
-	size_t size = 0;
-
 	/* init puf */
 	uos_field_t **puf = root->eni.puf;
 
 	node_t *head = HEAD_OF(root);
 	while(head) {
 		/* fill each CompDecln->in_union and off */
+
+		/* top-down */
 		head->eni.puf = puf;
-		head->eni.in_union = root->eni.in_union;
-		head->eni.off = offset;
 
 		/* backward analyse compdecln */
 		backward_analysis(head);
@@ -1215,19 +1208,10 @@ void backward_analyse_comp_list(node_t *root) {
 		/* reset puf */
 		puf = head->eni.puf;
 
-		/* TODO: may round to 2^n */
-		if(in_union) {
-			if(head->eni.bw > size)
-				size = head->eni.bw;
-		} else {
-			offset += head->eni.bw;
-			size += head->eni.bw;
-		}
-
 		head = head->sibling;
 	}
 
-	root->eni.bw = size;
+	/* bottom-up */
 	root->eni.puf = puf;
 }
 
@@ -1250,8 +1234,7 @@ void analyse_compdecln_is_declnspec(node_t *root) {
 
 /* backward: CompDecln -> DeclnSpec SEMI */
 void backward_analyse_compdecln_is_declnspec(node_t *root) {
-	// FIXME !!!
-	/* count anonymous struct/union */
+	/* anonymous struct/union */
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 
 	if(BT_OF(declnspec) != BT_STRUCT
@@ -1263,23 +1246,18 @@ void backward_analyse_compdecln_is_declnspec(node_t *root) {
 
 	node_t *compspec = find_child_node_w(root, CompSpec);
 
-	node_t *comptype = get_child_node_w(compspec, CompType);
-	bool is_union = (comptype->child->token == UNION);
+	backward_analysis(compspec);
 
-	node_t *cdlist = get_child_node_w(compspec, CompDeclnList);
+	uos_field_t *uf = zalloc(sizeof(uos_field_t));
 
-	/* top down */
-	cdlist->eni.puf = root->eni.puf;
-	cdlist->eni.in_union = is_union;
-	cdlist->eni.off = root->eni.off;
+	uf->id = NULL;
+	uf->dt = compspec->dt;
+	uf->next = NULL;
 
-	backward_analysis(cdlist);
-
+	/* backfill */
+	*(root->eni.puf) = uf;
 	/* bottom up */
-	root->eni.puf = cdlist->eni.puf;
-	root->eni.bw = cdlist->eni.bw;
-
-	root->dt = declnspec->dt;
+	root->eni.puf = &(uf->next);
 }
 
 /* backward: CompDecln -> DeclnSpec CompDeclrList SEMI */
@@ -1288,9 +1266,7 @@ void backward_analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
 	node_t *compdeclrlist = get_child_node_w(root, CompDeclrList);
 
 	/* top down */
-	compdeclrlist->eni.in_union = root->eni.in_union;
 	compdeclrlist->eni.puf = root->eni.puf;
-	compdeclrlist->eni.off = root->eni.off;
 
 	/* top-down analyse CompDeclrList */
 	backward_analysis(compdeclrlist);
@@ -1331,20 +1307,19 @@ void analyse_compdecln_is_declnspec_compdeclrlist(node_t *root) {
  *  CompDeclr  *
  ***************/
 
+
 void backward_analyse_compdeclr_is_declr(node_t *root) {
-	uos_field_t *uf = malloc(sizeof(uos_field_t));
+	uos_field_t *uf = zalloc(sizeof(uos_field_t));
 
 	uf->id = root->id;
 	uf->dt = root->dt;
-	uf->bw = root->dt->w * 8;
-	uf->off = root->eni.off;
 	uf->next = NULL;
 
 	/* backfill */
 	*(root->eni.puf) = uf;
 	/* bottom up */
+	root->eni.bw = 0;
 	root->eni.puf = &(uf->next);
-	root->eni.bw = uf->bw;
 
 	push_unique_ident(uf->id, new_ident(0, uf->dt, root));
 }
@@ -1352,13 +1327,14 @@ void backward_analyse_compdeclr_is_declr(node_t *root) {
 
 void backward_analyse_compdeclr_is_colon_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
+
 	/* bottom up */
-	if(FLAG_OF(exp).cont != EF_CONST_VALUE) {
-		error_at(exp, "with of '%s' exceeds its type", ID_OF(root));
+	if(FLAG_OF(exp).cont != true) {
+		error_at(exp, "with of '%s' not an integer constant", ID_OF(root));
 		root->eni.bw = 0;
 	} else if(VAL_OF(exp).i32 > root->dt->w * 8) {
-		error_at(exp, "with of '%s' not an integer constant", ID_OF(root));
-		root->eni.bw = root->dt->w * 8;
+		error_at(exp, "with of '%s' exceeds its type", ID_OF(root));
+		root->eni.bw = 0;
 	} else {
 		root->eni.bw = VAL_OF(exp).i32;
 	}
@@ -1367,6 +1343,12 @@ void backward_analyse_compdeclr_is_colon_exp(node_t *root) {
 void backward_analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 	backward_analyse_compdeclr_is_declr(root);
 	backward_analyse_compdeclr_is_colon_exp(root);
+
+
+	if(!IS_VALUE_TYPE(BT_OF(root))) {
+		node_t *colon = get_child_node_w(root, COLON);
+		error_at(colon, "bit-field '%s' has invalid type", root->id);
+	}
 
 	uos_field_t uf;
 	( (uos_field_t *)( ( (void *)root->eni.puf ) - ( (uintptr_t)&(uf.next) - (uintptr_t)&uf ) ) )->bw = root->eni.bw;
@@ -1533,7 +1515,7 @@ void analyse_exp_is_num(node_t *root) {
 	root->dt = numnode->dt;
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
-	FLAG_OF(root).cont = EF_CONST_VALUE;
+	FLAG_OF(root).cont = true;
 
 	VAL_OF(root) = VAL_OF(numnode);
 }
@@ -1555,7 +1537,7 @@ void analyse_exp_is_literal(node_t *root) {
 	root->dt = convert_btype_to_pointer(BT_INT8);
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
-	FLAG_OF(root).cont = EF_CONST_VALUE;
+	FLAG_OF(root).cont = true;
 
 	VAL_OF(root).i8 = VAL_OF(charnode).i8;
 }
@@ -1834,49 +1816,6 @@ int analyse_unary_operator(node_t *root, int vrel) {
 
 }
 
-#define CALCULATE_CONSTANT_UNARY_EXPRESSION(root, exp, op) do {	\
-	switch(BT_OF(exp)) {								\
-		case BT_INT8:									\
-			VAL_OF(root).i8  = op VAL_OF(exp).i8;		\
-			break;										\
-		case BT_UINT8:									\
-			VAL_OF(root).u8  = op VAL_OF(exp).u8;		\
-			break;										\
-		case BT_INT16:									\
-			VAL_OF(root).i16 = op VAL_OF(exp).i16;		\
-			break;										\
-		case BT_UINT16:									\
-			VAL_OF(root).u16 = op VAL_OF(exp).u16;		\
-			break;										\
-		case BT_INT32:									\
-			VAL_OF(root).i32 = op VAL_OF(exp).i32;		\
-			break;										\
-		case BT_UINT32:									\
-			VAL_OF(root).u32 = op VAL_OF(exp).u32;		\
-			break;										\
-		case BT_INT64:									\
-			VAL_OF(root).i64 = op VAL_OF(exp).i64;		\
-			break;										\
-		case BT_UINT64:									\
-			VAL_OF(root).u64 = op VAL_OF(exp).u64;		\
-			break;										\
-		case BT_FLOAT32:								\
-			VAL_OF(root).f32 = op VAL_OF(exp).f32;		\
-			break;										\
-		case BT_FLOAT64:								\
-			VAL_OF(root).f64 = op VAL_OF(exp).f64;		\
-			break;										\
-		case BT_INT:									\
-			VAL_OF(root).i32 = op VAL_OF(exp).i32;		\
-			break;										\
-		case BT_FLOAT:									\
-			VAL_OF(root).f32 = op VAL_OF(exp).f32;		\
-			break;										\
-		default:										\
-			assert(0);									\
-	}													\
-} while(0)
-
 /*  +a */
 void analyse_exp_is_plus_exp(node_t *root) {
 	analyse_unary_operator(root, TR_ADD_SUB);
@@ -1885,11 +1824,7 @@ void analyse_exp_is_plus_exp(node_t *root) {
 
 /*  -a */
 void analyse_exp_is_minus_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-	if(analyse_unary_operator(root, TR_ADD_SUB) < 0) return;
-
-	if(FLAG_OF(exp).cont == EF_CONST_VALUE) {
-	}
+	analyse_unary_operator(root, TR_ADD_SUB);
 }
 
 /*  ~a */
@@ -2198,18 +2133,18 @@ static node_handler_t analyse_function[] = {
 	/* Declaration Specifier */
 	[AST_DeclnSpec_is_TypeSpec] = analyse_declnspec_is_typespec,
 	[AST_DeclnSpec_is_TypeSpec_DeclnSpec] = analyse_declnspec_is_typespec_declnspec,
-	[AST_DeclnSpec_is_TypeQulfr] = analyse_declnspec_is_typequlfr,
-	[AST_DeclnSpec_is_TypeQulfr_DeclnSpec] = analyse_declnspec_is_typequlfr_declnspec,
+	[AST_DeclnSpec_is_QulfrClass] = analyse_declnspec_is_qulfrclass,
+	[AST_DeclnSpec_is_QulfrClass_DeclnSpec] = analyse_declnspec_is_qulfrclass_declnspec,
 
 	/* StarList */
 	[AST_StarList_is_MULT] = analyse_starlist_is_mult,
-	[AST_StarList_is_MULT_TypeQulfrList] = analyse_starlist_is_mult_typequlfrlist,
+	[AST_StarList_is_MULT_QulfrClassList] = analyse_starlist_is_mult_qulfrclasslist,
 	[AST_StarList_is_MULT_StarList] = analyse_starlist_is_mult_starlist,
-	[AST_StarList_is_MULT_TypeQulfrList_StarList] = analyse_starlist_is_mult_typequlfrlist_starlist,
+	[AST_StarList_is_MULT_QulfrClassList_StarList] = analyse_starlist_is_mult_qulfrclasslist_starlist,
 
-	/* TypeQulfr */
-	[AST_TypeQulfrList_is_TypeQulfr] = analyse_typequlfrlist_is_typequlfr,
-	[AST_TypeQulfrList_is_TypeQulfrList_TypeQulfr] = analyse_typequlfrlist_is_typequlfrlist_typequlfr,
+	/* QulfrClass */
+	[AST_QulfrClassList_is_QulfrClass] = analyse_qulfrclasslist_is_qulfrclass,
+	[AST_QulfrClassList_is_QulfrClassList_QulfrClass] = analyse_qulfrclasslist_is_qulfrclasslist_qulfrclass,
 
 	/* Declarator */
 	[AST_Declr_is_StarList_DirectDeclr] = analyse_declr_is_starlist_directdeclr,
@@ -2480,15 +2415,24 @@ void test_type_system() {
 
 
 		{CompSpec, "struct A {int a, b;};", "struct:8 {\n  int a:0:32, b:32:32;\n}"},
+		{CompSpec, "struct A {int a:1, b;};", "struct:8 {\n  int a:0:1, b:32:32;\n}"},
+		{CompSpec, "struct A {int a:1, b:1, c:30;};", "struct:4 {\n  int a:0:1, b:1:1, c:2:30;\n}"},
+		{CompSpec, "struct A {int a:1, b:1; int c:30;};", "struct:4 {\n  int a:0:1, b:1:1, c:2:30;\n}"},
+		{CompSpec, "struct A { union { int a:3; }; int b:3; };", "struct:2 {\n  union:1 {\n    int a:0:3;\n  } (null):0:8;\n  int b:8:3;\n}"},
+		{CompSpec, "struct A { struct { int a:3; }; int b:3; };", "struct:2 {\n  struct:1 {\n    int a:0:3;\n  } (null):0:8;\n  int b:8:3;\n}"},
+		{CompSpec, "struct A { union { int a:3; char b; } x; int b:3; };", "struct:2 {\n  union:1 {\n    int a:0:3;\n    char b:0:8;\n  } x:0:8;\n  int b:8:3;\n}"},
+		{CompSpec, "struct A { struct { int _a:3; char b; } x; int c:3; };", "struct:4 {\n  struct:2 {\n    int _a:0:3;\n    char b:8:8;\n  } x:0:16;\n  int c:16:3;\n}"},
+		{CompSpec, "struct A {int a :1, b;};", "struct:8 {\n  int a:0:1, b:32:32;\n}"},
+		{CompSpec, "struct A {int a :7, b:6; int c:5; struct{int d:4;};};", "struct:4 {\n  int a:0:7, b:7:6, c:13:5;\n  struct:1 {\n    int d:0:4;\n  } (null):24:8;\n}"},
+		{CompSpec, "struct A {int a :7, b:27;};", "struct:8 {\n  int a:0:7, b:32:27;\n}"},
 		{CompSpec, "union {int a;int b;};", "union:4 {\n  int a:0:32, b:0:32;\n}"},
 		{CompSpec, "union {int a, b;};", "union:4 {\n  int a:0:32, b:0:32;\n}"},
 		{CompSpec, "union {int a, b:8, c; int d, e;};", "union:4 {\n  int a:0:32, b:0:8, c:0:32, d:0:32, e:0:32;\n}"},
-		{CompSpec, "struct {union {int a, b;}; int y;}x;", "struct:8 {\n  int a:0:32, b:0:32, y:32:32;\n}"},
-		{CompSpec, "struct {union {int a; int b;}; int y;}x;", "struct:8 {\n  int a:0:32, b:0:32, y:32:32;\n}"},
+		{CompSpec, "struct {union {int a, b;}; int y;}x;", "struct:8 {\n  union:4 {\n    int a:0:32, b:0:32;\n  } (null):0:32;\n  int y:32:32;\n}"},
 		{CompSpec, "struct {struct {int a, b;} x, p; int y;}x;", "struct:20 {\n  struct:8 {\n    int a:0:32, b:32:32;\n  } x:0:64, p:64:64;\n  int y:128:32;\n}"},
 		{CompSpec, "struct {union {int a, b;} x; int y;}x;", "struct:8 {\n  union:4 {\n    int a:0:32, b:0:32;\n  } x:0:32;\n  int y:32:32;\n}"},
-		{CompSpec, "struct A {int a:8, :8;union{struct{char x:8;} b;char y;} y; int b;};", "struct:7 {\n  int a:0:8;\n  union:1 {\n    struct:1 {\n      char x:0:8;\n    } b:0:8;\n    char y:0:8;\n  } y:16:8;\n  int b:24:32;\n}"},
-		{CompSpec, "struct A {int a:8, :8;union{struct{char x;};char y;}; int b;};", "struct:7 {\n  int a:0:8;\n  char x:16:8, y:16:8;\n  int b:24:32;\n}"},
+		{CompSpec, "struct A {int a:8, :8;union{struct{char x:8;} b;char y;} y; int b;};", "struct:8 {\n  int a:0:8;\n  union:1 {\n    struct:1 {\n      char x:0:8;\n    } b:0:8;\n    char y:0:8;\n  } y:8:8;\n  int b:32:32;\n}"},
+		{CompSpec, "struct A {int a:8, :8;union{struct{char x;};char y;}; int b;};", "struct:8 {\n  int a:0:8;\n  union:1 {\n    struct:1 {\n      char x:0:8;\n    } (null):0:8;\n    char y:0:8;\n  } (null):8:8;\n  int b:32:32;\n}"},
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
@@ -2522,7 +2466,7 @@ void test_constant() {
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, Exp);
 
-		UNIT_TEST_ASSERT(FLAG_OF(target).cont == EF_CONST_VALUE);
+		UNIT_TEST_ASSERT(FLAG_OF(target).cont == true);
 
 		UNIT_TEST_EQUAL(BT_OF(target), test_case[i].bt);
 

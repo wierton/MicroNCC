@@ -215,7 +215,6 @@ void load_file() {
 	global_current_filename = files[0];
 }
 
-
 void compile(const char *file) {
 	FILE *fp = fopen(file, "r");
 	if(!fp)

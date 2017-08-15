@@ -226,7 +226,7 @@ char *node_format(node_t *root) {
 			}
 			break;
 		case TYPE:
-		case TypeQulfr:
+		case QulfrClass:
 			snprintf(token_info, sizeof(token_info) - 1, 
 				"%s:%s", token_format(token), node_format_string[root->production]);
 			break;
@@ -270,7 +270,7 @@ void print_ast(node_t *root) {
 
 	printf("%s", node_format(root));
 	/* print semanval or lexval */
-	if(FLAG_OF(root).cont == EF_CONST_VALUE)
+	if(FLAG_OF(root).cont == true)
 		printf(" (%s)", value_format(BT_OF(root), VAL_OF(root)));
 	if(root->dt){
 		printf(" {'%s', '%d'}", type_format(root->dt), root->dt->w);

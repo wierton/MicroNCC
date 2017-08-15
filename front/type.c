@@ -4,10 +4,58 @@
 
 /* FIXME:
  *   refactor this module
- * note: finish `refactor_type_system` and merge it
+ * note: finish `refactor_type_system` branch and merge it
  * */
 
 static type_t *basic_type_array = NULL;
+
+//
+//----------------------------------------------------------------
+//
+void backfill_uos_offset(type_t *dt) {
+	/*
+	 * uf->bw: retrict of length in bits
+	 */
+	if(dt->bt == BT_STRUCT) {
+		uint32_t offset = 0;
+		uos_field_t *uf = dt->uf;
+		while(uf) {
+			if(uf->bw > 0) {
+				/* is bit-field */
+				if(is_split_by_dword(offset, offset + uf->bw - 1))
+					offset = align_to_dword(offset);
+			} else {
+				/* normal field */
+				uf->bw = uf->dt->w * 8;
+				offset = align_to_nearest_width_by(offset, uf->bw);
+			}
+
+			uf->off = offset;
+
+			offset += uf->bw;
+
+			uf = uf->next;
+		}
+
+		dt->w = align_to_nearest_width(offset) / BYTE_BITS;
+	} else if(dt->bt == BT_UNION) {
+		size_t size = 0;
+		uos_field_t *uf = dt->uf;
+		while(uf) {
+			if(uf->bw == 0) uf->bw = uf->dt->w * 8;
+
+			if(uf->bw > size) size = uf->bw;
+
+			uf->off = 0;
+
+			uf = uf->next;
+		}
+
+		dt->w = align_to_nearest_width(size) / BYTE_BITS;
+	} else {
+		assert(0);
+	}
+}
 
 //
 //----------------------------------------------------------------

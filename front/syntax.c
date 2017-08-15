@@ -199,7 +199,7 @@ extern int yydebug;
     FLOAT = 343,
     DOUBLE = 344,
     VOID = 345,
-    TypeQulfr = 346,
+    QulfrClass = 346,
     EQUOP = 347,
     RELOP = 348,
     UNARYOP = 349,
@@ -623,7 +623,7 @@ static const char *const yytname[] =
   "FOR", "GOTO", "CONTINUE", "BREAK", "RETURN", "LC", "RC", "LB", "RB",
   "LP", "RP", "SEMI", "TYPE", "NIL", "ASM", "TYPE_CAST", "CHAR", "SHORT",
   "INT", "LONG", "SIGNED", "UNSIGNED", "FLOAT", "DOUBLE", "VOID",
-  "TypeQulfr", "EQUOP", "RELOP", "UNARYOP", "NEWLINE", "MACRO_DEFINE",
+  "QulfrClass", "EQUOP", "RELOP", "UNARYOP", "NEWLINE", "MACRO_DEFINE",
   "MACRO_UNDEF", "MACRO", "MACRO_IFDEF", "MACRO_IFNDEF", "MACRO_IF",
   "MACRO_ELIF", "MACRO_ELSE", "MACRO_ENDIF", "MACRO_LINE", "MACRO_WARNING",
   "MACRO_ERROR", "MACRO_INCLUDE", "IDELLIPSIS", "STRINGIFY", "CONCAT",
@@ -632,7 +632,7 @@ static const char *const yytname[] =
   "$@1", "ExpList", "Decln", "DeclnSpec", "InitorDeclrList", "InitorDeclr",
   "TypeSpec", "CompSpec", "CompType", "CompDeclnList", "CompDecln",
   "CompDeclrList", "CompDeclr", "EnumSpec", "EnumorList", "Enumor",
-  "Declr", "DirectDeclr", "StarList", "TypeQulfrList", "ParaTypeList",
+  "Declr", "DirectDeclr", "StarList", "QulfrClassList", "ParaTypeList",
   "ParaList", "ParaDecln", "IdList", "TypeName", "AbstDeclr",
   "DirectAbstDeclr", "Listor", "ListorList", "StmtList", "ExpStmt",
   "CompSt", "Stmt", "STRING_LIST", "Exp", YY_NULLPTR
@@ -2579,13 +2579,13 @@ yyreduce:
 
   case 15:
 #line 138 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_DeclnSpec_is_TypeQulfr, &(yyloc), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_DeclnSpec_is_QulfrClass, &(yyloc), (yyvsp[0].pnd));}
 #line 2584 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 16:
 #line 139 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_DeclnSpec_is_TypeQulfr_DeclnSpec, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_DeclnSpec_is_QulfrClass_DeclnSpec, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 2590 "front/syntax.c" /* yacc.c:1646  */
     break;
 
@@ -2849,7 +2849,7 @@ yyreduce:
 
   case 60:
 #line 228 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_StarList_is_MULT_TypeQulfrList, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_StarList_is_MULT_QulfrClassList, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 2854 "front/syntax.c" /* yacc.c:1646  */
     break;
 
@@ -2861,19 +2861,19 @@ yyreduce:
 
   case 62:
 #line 230 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_StarList_is_MULT_TypeQulfrList_StarList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_StarList_is_MULT_QulfrClassList_StarList, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 2866 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 63:
 #line 234 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_TypeQulfrList_is_TypeQulfr, &(yyloc), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_QulfrClassList_is_QulfrClass, &(yyloc), (yyvsp[0].pnd));}
 #line 2872 "front/syntax.c" /* yacc.c:1646  */
     break;
 
   case 64:
 #line 235 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_subast(AST_TypeQulfrList_is_TypeQulfrList_TypeQulfr, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+    {(yyval.pnd) = build_subast(AST_QulfrClassList_is_QulfrClassList_QulfrClass, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 2878 "front/syntax.c" /* yacc.c:1646  */
     break;
 

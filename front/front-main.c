@@ -1,11 +1,14 @@
 #include "front-com.h"
 
 /* some function declarations */
+void optimize(node_t *root);
 void compress_constant(node_t *root);
 void semantic_analysis(node_t *root);
 
 void init_ast(), init_type(), init_seman();
 void init_lexical(), init_macro(), init_scope();
+
+extern bool is_syntax_error;
 
 bool is_no_semantic_analysis = false;
 bool is_print_reduce_step = false;
@@ -30,8 +33,12 @@ void process_bottom_up_hook(node_t *root) {
 		/* bottom-up syntax analysis */
 		syntax_analysis(root);
 
-		if(root->token == Exp)
-			compress_constant(root);
+		if(!is_syntax_error) {
+			if(root->token == Exp)
+				compress_constant(root);
+			optimize(root);
+		}
+
 	}
 }
 

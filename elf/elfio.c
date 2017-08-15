@@ -271,6 +271,28 @@ void elfio_write_to_file(Elf32_IO *this, const char *file) {
 	stream_to_file(&this->stream, file);
 }
 
+//
+//----------------------------------------------------------------
+//
+void elfio_write_bss_section(section_t *this) {
+	int align = this->sh_addralign;
+
+	assert(this->sh_type == SHT_NOBITS);
+	ASSERT(this->elfio, "this section should has been appended to elfio !!!");
+	Elf32_IO *elfio = this->elfio;
+
+	stream_t *stream = elfio_get_stream(elfio);
+
+	stream_align(stream, align);
+
+	this->sh_offset = stream_tell(stream);
+
+	if(align > 0) {
+		ASSERT(((align - 1) & align) == 0, "should be aligned to the power of 2\n");
+
+		this->sh_size = (this->sh_size + align - 1) & (~(align - 1));
+	}
+}
 
 //
 //----------------------------------------------------------------
@@ -361,7 +383,8 @@ void elfio_write_symtab_section(section_t *this) {
 		sym.st_name   = name ? elfsec_write_binary_data(strtab, name, strlen(name) + 1) : 0;
 		sym.st_size   = wsym->st_size;
 		sym.st_info   = wsym->st_info;
-		sym.st_shndx  = wsym->sec ? wsym->sec->idx : SHN_UNDEF;
+
+		sym.st_shndx  = wsym->sec ? wsym->sec->idx : wsym->st_shndx;
 
 		stream_write(stream, &sym, sizeof(Elf32_Sym));
 
@@ -384,6 +407,7 @@ void elfio_write_section(section_t *this) {
 	switch(this->sh_type) {
 		case SHT_REL: elfio_write_relocation_section(this); break;
 		case SHT_SYMTAB: elfio_write_symtab_section(this);  break;
+		case SHT_NOBITS: elfio_write_bss_section(this);     break;
 		default:         elfio_write_binary_section(this);  break;
 	}
 }

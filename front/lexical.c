@@ -819,7 +819,7 @@ static int node_sym(int syntaxval);
 /* qualifier */
 static int node_qulfr(int token, int qulfr);
 /* class storage */
-static int node_class(int token, int class_storage);
+static int node_class(int token, int class);
 /* type: int, float, double */
 static int node_type(int token, int bt, int combine_type);
 /* invalid number */
@@ -1611,37 +1611,37 @@ YY_RULE_SETUP
 case 94:
 YY_RULE_SETUP
 #line 229 "front/lexical.l"
-{return node_qulfr(TYPEDEF, QulfrTypedef);}
+{return node_class(TYPEDEF, ClassTypedef);}
 	YY_BREAK
 case 95:
 YY_RULE_SETUP
 #line 230 "front/lexical.l"
-{return node_qulfr(EXTERN,  QulfrExtern);}
+{return node_class(EXTERN,  ClassExtern);}
 	YY_BREAK
 case 96:
 YY_RULE_SETUP
 #line 231 "front/lexical.l"
-{return node_qulfr(STATIC,  QulfrStatic);}
+{return node_class(STATIC,  ClassStatic);}
 	YY_BREAK
 case 97:
 YY_RULE_SETUP
 #line 232 "front/lexical.l"
-{return node_qulfr(AUTO,    QulfrAuto);}
+{return node_class(AUTO,    ClassAuto);}
 	YY_BREAK
 case 98:
 YY_RULE_SETUP
 #line 233 "front/lexical.l"
-{return node_qulfr(REGISTER,QulfrRegister);}
+{return node_class(REGISTER,ClassRegister);}
 	YY_BREAK
 case 99:
 YY_RULE_SETUP
 #line 235 "front/lexical.l"
-{return node_class(CONST,   ClassConst);}
+{return node_qulfr(CONST,   QulfrConst);}
 	YY_BREAK
 case 100:
 YY_RULE_SETUP
 #line 236 "front/lexical.l"
-{return node_class(VOLATILE,ClassVolatile);}
+{return node_qulfr(VOLATILE,QulfrVolatile);}
 	YY_BREAK
 case 101:
 YY_RULE_SETUP
@@ -2788,21 +2788,21 @@ static int node_blank(int token) {
 static int node_qulfr(int token, int qulfr) {
 	node_t *pnd = new_node();
 
-	NODE_SET_VALUE(pnd, TypeQulfr, token);
+	NODE_SET_VALUE(pnd, QulfrClass, token);
 
 	pnd->eni.qulfr = qulfr;
 
-	return TypeQulfr;
+	return QulfrClass;
 }
 
-static int node_class(int token, int class_storage) {
+static int node_class(int token, int class) {
 	node_t *pnd = new_node();
 
-	NODE_SET_VALUE(pnd, TypeQulfr, token);
+	NODE_SET_VALUE(pnd, QulfrClass, token);
 
-	pnd->eni.qulfr = class_storage << 8;
+	pnd->eni.class = class;
 
-	return TypeQulfr;
+	return QulfrClass;
 }
 
 static int node_equop(int token) {

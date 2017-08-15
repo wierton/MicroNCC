@@ -1,16 +1,14 @@
 #ifndef MEM_H
 #define MEM_H
 
-// #include "front/scope.h"
+#include "front/scope.h"
 
 /* model memory */
-enum addr_type_t {
-	ADDR_TYPE_STACK,
-	ADDR_TYPE_STATIC,
-};
+#define ADDR_TYPE_STACK   0
+#define ADDR_TYPE_STATIC  1
 
 typedef struct addr_t {
-	enum addr_type_t addr_type;
+	int addr_type;
 
 	union {
 		uintptr_t static_addr;
@@ -21,15 +19,13 @@ typedef struct addr_t {
 struct reg_info_t;
 
 typedef struct mem_info_t {
-	uint16_t ref;
-	uint8_t syminfo;
-	bool has_inited;
-
-	struct type_t *dt;
-
-	addr_t addr;
-
 	struct reg_info_t *reg;
+	
+	struct reg_info_t *rega;
+	
+	int addr_type;
+	uint32_t addr;    // in bits
+	size_t size;      // in bits
 
 } mem_info_t;
 
@@ -37,14 +33,17 @@ typedef struct mem_info_t {
 typedef struct reg_info_t {
 	uint16_t idx;
 	uint8_t locked;
+	uint8_t status;
+#define REG_STATUS_FREE 0
+#define REG_STATUS_USED 1
+#define REG_STATUS_ASM  2
+	bool dirty;
 
-	struct ident_info_t *pii;
+	mem_info_t *mem;
 
 	int base_weight;
 	int extra_weight;         // the larger weight is, the least possibility this register is selected
 	char *name;               // name of this register in asm format 
-	// struct ident_info_t *ii;  // which identifier stored in this register
-
 	struct reg_info_t *prev;
 	struct reg_info_t *next;
 } reg_info_t;

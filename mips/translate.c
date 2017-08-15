@@ -5,17 +5,64 @@
 #include "front/ast.h"
 #include "front/scope.h"
 
+
+/* function block: FuncDef, Stmt, Exp */
+
 extern section_t *_text;
 
 extern node_t *active_node;
 
-reg_info_t *getreg() {
-	reg_info_t *reg = select_used_register();
-	assert(reg);
-	free_reg(reg);
+reg_info_t *mips_new_reg_s() {
+	extern reg_info_t *reg_at;
+
+	reg_info_t *reg = new_reg();
+
+	if(reg == NULL)
+	   	reg = reg_at;
 	return reg;
 }
 
+reg_info_t *getreg() {
+	reg_info_t *reg = new_reg();
+
+	if(reg == NULL) reg = select_used_register();
+
+	free_reg(reg);
+
+	if(reg->dirty)
+		mips_write_back_register(reg);
+	return reg;
+}
+
+void mips_write_back_register(reg_info_t *reg) {
+	/* data */
+	mem_info_t *mem = reg->mem;
+	assert(mem && mem->size > 0 && mem->size <= BIT_LENGTH);
+
+	uint32_t start_addr = mem->addr;
+	uint32_t align_addr = align_to_dword(start_addr);
+	uint32_t end_addr = start_addr + mem->size;
+
+	/* fetch the addr of  */
+
+	/*
+	if(is_aligned_to_dword(start_addr)) {
+		if(mem->size == DWORD_BITS) {
+			mips_sw(reg, start_addr >> 3);
+		} else if(mem->size == WORD_BITS) {
+			mips_sh(reg, start_addr >> 3);
+		} else if(mem->size == BYTE_BITS) {
+			mips_sb(reg, start_addr >> 3);
+		} else {
+			uint32_t mask = get_mask(start_addr, end_addr);
+
+			reg_info_t *reg = mips_new_reg_s();
+			mips_lw(reg, start_addr >> 3);
+			mips_or
+		}
+	}
+*/
+}
 
 void mips_translate(node_t *root);
 void mips_translate_node(node_t *root);
@@ -53,7 +100,7 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	sym->name = declr->id;
 	sym->st_value = getpc();
 
-	mips_translate(compst);
+	mips_translate_node(compst);
 
 	sym->st_size = getpc() - sym->st_value;
 
@@ -104,18 +151,6 @@ void mips_translate_stmt_is_asm_stringlist(node_t *root) {
 	}
 }
 
-
-static node_handler_t mips_translate_handler[] = {
-	[AST_FuncDef_is_DeclnSpec_Declr_CompSt] = mips_translate_funcdef_is_declnspec_declr,
-	/* Stmt */
-	[AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI] = mips_translate_stmt_is_asm_stringlist,
-	/* Exp */
-	[AST_Exp_is_Exp_ADD_Exp] = NULL,
-	[AST_Exp_is_BAD_NODE] = NULL,
-};
-
-#define NR_HANDLER ( sizeof(mips_translate_handler) / sizeof(mips_translate_handler[0]) )
-
 void mips_translate_exp(node_t *root) {
 	node_t *head = HEAD_OF(root);
 
@@ -128,6 +163,24 @@ void mips_translate_exp(node_t *root) {
 	mips_translate_node(root);
 }
 
+void mips_translate_stmt_is_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+	mips_translate_exp(exp);
+}
+
+/* handlers */
+static node_handler_t mips_translate_handler[] = {
+	[AST_FuncDef_is_DeclnSpec_Declr_CompSt] = mips_translate_funcdef_is_declnspec_declr,
+	/* Stmt */
+	[AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI] = mips_translate_stmt_is_asm_stringlist,
+	/* Exp */
+	[AST_Stmt_is_Exp_SEMI] = mips_translate_stmt_is_exp,
+	[AST_Exp_is_Exp_ADD_Exp] = NULL,
+	[AST_Exp_is_BAD_NODE] = NULL,
+};
+
+#define NR_HANDLER ( sizeof(mips_translate_handler) / sizeof(mips_translate_handler[0]) )
+
 void mips_translate_node(node_t *root) {
 	int prod = root->production;
 	if(prod < NR_HANDLER && mips_translate_handler[prod]) {
@@ -135,20 +188,16 @@ void mips_translate_node(node_t *root) {
 	}
 }
 
-void mips_translate_free_traverse(node_t *root) {
+
+void mips_translate(node_t *root) {
 	if(!root) return;
 
 	int prod = root->production;
 	if(prod < NR_HANDLER && mips_translate_handler[prod]) {
 		mips_translate_handler[prod](root);
 	} else {
-		mips_translate_free_traverse(root->child);
-		mips_translate_free_traverse(root->sibling);
+		mips_translate(root->child);
+		mips_translate(root->sibling);
 	}
-}
-
-
-void mips_translate(node_t *root) {
-	mips_translate_free_traverse(root);
 }
 

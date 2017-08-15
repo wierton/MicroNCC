@@ -73,7 +73,7 @@ static int node_sym(int syntaxval);
 /* qualifier */
 static int node_qulfr(int token, int qulfr);
 /* class storage */
-static int node_class(int token, int class_storage);
+static int node_class(int token, int class);
 /* type: int, float, double */
 static int node_type(int token, int bt, int combine_type);
 /* invalid number */
@@ -226,14 +226,14 @@ break               {return node_sym(BREAK);}
 default             {return node_sym(DEFAULT);}
 goto                {return node_sym(GOTO);}
 
-typedef             {return node_qulfr(TYPEDEF, QulfrTypedef);}
-extern              {return node_qulfr(EXTERN,  QulfrExtern);}
-static              {return node_qulfr(STATIC,  QulfrStatic);}
-auto                {return node_qulfr(AUTO,    QulfrAuto);}
-register            {return node_qulfr(REGISTER,QulfrRegister);}
+typedef             {return node_class(TYPEDEF, ClassTypedef);}
+extern              {return node_class(EXTERN,  ClassExtern);}
+static              {return node_class(STATIC,  ClassStatic);}
+auto                {return node_class(AUTO,    ClassAuto);}
+register            {return node_class(REGISTER,ClassRegister);}
 
-const               {return node_class(CONST,   ClassConst);}
-volatile            {return node_class(VOLATILE,ClassVolatile);}
+const               {return node_qulfr(CONST,   QulfrConst);}
+volatile            {return node_qulfr(VOLATILE,QulfrVolatile);}
 
 asm                 {return node_sym(ASM);}
 
@@ -297,21 +297,21 @@ static int node_blank(int token) {
 static int node_qulfr(int token, int qulfr) {
 	node_t *pnd = new_node();
 
-	NODE_SET_VALUE(pnd, TypeQulfr, token);
+	NODE_SET_VALUE(pnd, QulfrClass, token);
 
 	pnd->eni.qulfr = qulfr;
 
-	return TypeQulfr;
+	return QulfrClass;
 }
 
-static int node_class(int token, int class_storage) {
+static int node_class(int token, int class) {
 	node_t *pnd = new_node();
 
-	NODE_SET_VALUE(pnd, TypeQulfr, token);
+	NODE_SET_VALUE(pnd, QulfrClass, token);
 
-	pnd->eni.qulfr = class_storage << 8;
+	pnd->eni.class = class;
 
-	return TypeQulfr;
+	return QulfrClass;
 }
 
 static int node_equop(int token) {

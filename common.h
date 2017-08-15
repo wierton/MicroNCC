@@ -1,7 +1,8 @@
 #ifndef COMMON_H
 #define COMMON_H
 
-/* some common macro will be defined in this file  */
+/* some common macros will be defined in this file  */
+
 
 #define __DEBUG__
 // #define __DEBUG_2__
@@ -34,11 +35,15 @@ typedef unsigned char bool;
 #include "proj-lib/strop.h"
 #include "proj-lib/hash.h"
 #include "proj-lib/stream.h"
+#include "proj-lib/bitapi.h"
 #include "proj-lib/queue.h"
 #include "proj-lib/list.h"
 #include "proj-lib/array.h"
 #include "proj-lib/trie.h"
+#include "front/scope.h"
+#include "front/node.h"
 #include "entry/opt.h"
+
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 

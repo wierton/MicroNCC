@@ -3,7 +3,8 @@
 
 void emit_instruction(void *p, size_t size);
 
-reg_info_t *reg_zero;
+reg_info_t *reg_zero = &(reg_info_t) { .idx = 0, .name = "$zero", .status = REG_STATUS_ASM };
+reg_info_t *reg_at = &(reg_info_t) { .idx = 1, .name = "$at", .status = REG_STATUS_ASM };
 
 void mips_emit_r(uint32_t opcode, reg_info_t *rs, reg_info_t *rd, reg_info_t *rt, uint32_t shamt) {
 	ins_t ins;
@@ -113,42 +114,39 @@ MAKE_FUNC_ADDR(jal);
 MAKE_FUNC_NONE(syscall);
 
 reg_info_t regs[] = {
-	{.idx = 0,  .base_weight = 0x3fffffff, .name = "$0"},
+	{.idx = 2,  .base_weight = 100,  .name = "$v0"},
+	{.idx = 3,  .base_weight = 100,  .name = "$v1"},
 
-	{.idx = 1,  .base_weight = 65536,      .name = "$1"},
+	{.idx = 4,  .base_weight = 50,   .name = "$a0"},
+	{.idx = 5,  .base_weight = 50,   .name = "$a1"},
+	{.idx = 6,  .base_weight = 50,   .name = "$a2"},
+	{.idx = 7,  .base_weight = 50,   .name = "$a3"},
 
-	{.idx = 2,  .base_weight = 100,        .name = "$v0"},
-	{.idx = 3,  .base_weight = 100,        .name = "$v1"},
+	{.idx = 8,  .base_weight = 0,    .name = "$t0"},
+	{.idx = 9,  .base_weight = 0,    .name = "$t1"},
+	{.idx = 10, .base_weight = 0,    .name = "$t2"},
+	{.idx = 11, .base_weight = 0,    .name = "$t3"},
+	{.idx = 12, .base_weight = 0,    .name = "$t4"},
+	{.idx = 13, .base_weight = 0,    .name = "$t5"},
+	{.idx = 14, .base_weight = 0,    .name = "$t6"},
+	{.idx = 15, .base_weight = 0,    .name = "$t7"},
 
-	{.idx = 4,  .base_weight = 50,         .name = "$a0"},
-	{.idx = 5,  .base_weight = 50,         .name = "$a1"},
-	{.idx = 6,  .base_weight = 50,         .name = "$a2"},
-	{.idx = 7,  .base_weight = 50,         .name = "$a3"},
+	{.idx = 16, .base_weight = 10,   .name = "$s0"},
+	{.idx = 17, .base_weight = 10,   .name = "$s1"},
+	{.idx = 18, .base_weight = 10,   .name = "$s2"},
+	{.idx = 19, .base_weight = 10,   .name = "$s3"},
+	{.idx = 20, .base_weight = 10,   .name = "$s4"},
+	{.idx = 21, .base_weight = 10,   .name = "$s5"},
+	{.idx = 22, .base_weight = 10,   .name = "$s6"},
+	{.idx = 23, .base_weight = 10,   .name = "$s7"},
 
-	{.idx = 8,  .base_weight = 0,          .name = "$t0"},
-	{.idx = 9,  .base_weight = 0,          .name = "$t1"},
-	{.idx = 10, .base_weight = 0,          .name = "$t2"},
-	{.idx = 11, .base_weight = 0,          .name = "$t3"},
-	{.idx = 12, .base_weight = 0,          .name = "$t4"},
-	{.idx = 13, .base_weight = 0,          .name = "$t5"},
-	{.idx = 14, .base_weight = 0,          .name = "$t6"},
-	{.idx = 15, .base_weight = 0,          .name = "$t7"},
-
-	{.idx = 16, .base_weight = 10,         .name = "$s0"},
-	{.idx = 17, .base_weight = 10,         .name = "$s1"},
-	{.idx = 18, .base_weight = 10,         .name = "$s2"},
-	{.idx = 19, .base_weight = 10,         .name = "$s3"},
-	{.idx = 20, .base_weight = 10,         .name = "$s4"},
-	{.idx = 21, .base_weight = 10,         .name = "$s5"},
-	{.idx = 22, .base_weight = 10,         .name = "$s6"},
-	{.idx = 23, .base_weight = 10,         .name = "$s7"},
-
-	{.idx = 24, .base_weight = 10,         .name = "$t8"},
-	{.idx = 25, .base_weight = 10,         .name = "$t9"},
+	{.idx = 24, .base_weight = 10,   .name = "$t8"},
+	{.idx = 25, .base_weight = 10,   .name = "$t9"},
 };
 
 
 void init_ins() {
-	reg_zero = &regs[0];
 	init_register(sizeof(regs) / sizeof(regs[0]), regs);
 }
+
+

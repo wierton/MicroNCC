@@ -49,6 +49,9 @@ reg_info_t *new_reg() {
 
 	reglist_full = reg;
 
+	/* set status */
+	reg->status = REG_STATUS_USED;
+
 	return reg;
 }
 
@@ -62,6 +65,10 @@ void unlock_reg(reg_info_t *reg) {
 
 void free_reg(reg_info_t *reg) {
 	assert(reg);
+
+	/* set status */
+	if(reg->status != REG_STATUS_USED) return;
+	reg->status = REG_STATUS_FREE;
 
 	/* detach this element from context */
 	reg_info_t *prev_reg = reg->prev;
@@ -81,6 +88,12 @@ void free_reg(reg_info_t *reg) {
 	reglist_free = reg;
 
 	/* detach reg from the identifier */
+}
+
+reg_info_t *get_reg_by_index(uint32_t index) {
+	if(index < NR_REG)
+		return &reglist[index];
+	return NULL;
 }
 
 reg_info_t *get_reg_by_name(char *name) {

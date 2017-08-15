@@ -1,8 +1,8 @@
 #ifndef FRONT_SCOPE_H
 #define FRONT_SCOPE_H
 
-#include "node.h"
 #include "type.h"
+#include "node.h"
 #include "constant.h"
 
 #include "mem/mem.h"
@@ -17,16 +17,16 @@ enum {
 typedef struct ident_info_t {
 	uint16_t ref;             // how many times is this identifier referenced
 
-	uint8_t syminfo;          // used in linker
-
 	struct type_t *dt;        // what is the type of this identifier
 	struct exp_flags_t e_flags;
 	struct exp_value_t e_val;
 
+	uint8_t st_info;
+
+	struct mem_info_t *mem;
+	struct reg_info_t *rega;
+
 	struct node_t *origin;    // where is the identifier defined
-
-	struct addr_t addr;
-
 } ident_info_t;
 
 #define ST_BIND(info) ((info) >> 4)
@@ -36,7 +36,7 @@ typedef struct ident_info_t {
 
 typedef struct ident_element_t {
 	char *key;
-	ident_info_t *ii;
+	ident_info_t *pii;
 
 	int scope_depth;
 

@@ -35,7 +35,7 @@ void push_function_parameters(node_t *declnspec, node_t *declr);
 	LC RC LB RB LP RP SEMI
 	TYPE NIL ASM TYPE_CAST
 	CHAR SHORT INT LONG SIGNED UNSIGNED FLOAT DOUBLE VOID
-	TypeQulfr EQUOP RELOP UNARYOP
+	QulfrClass EQUOP RELOP UNARYOP
 	NEWLINE MACRO_DEFINE MACRO_UNDEF 
 	MACRO MACRO_IFDEF MACRO_IFNDEF
 	MACRO_IF MACRO_ELIF MACRO_ELSE MACRO_ENDIF
@@ -84,7 +84,7 @@ void push_function_parameters(node_t *declnspec, node_t *declr);
 	Declr
 	DirectDeclr
 	StarList
-	TypeQulfrList
+	QulfrClassList
 	ParaTypeList
 	ParaList
 	ParaDecln
@@ -135,8 +135,8 @@ Decln
 DeclnSpec
 	:TypeSpec {$$ = build_subast(AST_DeclnSpec_is_TypeSpec, &@$, $1);}
 	|TypeSpec DeclnSpec {$$ = build_subast(AST_DeclnSpec_is_TypeSpec_DeclnSpec, &@$, $1, $2);}
-	|TypeQulfr {$$ = build_subast(AST_DeclnSpec_is_TypeQulfr, &@$, $1);}
-	|TypeQulfr DeclnSpec {$$ = build_subast(AST_DeclnSpec_is_TypeQulfr_DeclnSpec, &@$, $1, $2);}
+	|QulfrClass {$$ = build_subast(AST_DeclnSpec_is_QulfrClass, &@$, $1);}
+	|QulfrClass DeclnSpec {$$ = build_subast(AST_DeclnSpec_is_QulfrClass_DeclnSpec, &@$, $1, $2);}
 ;
 
 InitorDeclrList
@@ -225,14 +225,14 @@ DirectDeclr
 
 StarList
 	:MULT {$$ = build_subast(AST_StarList_is_MULT, &@$, $1);}
-	|MULT TypeQulfrList {$$ = build_subast(AST_StarList_is_MULT_TypeQulfrList, &@$, $1, $2);}
+	|MULT QulfrClassList {$$ = build_subast(AST_StarList_is_MULT_QulfrClassList, &@$, $1, $2);}
 	|MULT StarList {$$ = build_subast(AST_StarList_is_MULT_StarList, &@$, $1, $2);}
-	|MULT TypeQulfrList StarList {$$ = build_subast(AST_StarList_is_MULT_TypeQulfrList_StarList, &@$, $1, $2, $3);}
+	|MULT QulfrClassList StarList {$$ = build_subast(AST_StarList_is_MULT_QulfrClassList_StarList, &@$, $1, $2, $3);}
 ;
 
-TypeQulfrList
-	:TypeQulfr {$$ = build_subast(AST_TypeQulfrList_is_TypeQulfr, &@$, $1);}
-	|TypeQulfrList TypeQulfr {$$ = build_subast(AST_TypeQulfrList_is_TypeQulfrList_TypeQulfr, &@$, $1, $2);}
+QulfrClassList
+	:QulfrClass {$$ = build_subast(AST_QulfrClassList_is_QulfrClass, &@$, $1);}
+	|QulfrClassList QulfrClass {$$ = build_subast(AST_QulfrClassList_is_QulfrClassList_QulfrClass, &@$, $1, $2);}
 ;
 
 ParaTypeList

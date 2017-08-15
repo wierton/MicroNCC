@@ -3,25 +3,35 @@
 
 #include "type.h"
 #include "constant.h"
-#include "mem/mem.h"
 
 
-/* eni.et
- * ======
- * rules:
- *   ExpTypeConstant + ExpTypeConstant --> ExpTypeConstant
- *   ExpTypeConstant + ExpTypeVariable --> ExpTypeVariable
- *
- *   for struct or union:
- *   ExpTypeConstant + ExpTypeVariable --> ExpTypeHalfConst
- * */
-enum {
-	EF_LEFT_VALUE = 0,
-	EF_RIGHT_VALUE = 1,
-	/*==================*/
-	EF_VAR_VALUE = 0,  // basic type: int, float, stirng
-	EF_CONST_VALUE = 1,  // same as the above
-};
+/* class storage */
+#define ClassTypedef  1
+#define ClassExtern   2
+#define ClassStatic   3
+#define ClassAuto     4
+#define ClassRegister 5
+/* qualifier */
+#define QulfrConst    1
+#define QulfrVolatile 2
+/* bad combination */
+#define QulfrClassBad 0xffff
+
+/* CT_ COMBINE_TYPE_ */
+#define CT_VALID    0
+#define CT_SIGNED   1
+#define CT_UNSIGNED 2
+#define CT_SHORT    4
+#define CT_CHAR     8
+#define CT_INT      16
+#define CT_LONG     32
+#define CT_LONGLONG 64
+#define CT_DOUBLE   128
+#define CT_INVALID  256
+
+/* exp flags: lvalue or rvalue */
+#define EF_LEFT_VALUE      0
+#define EF_RIGHT_VALUE     1
 
 
 /* defined for linker */
@@ -49,6 +59,9 @@ typedef struct exp_flags_t {
 		struct {
 			uint32_t lrv  :1;  // left or right value
 			uint32_t cont :2;  // constant value
+			uint32_t side_effect   :1;
+			uint32_t rel_addr      :1;
+			uint32_t readonly      :1;
 			uint32_t pure_function :1;
 		};
 
@@ -79,7 +92,9 @@ typedef struct extra_node_info_t {
 							  // Declr, DirectDeclr, StarList, 
 							  // AbstDeclr, DirectAbstDeclr
 							  // CompDeclr, InitorDeclr
-			int qulfr;
+			uint8_t qulfr;    // const, volatile
+			uint8_t class;    // typedef, extern, static,
+			                  // auto, register
 			int combine_type;
 		                      // TypeSpec, DeclnSpec
 		                      // StarList, TypeQulfrList, TypeQulfr
@@ -94,13 +109,12 @@ typedef struct extra_node_info_t {
 
 		struct {
 			struct uos_field_t **puf;
-			bool in_union;    // ...
-			uint32_t off;     // offset in bits
-			uint32_t bw;      // bitfield width
-		};                    // CompDecln, CompDeclr
+			uint32_t bw;
+		};
 
 
 		struct {
+			struct mem_info_t *e_mem;
 			struct exp_flags_t e_flags;
 			struct exp_value_t e_val;
 		};                         // Exp

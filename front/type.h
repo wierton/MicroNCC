@@ -184,6 +184,9 @@ type_t *convert_btype_to_pointer(uint32_t btype);
 /* backfill size of data type */
 int backfill_typesize(type_t *dt);
 
+/**/
+void backfill_uos_offset(type_t *dt);
+
 /* covert combine-type to `bt` */
 int convert_ctype2type(int ct);
 

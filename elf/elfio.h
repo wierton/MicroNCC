@@ -18,6 +18,9 @@ typedef struct sym_t {
 	Elf32_Word    st_size;
 	uint8_t       st_info;
 	uint8_t       st_other;
+	uint32_t      st_shndx;  // for special section index
+	                         // nonstatic uninted symbol: SHN_COM
+							 //    weak symbol, wait for merging
 
 	/* related to which section */
 	struct section_t* sec;
@@ -49,6 +52,7 @@ struct section_t {
 	Elf32_Word sh_flags;
 	Elf32_Addr sh_addr;
 	Elf32_Off  sh_offset;
+	/* SHT_NOBITS, .bss */
 	Elf32_Word sh_size;
 
 	section_t* sh_link;			// SHT_REL: section header index of
