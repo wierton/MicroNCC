@@ -97,6 +97,13 @@
 		exit(0);										 \
 	}
 
+#define __TEST_FLOAT_EQUAL__(info, a, b)					 \
+	if((a) != (b)) {									 \
+		logC(VT_COLOR_RED, "FAIL\n");					 \
+		logw(#a "=%f <> %f=" #b ", test failed!\n", (double)(a), (double)(b));													\
+		exit(0);										 \
+	}
+
 #define __TEST_STR_EQUAL__(info, a, b)					 \
 	if(strcmp((a), (b)) != 0) {							 \
 		logC(VT_COLOR_RED, "FAIL\n");					 \
@@ -139,6 +146,8 @@
 #define UNIT_TEST_ASSERT(cond, ...) __TEST_ASSERT__(unit, cond, __VA_ARGS__);
 
 #define UNIT_TEST_EQUAL(a, b)       __TEST_EQUAL__(unit, a, b);
+
+#define UNIT_TEST_FLOAT_EQUAL(a, b) __TEST_FLOAT_EQUAL__(unit, a, b);
 
 #define UNIT_TEST_STR_EQUAL(a, b)   __TEST_STR_EQUAL__(unit, a, b);
 

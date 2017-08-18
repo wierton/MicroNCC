@@ -207,7 +207,7 @@ void construct_type_relations() {
 	}
 
 	for(int i = BT_INT8; i <= BT_FLOAT64; i++) {
-		// float and/or bit
+		/* float and/or bit */
 		type_relations[i][BT_FLOAT] &= ~TR_BITOP;
 		type_relations[BT_FLOAT][i] &= ~TR_BITOP;
 		type_relations[i][BT_FLOAT32] &= ~TR_BITOP;
@@ -217,27 +217,27 @@ void construct_type_relations() {
 	}
 
 	for(int i = BT_INT8; i <= BT_UINT64; i++) {
-		// ptr op bit
+		/* ptr op bit */
 		type_relations[i][BT_POINTER] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		type_relations[BT_POINTER][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		type_relations[i][BT_FUNCTION] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		type_relations[BT_FUNCTION][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		type_relations[i][BT_STRING] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		type_relations[BT_STRING][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
-		// integer constant op int
+		/* integer constant op int */
 		type_relations[BT_INT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 		type_relations[i][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
-		// float constant op int
+		/* float constant op int */
 		type_relations[BT_FLOAT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_MORE_ACCURATE;
 		type_relations[i][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE;
 	}
 
 
 	for(int i = BT_FLOAT32; i <= BT_FLOAT64; i++) {
-		// integer constant op float
+		/* integer constant op float */
 		type_relations[BT_INT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 		type_relations[i][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
-		// float constant op float
+		/* float constant op float */
 		type_relations[BT_FLOAT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 		type_relations[i][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 	}
@@ -295,7 +295,11 @@ uos_field_t *find_member(type_t *dt, char *id) {
 	logd2("upper caller tries to find member identifier '%s' in data type:\n %s\n", id, uos_format(dt));
 
 	while(uf) {
-		if(strcmp(uf->id, id) == 0) {
+		if(uf->id == NULL) {
+			/* anonymous struct and anonymous union */
+			uos_field_t *uf = find_member(uf->dt, id);
+			if(uf) return uf;
+		} else if(strcmp(uf->id, id) == 0) {
 			logd2("identifier '%s' exists in searched type\n", id);
 			return uf;
 		}
@@ -345,36 +349,6 @@ int is_type_equivalent(type_t *dt1, type_t *dt2) {
 	return false;
 }
 
-int is_structural_equivalent(type_t *dt1, type_t *dt2) {
-	if(!dt1 || !dt2) return false;
-	if(dt1 == dt2) return true;
-	if(dt1->bt != dt2->bt) return false;
-
-	if(dt1->bt == BT_STRUCT || dt1->bt == BT_UNION) {
-		uos_field_t *uf1 = dt1->uf;
-		uos_field_t *uf2 = dt2->uf;
-
-		while(uf1 && uf2) {
-			if(!is_structural_equivalent(uf1->dt, uf2->dt))
-				return false;
-			uf1 = uf1->next;
-			uf2 = uf2->next;
-		}
-
-		if(!uf1 && uf2)
-			return false;
-		else if(uf1 && !uf2)
-			return false;
-		else
-			return true;
-	} else if(dt1->bt == BT_ARRAY) {
-		return dt1->dim == dt2->dim;
-	} else if(dt1->bt == BT_POINTER) {
-		return is_structural_equivalent(dt1, dt2);
-	} else {
-		return true;
-	}
-}
 
 /* @dtA: type A
  * @dtB: type B
@@ -521,7 +495,7 @@ char *uos_format(type_t *type) {
 //----------------------------------------------------------------
 /* node1 assignop node2 */
 void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
-	int rel = get_type_relation(BT_OF(dt1), BT_OF(dt2));
+	int rel = get_type_relation(dt1->bt, dt2->bt);
 	// printf("%s, %s\n", type_format(dt), type_format(node->dt));
 	
 	if((rel & TR_EQUAL_ACCURATE) == TR_EQUAL_ACCURATE) {
@@ -532,9 +506,9 @@ void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
 		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
 		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
 	} else if(dt1 == dt2) {
-		// do nothing
-	} else if(is_structural_equivalent(dt1, dt2)) {
-		warning_at(location, "use of structural equivalence is not suggested");
+		/* do nothing */
+	} else if(dt2->bt == BT_BAD) {
+		/* do nothing */
 	} else {
 		error_at(location, "type mismatched for assignment");
 	}

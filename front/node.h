@@ -11,11 +11,12 @@
 #define ClassStatic   3
 #define ClassAuto     4
 #define ClassRegister 5
+#define ClassBad      0xff
 /* qualifier */
 #define QulfrConst    1
 #define QulfrVolatile 2
-/* bad combination */
-#define QulfrClassBad 0xffff
+#define QulfrBad      0xff
+
 
 /* CT_ COMBINE_TYPE_ */
 #define CT_VALID    0
@@ -45,6 +46,10 @@ enum {
 
 /* =========================================================== */
 
+typedef struct {
+	uint8_t class;
+	uint8_t qulfr;
+} qnc_t;
 
 typedef struct active_function_t {
 	struct node_t *ret_node;
@@ -92,8 +97,9 @@ typedef struct extra_node_info_t {
 							  // Declr, DirectDeclr, StarList, 
 							  // AbstDeclr, DirectAbstDeclr
 							  // CompDeclr, InitorDeclr
-			uint8_t qulfr;    // const, volatile
-			uint8_t class;    // typedef, extern, static,
+			qnc_t qnc;     // qualifier and class
+			                  // qualifier: const, volatile
+			                  // class: typedef, extern, static,
 			                  // auto, register
 			int combine_type;
 		                      // TypeSpec, DeclnSpec
@@ -166,13 +172,9 @@ typedef struct node_t {
 
 #define ID_OF(a) ((a)->id ? (a)->id : "<anonymous>")
 
-#define BT_OF(a)                                 \
-	_Generic(a,                                  \
-			node_t *:((node_t *)a)->dt->bt,      \
-			type_t *:((type_t *)a)->bt,          \
-			default :assert(0))                  \
+#define BT_OF(a)        a->dt->bt
 
-#define QUALIFIER_OF(a) a->eni.qulfr
+#define QNC_OF(a)       a->eni.qnc
 #define REG_OF(a)       a->eni.addr.reg
 #define VAL_OF(a)       a->eni.e_val
 #define FLAG_OF(a)      a->eni.e_flags

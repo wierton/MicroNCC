@@ -299,7 +299,7 @@ static int node_qulfr(int token, int qulfr) {
 
 	NODE_SET_VALUE(pnd, QulfrClass, token);
 
-	pnd->eni.qulfr = qulfr;
+	QNC_OF(pnd).qulfr = qulfr;
 
 	return QulfrClass;
 }
@@ -309,7 +309,7 @@ static int node_class(int token, int class) {
 
 	NODE_SET_VALUE(pnd, QulfrClass, token);
 
-	pnd->eni.class = class;
+	QNC_OF(pnd).class = class;
 
 	return QulfrClass;
 }
@@ -622,6 +622,9 @@ YY_BUFFER_STATE yy_current_buffer() {
 }
 
 void scan_from_string(const char *string) {
+	extern bool is_syntax_error;
+
+	is_syntax_error = false;
 	YY_BUFFER_STATE buffer_state = yy_scan_string(string);
 	yy_switch_to_buffer(buffer_state);
 	reset_yylines();

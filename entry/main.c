@@ -273,8 +273,6 @@ int main(int argc, char *argv[]) {
 	/**/
 	compile(global_current_filename);
 
-	/*init your own module*/
-
-	logd("normal exit.\n");
+	logd("exited normally.\n");
     return 0;
 }

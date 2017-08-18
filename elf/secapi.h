@@ -44,9 +44,7 @@ uint32_t bss_append(void *p, size_t size);
 uint32_t data_append(void *p, size_t size);
 
 /* .rel.text */
-void append_reltext(Elf32_Rel *rel);
-
-void append_reltext_curpc(uint32_t sym, uint32_t type);
+void append_reltext(rel_t *rel);
 
 /* .rodata */
 uint32_t append_rodata(void *p, size_t size);

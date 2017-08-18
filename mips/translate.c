@@ -45,23 +45,26 @@ void mips_write_back_register(reg_info_t *reg) {
 
 	/* fetch the addr of  */
 
-	/*
 	if(is_aligned_to_dword(start_addr)) {
-		if(mem->size == DWORD_BITS) {
-			mips_sw(reg, start_addr >> 3);
-		} else if(mem->size == WORD_BITS) {
-			mips_sh(reg, start_addr >> 3);
-		} else if(mem->size == BYTE_BITS) {
-			mips_sb(reg, start_addr >> 3);
+		if(mem->addr_type == ADDR_TYPE_STACK) {
+			/* for static data */
+			reg_info_t *s_reg = mips_new_reg_s();
+			/* need to be relocated */
+			mips_lui(s_reg, 0);
+			if(mem->size == DWORD_BITS) {
+				mips_sw(reg, s_reg, 0);
+			} else if(mem->size == WORD_BITS) {
+				mips_sh(reg, s_reg, 0);
+			} else if(mem->size == BYTE_BITS) {
+				mips_sb(reg, s_reg, 0);
+			} else {
+				/* unaligned */
+				mips_lw(reg, s_reg, 0);
+			}
 		} else {
-			uint32_t mask = get_mask(start_addr, end_addr);
-
-			reg_info_t *reg = mips_new_reg_s();
-			mips_lw(reg, start_addr >> 3);
-			mips_or
+			/* for local data */
 		}
 	}
-*/
 }
 
 void mips_translate(node_t *root);
@@ -81,10 +84,11 @@ void mips_translate_extdecln_is_decln(node_t *root) {
 
 	while(head) {
 		/* head:InitorDeclr, push id into data */
-		Elf32_Sym syminfo;
-		syminfo.st_value = data_append(&syminfo, head->dt->w);
-		syminfo.st_size = head->dt->w;
-		syminfo.st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
+		sym_t *sym = zalloc(sizeof(sym_t));
+		/* FIXME: */
+		sym->st_value = data_append(sym, head->dt->w);
+		sym->st_size = head->dt->w;
+		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
 
 		head = head->sibling;
 	}

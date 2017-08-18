@@ -34,13 +34,13 @@ void optimize_exp_is_exp_lp_rp(node_t *root) {
 }
 
 
-
+/*
 static node_handler_t optimize_function[] = {
 	[AST_Exp_is_STRING_LIST] = optimize_exp_is_string,
 };
-
+*/
 
 
 void optimize(node_t *root) {
-	basic_analysis(root, optimize_function, sizeof(optimize_function) / sizeof(optimize_function[0]));
+	// basic_analysis(root, optimize_function, sizeof(optimize_function) / sizeof(optimize_function[0]));
 }

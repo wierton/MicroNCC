@@ -22,6 +22,8 @@ typedef struct mem_info_t {
 	struct reg_info_t *reg;
 	
 	struct reg_info_t *rega;
+
+	struct ident_info_t *pii;
 	
 	int addr_type;
 	uint32_t addr;    // in bits
@@ -32,12 +34,12 @@ typedef struct mem_info_t {
 /* model register */
 typedef struct reg_info_t {
 	uint16_t idx;
-	uint8_t locked;
-	uint8_t status;
+	uint8_t locked;           // for some reason, register must be locked to avoid freeing by `getreg`
+	uint8_t status;           // free or used
 #define REG_STATUS_FREE 0
 #define REG_STATUS_USED 1
 #define REG_STATUS_ASM  2
-	bool dirty;
+	bool dirty;               // is this register modified ?
 
 	mem_info_t *mem;
 

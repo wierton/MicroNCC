@@ -16,10 +16,7 @@ node_t *new_node() {
 node_t *new_sym_node(int lexval, YYLTYPE *yyinfo) {
 	node_t *pnd = new_node();
 	pnd->token = lexval;
-	pnd->location.first_line = yyinfo->first_line;
-	pnd->location.last_line = yyinfo->last_line;
-	pnd->location.first_column = yyinfo->first_column;
-	pnd->location.last_column = yyinfo->last_column;
+	pnd->location = CONVERT_TO_LOCATION(yyinfo);
 	return pnd;
 }
 
@@ -34,6 +31,20 @@ node_t *astnode_join_string(node_t *s1, node_t *s2) {
 	VAL_OF(s1).string = join_string;
 
 	return s1;
+}
+
+void free_ast(node_t *root) {
+	if(!root) return;
+	free_ast(root->child);
+	free_ast(root->sibling);
+
+	switch(root->token) {
+		case LITERAL:free(VAL_OF(root).string);break;
+		case STRING: free(VAL_OF(root).string);break;
+		case ID:     free(root->id);           break;
+	}
+
+	free(root);
 }
 
 node_t *__attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...) {
@@ -192,6 +203,12 @@ node_t *find_rightmost_child_node_w(node_t *root) {
 		return child;
 }
 
+char *production_format(int production) {
+	if(production <= 0)
+		return "<<0>>";
+	return syntax_rules[production].str_rule;
+}
+
 char *token_format(int token) {
 	if(token <= 0)
 		return "<<0>>";
@@ -226,6 +243,7 @@ char *node_format(node_t *root) {
 			}
 			break;
 		case TYPE:
+		case RELOP:
 		case QulfrClass:
 			snprintf(token_info, sizeof(token_info) - 1, 
 				"%s:%s", token_format(token), node_format_string[root->production]);

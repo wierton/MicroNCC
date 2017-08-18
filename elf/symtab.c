@@ -1,20 +1,20 @@
 #include "elfio.h"
 #include "secapi.h"
 
-/*
-typedef struct {
-   Elf32_Word    st_name;
-   Elf32_Addr    st_value;   offset in target section
-   Elf32_Word    st_size;    size
-   unsigned char st_info;    bind_attr and TYPE
-   unsigned char st_other;
-   section_ttion st_shndx;   which section
-} Elf32_Sym;
-*/
-
 extern section_t *_symtab;
 
+static hash_table_t kvmap;
+
+sym_t *symtab_search(char *name) {
+	return hash_get(&kvmap, name, strlen(name) + 1);
+}
+
 void symtab_append(sym_t *sym) {
+	hash_push(&kvmap, sym->name, strlen(sym->name) + 1, sym);
 	list_append(_symtab->symbols, sym);
 }
 
+
+void init_symtab() {
+	hash_init(&kvmap);
+}

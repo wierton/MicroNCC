@@ -1,6 +1,8 @@
 #include "front-com.h"
 #include "scope.h"
 
+extern int scope_depth;
+extern bool is_syntax_error;
 
 void backward_analysis(node_t *root);
 
@@ -16,17 +18,13 @@ ident_info_t *new_ident(int syminfo, type_t *dt, node_t *origin) {
 }
 
 /* combine qualifier */
-int combine_qualifier(int qulfr_class_a, int qulfr_class_b) {
-	int class_a = WORD_PART1(qulfr_class_a);
-	int qulfr_a = WORD_PART2(qulfr_class_a);
-	int class_b = WORD_PART1(qulfr_class_b);
-	int qulfr_b = WORD_PART2(qulfr_class_b);
-
-	if((class_a && class_b) || (qulfr_a && qulfr_b)) {
+qnc_t combine_qualifier(qnc_t qnc_a, qnc_t qnc_b) {
+	if((qnc_a.class && qnc_b.class)
+	|| (qnc_a.qulfr && qnc_b.qulfr)) {
 		report_error("multiple storage classes in declaration specifiers");
-		return QulfrClassBad;
+		return (qnc_t) { ClassBad, QulfrBad };
 	} else {
-		return MAKE_WORD(class_a | class_b, qulfr_a | qulfr_b);
+		return (qnc_t) { qnc_a.class | qnc_b.class, qnc_a.qulfr | qnc_b.qulfr };
 	}
 }
 
@@ -177,14 +175,14 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 	node_t *idlist = get_child_node_w(root, InitorDeclrList);
 
-	int qualifier = QUALIFIER_OF(declnspec);
+	qnc_t qnc = QNC_OF(declnspec);
 	type_t *dt = declnspec->dt;
 
 	node_t *head = HEAD_OF(idlist);
 
 	while(head) {
 		/* pass qualifier */
-		QUALIFIER_OF(head) = qualifier;
+		QNC_OF(head) = qnc;
 		/* backfill datatype by declnspec and type size */
 		backfill_datatype(head, dt);
 		backfill_typesize(head->dt);
@@ -323,7 +321,7 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
  *****************/
 
 void backward_analyse_initordeclr_is_declr(node_t *root) {
-	if(QUALIFIER_OF(root) == ClassTypedef) {
+	if(QNC_OF(root).class == ClassTypedef) {
 		char *redef_id = stradd(".rd.", root->id);
 		push_unique_ident(redef_id, new_ident(0, root->dt, root));
 		free(redef_id);
@@ -341,7 +339,7 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 
 
 void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
-	if(QUALIFIER_OF(root) == ClassTypedef) {
+	if(QNC_OF(root).class == ClassTypedef) {
 		error_at(root, "illegal initilizer for typedef statement (only variables can be initilzied)");
 		return;
 	}
@@ -485,8 +483,8 @@ void analyse_declnspec_is_typespec_declnspec(node_t *root) {
 	/* combine ct, transmit ex */
 	node_t *typespec = get_child_node_w(root, TypeSpec);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
-	/* transmit type qulfr */
-	QUALIFIER_OF(root) = QUALIFIER_OF(declnspec);
+	/* transmit type qulfr and class */
+	QNC_OF(root) = QNC_OF(declnspec);
 	/* caculate combine_type */
 	int ctA = typespec->eni.combine_type;
 	int ctB = declnspec->eni.combine_type;
@@ -520,7 +518,7 @@ void analyse_declnspec_is_qulfrclass(node_t *root) {
 	/* default dt and ct, transmit ex */
 	node_t *qulfrclass = get_child_node_w(root, QulfrClass);
 	/* ex records combine qulfr */
-	QUALIFIER_OF(root) = QUALIFIER_OF(qulfrclass);
+	QNC_OF(root) = QNC_OF(qulfrclass);
 	/* set to combinable type */
 	root->eni.combine_type = CT_VALID;
 	/* default to be int32 if no typespec found */
@@ -533,7 +531,7 @@ void analyse_declnspec_is_qulfrclass_declnspec(node_t *root) {
 	node_t *qulfrclass = get_child_node_w(root, QulfrClass);
 	node_t *declnspec = get_child_node_w(root, DeclnSpec);
 
-	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(qulfrclass), QUALIFIER_OF(declnspec));
+	QNC_OF(root) = combine_qualifier(QNC_OF(qulfrclass), QNC_OF(declnspec));
 
 	root->eni.combine_type = declnspec->eni.combine_type;
 	root->dt = declnspec->dt;
@@ -558,8 +556,8 @@ void analyse_starlist_is_mult_qulfrclasslist(node_t *root) {
 	// alloc a type pointer
 	root->dt = new_btype(BT_POINTER);
 	root->eni.bkt = &(root->dt->dt);
-	// transmit qulfr
-	QUALIFIER_OF(root) = QUALIFIER_OF(qulfrclasslist);
+	// transmit qulfr and class
+	QNC_OF(root) = QNC_OF(qulfrclasslist);
 }
 
 void analyse_starlist_is_mult_starlist(node_t *root) {
@@ -573,7 +571,9 @@ void analyse_starlist_is_mult_starlist(node_t *root) {
 	} else {
 		root->eni.bkt = &(root->dt->dt);
 	}
-	QUALIFIER_OF(root) = QUALIFIER_OF(starlist);// transmit qualifier
+
+	// transmit qualifier
+	QNC_OF(root) = QNC_OF(starlist);
 }
 
 void analyse_starlist_is_mult_qulfrclasslist_starlist(node_t *root) {
@@ -588,7 +588,9 @@ void analyse_starlist_is_mult_qulfrclasslist_starlist(node_t *root) {
 	} else {
 		root->eni.bkt = &(root->dt->dt);
 	}
-	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(starlist), QUALIFIER_OF(qulfrclasslist)); // combine qulfr
+
+	// combine qulfr
+	QNC_OF(root) = combine_qualifier(QNC_OF(starlist), QNC_OF(qulfrclasslist));
 }
 
 
@@ -599,13 +601,13 @@ void analyse_starlist_is_mult_qulfrclasslist_starlist(node_t *root) {
 void analyse_qulfrclasslist_is_qulfrclass(node_t *root) {
 	// cv.ex records qulfr
 	node_t *qulfrclass = get_child_node_w(root, QulfrClass);
-	QUALIFIER_OF(root) = QUALIFIER_OF(qulfrclass);
+	QNC_OF(root) = QNC_OF(qulfrclass);
 }
 
 void analyse_qulfrclasslist_is_qulfrclasslist_qulfrclass(node_t *root) {
 	node_t *qulfrclass = get_child_node_w(root, QulfrClass);
 	node_t *qulfrclasslist = get_child_node_w(root, QulfrClassList);
-	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(qulfrclass), QUALIFIER_OF(qulfrclasslist));
+	QNC_OF(root) = combine_qualifier(QNC_OF(qulfrclass), QNC_OF(qulfrclasslist));
 }
 
 
@@ -631,7 +633,7 @@ void analyse_declr_is_starlist_directdeclr(node_t *root) {
 	root->id = directdeclr->id;
 	root->dt = directdeclr->dt;
 	root->eni.bkt = starlist->eni.bkt;
-	QUALIFIER_OF(root) = QUALIFIER_OF(starlist); // qualifier
+	QNC_OF(root) = QNC_OF(starlist); // qualifier
 }
 
 void analyse_declr_is_directdeclr(node_t *root) {
@@ -641,7 +643,7 @@ void analyse_declr_is_directdeclr(node_t *root) {
 	root->id = directdeclr->id;
 	root->dt = directdeclr->dt;
 	root->eni.bkt = directdeclr->eni.bkt;
-	QUALIFIER_OF(root) = QUALIFIER_OF(directdeclr);
+	QNC_OF(root) = QNC_OF(directdeclr);
 }
 
 
@@ -795,7 +797,7 @@ void analyse_directdeclr_is_self_func_lp_rp(node_t *root) {
 void analyse_abstdeclr_is_starlist(node_t *root) {
 	node_t *starlist = get_child_node_w(root, StarList);
 
-	QUALIFIER_OF(root) = QUALIFIER_OF(starlist); // qualifier
+	QNC_OF(root) = QNC_OF(starlist); // qualifier
 	// transmit bkt
 	root->eni.bkt = starlist->eni.bkt;
 
@@ -806,7 +808,7 @@ void analyse_abstdeclr_is_starlist(node_t *root) {
 void analyse_abstdeclr_is_directabstdeclr(node_t *root) {
 	node_t *directabstdeclr = get_child_node_w(root, DirectAbstDeclr);
 
-	QUALIFIER_OF(root) = QUALIFIER_OF(directabstdeclr);
+	QNC_OF(root) = QNC_OF(directabstdeclr);
 
 	root->dt = directabstdeclr->dt;// datatype
 	root->eni.bkt = directabstdeclr->eni.bkt;
@@ -828,14 +830,14 @@ void analyse_abstdeclr_is_starlist_directabstdeclr(node_t *root) {
 	/* init root */
 	root->dt = directabstdeclr->dt;
 	root->eni.bkt = starlist->eni.bkt;
-	QUALIFIER_OF(root) = combine_qualifier(QUALIFIER_OF(starlist), QUALIFIER_OF(directabstdeclr));
+	QNC_OF(root) = combine_qualifier(QNC_OF(starlist), QNC_OF(directabstdeclr));
 }
 
 /* DirectAbstDeclr -> LP AbstDeclr RP */
 void analyse_directabstdeclr_is_lp_abstdeclr_rp(node_t *root) {
 	node_t *abstdeclr = get_child_node_w(root, AbstDeclr);
 
-	QUALIFIER_OF(root) = QUALIFIER_OF(abstdeclr);
+	QNC_OF(root) = QNC_OF(abstdeclr);
 
 	root->eni.bkt = abstdeclr->eni.bkt;
 	root->dt = abstdeclr->dt;
@@ -1466,11 +1468,7 @@ void check_type_compatility_between(node_t *node1, node_t *node2) {
 	} else if(rel & TR_ASSIGN) {
 		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
 	} else {
-		if(is_structural_equivalent(node1->dt, node2->dt)) {
-			warning_at(node2, "use of structural equivalence is not suggested");
-		} else {
-			error_at(node2, "type mismatched: no known conversion from '%s' to '%s'", type_format(node1->dt), type_format(node2->dt));
-		}
+		error_at(node2, "type mismatched: no known conversion from '%s' to '%s'", type_format(node1->dt), type_format(node2->dt));
 	}
 }
 
@@ -1877,6 +1875,71 @@ void analyse_exp_is_cast_exp(node_t *root) {
 	root->dt = type_name->dt;
 }
 
+void build_cast_node(node_t *exp, type_t *dt) {
+	node_t *child_node = malloc(sizeof(node_t));
+	memcpy(child_node, exp, sizeof(node_t));
+
+	child_node->sibling = NULL;
+
+	exp->child = child_node;
+	exp->dt = dt;
+	exp->production = AST_Exp_is_TYPE_CAST;
+
+	void compress_constant(node_t *);
+
+	compress_constant(exp);
+}
+
+
+type_t *implicit_type_conversion(node_t *exp1, node_t *exp2) {
+	type_t *dt1 = exp1->dt;
+	type_t *dt2 = exp2->dt;
+	int rel = get_type_relation(dt1->bt, dt2->bt);
+
+	if((rel & TR_MORE_ACCURATE) && (rel & TR_LESS_ACCURATE)) {
+		if(dt1->bt == BT_INT || dt1->bt == BT_FLOAT) {
+			/* convert from lvalue(constant type) to rvalue */
+			return dt2;
+		} else {
+			return dt1;
+		}
+	} else if(rel & TR_MORE_ACCURATE) {
+		type_t *int32_type = convert_btype_to_pointer(BT_INT32);
+		rel = get_type_relation(dt1->bt, BT_INT32);
+		if(rel & TR_LESS_ACCURATE) {
+			/* explicit type conversion node */
+			build_cast_node(exp1, int32_type);
+			build_cast_node(exp2, int32_type);
+			return convert_btype_to_pointer(BT_INT32);
+		} else {
+			build_cast_node(exp2, dt1);
+			return dt1;
+		}
+	} else if(rel & TR_LESS_ACCURATE) {
+		type_t *int32_type = convert_btype_to_pointer(BT_INT32);
+		rel = get_type_relation(dt2->bt, BT_INT32);
+		if(rel & TR_LESS_ACCURATE) {
+			/* explicit type conversion node */
+			build_cast_node(exp1, int32_type);
+			build_cast_node(exp2, int32_type);
+			return convert_btype_to_pointer(BT_INT32);
+		} else {
+			build_cast_node(exp1, dt2);
+			return dt2;
+		}
+	} else {
+		if(dt1->bt == BT_POINTER) {
+			/* pointer */
+			return dt1;
+		} else if(dt2->bt == BT_POINTER) {
+			/* pointer */
+			return dt2;
+		} else {
+			return NULL;
+		}
+	}
+}
+
 
 /* binary_operator
  * except for + - * / %
@@ -1894,134 +1957,30 @@ int analyse_binary_operator(node_t *root, int vrel, type_t *dt) {
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
-	/* generate type cast node */
-	if( ( rel & TR_EQUAL_ACCURATE ) == TR_EQUAL_ACCURATE) {
-	} else if(rel & TR_MORE_ACCURATE) {
-		/* exp1 > exp2 , cast exp2 */
-		node_t *child_node = malloc(sizeof(node_t));
-		memcpy(child_node, exp2, sizeof(node_t));
-
-		child_node->sibling = NULL;
-
-		exp2->child = child_node;
-		exp2->dt = exp1->dt;
-		exp2->production = AST_Exp_is_TYPE_CAST;
-
-	} else if(rel & TR_LESS_ACCURATE) {
-		/* exp1 < exp2 , cast exp1 */
-		node_t *child_node = malloc(sizeof(node_t));
-		memcpy(child_node, exp1, sizeof(node_t));
-
-		child_node->sibling = NULL;
-
-		exp1->child = child_node;
-		exp1->dt = exp2->dt;
-		exp1->production = AST_Exp_is_TYPE_CAST;
-	}
-
 	if(rel & vrel) {
-		root->dt = dt ? dt : exp1->dt;
+		root->dt = dt ? dt : implicit_type_conversion(exp1, exp2);
+		assert(root->dt);
 		return 0;
 	} else {
 		root->dt = convert_btype_to_pointer(BT_BAD);
-		error_at(root, "illegal operands to binary expression");
+		error_at(root, "invalid operands to binary expression");
 		return -1;
 	}
 }
 
-
-type_t *implicit_type_conversion(node_t *exp1, node_t *exp2) {
-	type_t *dt1 = exp1->dt;
-	type_t *dt2 = exp2->dt;
-	int rel = get_type_relation(dt1->bt, dt2->bt);
-
-	if((rel & TR_MORE_ACCURATE) && (rel & TR_LESS_ACCURATE)) {
-		if(dt1->bt == BT_INT
-		|| dt1->bt == BT_FLOAT)
-			return dt2;
-		else
-			return dt1;
-	} else if(rel & TR_MORE_ACCURATE) {
-		rel = get_type_relation(dt1->bt, BT_INT32);
-		if(rel & TR_LESS_ACCURATE) {
-			warning_at(exp2, "implicit conversion from '%s' to 'int'",
-					type_format(dt2));
-			return convert_btype_to_pointer(BT_INT32);
-		} else {
-			warning_at(exp2, "implicit conversion from '%s' to '%s'",
-					type_format(dt2), type_format(dt1));
-			return dt1;
-		}
-	} else if(rel & TR_LESS_ACCURATE) {
-		rel = get_type_relation(dt2->bt, BT_INT32);
-		if(rel & TR_LESS_ACCURATE) {
-			warning_at(exp1, "implicit conversion from '%s' to 'int'",
-					type_format(dt1));
-			return convert_btype_to_pointer(BT_INT32);
-		} else {
-			warning_at(exp1, "implicit conversion from '%s' to '%s'",
-					type_format(dt1), type_format(dt2));
-			return dt2;
-		}
-	} else {
-		return NULL;
-	}
+void analyse_exp_is_exp_mod_exp(node_t *root) {
+	//a % b
+	analyse_binary_operator(root, TR_BITOP, NULL);
 }
 
 void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
-	// a * b, a / b, a % b
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	if(BT_OF(exp1) == BT_BAD || BT_OF(exp2) == BT_BAD) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
-		return;
-	}
-
-	int rel = get_type_relation(BT_OF(exp1), BT_OF(exp2));
-
-	if(!(rel & TR_MUL_DIV)) {
-		error_at(root, "invalid operands to binary(mul or div) expression");
-		root->dt = convert_btype_to_pointer(BT_BAD);
-		return;
-	}
-
-	root->dt = implicit_type_conversion(exp1, exp2);
-	assert(root->dt);
+	// a * b, a / b
+	analyse_binary_operator(root, TR_MUL_DIV, NULL);
 }
 
 void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 	// a + b, a - b
-	node_t *exp1 = get_child_node_w(root, Exp);
-	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
-
-	if(BT_OF(exp1) == BT_BAD || BT_OF(exp2) == BT_BAD) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
-		return;
-	}
-
-	int rel = get_type_relation(BT_OF(exp1), BT_OF(exp2));
-
-	if(!(rel & TR_ADD_SUB)) {
-		logi("%d, %d, %x\n", BT_OF(exp1), BT_OF(exp2), rel);
-		error_at(root, "invalid operands to binary(add or sub) expression");
-		root->dt = convert_btype_to_pointer(BT_BAD);
-		return;
-	}
-
-	if((rel & TR_EQUAL_ACCURATE) == 0) {
-		// pointer + integer
-		if(BT_OF(exp1) == BT_POINTER) {
-			root->dt = exp1->dt;
-		} else if(BT_OF(exp2) == BT_POINTER) {
-			root->dt = exp2->dt;
-		} else {
-			logw("check here\n");
-		}
-	} else {
-		root->dt = implicit_type_conversion(exp1, exp2);
-		assert(root->dt);
-	}
+	analyse_binary_operator(root, TR_ADD_SUB, NULL);
 }
 
 /*  a << b, a >> b */
@@ -2031,13 +1990,13 @@ void analyse_exp_is_shift(node_t *root) {
 
 /*  a > b, a < b, a >= b, a <= b */
 void analyse_exp_is_relop(node_t *root) {
-	type_t *dt = convert_btype_to_pointer(BT_INT32);
+	type_t *dt = convert_btype_to_pointer(BT_INT);
 	analyse_binary_operator(root, TR_RELOP, dt);
 }
 
 /*  a == b, a != b */
 void analyse_exp_is_eq_or_ne(node_t *root) {
-	type_t *dt = convert_btype_to_pointer(BT_INT32);
+	type_t *dt = convert_btype_to_pointer(BT_INT);
 	analyse_binary_operator(root, TR_RELOP, dt);
 }
 
@@ -2231,7 +2190,7 @@ static node_handler_t analyse_function[] = {
 	[AST_Exp_is_LP_TypeName_RP_Exp] = analyse_exp_is_cast_exp,
 	[AST_Exp_is_Exp_MULT_Exp] = analyse_exp_is_exp_mult_or_div_exp,
 	[AST_Exp_is_Exp_DIV_Exp] = analyse_exp_is_exp_mult_or_div_exp,
-	[AST_Exp_is_Exp_MOD_Exp] = analyse_exp_is_exp_mult_or_div_exp,
+	[AST_Exp_is_Exp_MOD_Exp] = analyse_exp_is_exp_mod_exp,
 	[AST_Exp_is_Exp_ADD_Exp] = analyse_exp_is_exp_add_or_sub_exp,
 	[AST_Exp_is_Exp_SUB_Exp] = analyse_exp_is_exp_add_or_sub_exp,
 	[AST_Exp_is_Exp_LSHIFT_Exp] = analyse_exp_is_shift,
@@ -2446,6 +2405,7 @@ void test_type_system() {
 			UNIT_TEST_EQUAL(test_case[i].width, target->dt->w);
 
 		reset_action_scope();
+		free_ast(astroot);
 	}
 }
 
@@ -2457,29 +2417,96 @@ void test_constant() {
 		int bt;
 		union { double f; int i; };
 	} test_case[] = {
-		{"int a = 1 < 2;", BT_INT32, {1}},
-		{"int a = 1 > 2;", BT_INT32, {0}},
+		{"int a = !1;",    BT_INT,     {.i = 0}},
+		{"int a = !-1;",   BT_INT,     {.i = 0}},
+		{"int a = !0;",    BT_INT,     {.i = 1}},
+		{"int a = ~1;",    BT_INT,     {.i = ~1}},
+		{"int a = ~-1;",   BT_INT,     {.i = ~-1}},
+		{"int a = ~0;",    BT_INT,     {.i = ~0}},
+		{"int a = +1;",    BT_INT,     {.i = 1}},
+		{"int a = +-1;",   BT_INT,     {.i = -1}},
+		{"int a = +0;",    BT_INT,     {.i = 0}},
+		{"int a = -1;",    BT_INT,     {.i = -1}},
+		{"int a = - -1;",  BT_INT,     {.i = 1}},
+		{"int a = -0;",    BT_INT,     {.i = 0}},
+		{"int a = -2147483648;",   BT_INT,     {.i = -2147483648}},
+
+		{"int a = 3 && 2;",   BT_INT,     {.i = 1}},
+		{"int a = 0 && 2;",   BT_INT,     {.i = 0}},
+		{"int a = 3 && 0;",   BT_INT,     {.i = 0}},
+		{"int a = 0 && 0;",   BT_INT,     {.i = 0}},
+		{"int a = 1 || 2;",   BT_INT,     {.i = 1}},
+		{"int a = 0 || 2;",   BT_INT,     {.i = 1}},
+		{"int a = 1 || 0;",   BT_INT,     {.i = 1}},
+		{"int a = 0 || 0;",   BT_INT,     {.i = 0}},
+
+		{"int a = 1 < 2;",    BT_INT,     {.i = 1}},
+		{"int a = 3 < 2;",    BT_INT,     {.i = 0}},
+		{"int a = 2 < 2;",    BT_INT,     {.i = 0}},
+		{"int a = 1 <= 2;",   BT_INT,     {.i = 1}},
+		{"int a = 3 <= 2;",   BT_INT,     {.i = 0}},
+		{"int a = 2 <= 2;",   BT_INT,     {.i = 1}},
+		{"int a = 1 > 2;",    BT_INT,     {.i = 0}},
+		{"int a = 3 > 2;",    BT_INT,     {.i = 1}},
+		{"int a = 2 > 2;",    BT_INT,     {.i = 0}},
+		{"int a = 1 >= 2;",   BT_INT,     {.i = 0}},
+		{"int a = 3 >= 2;",   BT_INT,     {.i = 1}},
+		{"int a = 2 >= 2;",   BT_INT,     {.i = 1}},
+
+		{"int a = 2147483647 + 2;",   BT_INT,     {.i = -2147483647}},
+		{"int a = -2147483647 - 2;",   BT_INT,     {.i = 2147483647}},
+
+		// {"int a = 1 / 0;",   BT_INT,     {.i = 0}},
+
+		{"int a = 1 + 2;",   BT_INT,     {.i = 3}},
+		{"int a = 1 - 2;",   BT_INT,     {.i = -1}},
+		{"int a = 1 * 2;",   BT_INT,     {.i = 2}},
+		{"int a = 1 / 2;",   BT_INT,     {.i = 0}},
+		{"int a = 1 % 2;",   BT_INT,     {.i = 1}},
+		{"int a = 3 & 2;",   BT_INT,     {.i = 2}},
+		{"int a = 1 | 2;",   BT_INT,     {.i = 3}},
+		{"int a = 1 ^ 2;",   BT_INT,     {.i = 3}},
+		{"int a = 1 << 2;",  BT_INT,     {.i = 4}},
+		{"int a = 1 << 31;", BT_INT,     {.i = 0x80000000}},
+		/* FIXME:?? 1 or 0 */
+		{"int a = 1 << 32;", BT_INT,     {.i = 1}},
+		{"int a = 1 >> 32;", BT_INT,     {.i = 1}},
+		{"int a = 2 >> 1;",  BT_INT,     {.i = 1}},
+
+		{"int a = 1.5 - 2.;", BT_FLOAT,   {.f = -0.5}},
+		{"int a = 1.5 + 2.;", BT_FLOAT,   {.f = 3.5}},
+		{"int a = 1.5 * 2.;", BT_FLOAT,   {.f = 3.0}},
+		{"int a = 1.5 / 2.;", BT_FLOAT,   {.f = 0.75}},
+
+		{"int a = 1.5 - 2;", BT_FLOAT,   {.f = -0.5}},
+		{"int a = 1.5 + 2;", BT_FLOAT,   {.f = 3.5}},
+		{"int a = 1.5 * 2;", BT_FLOAT,   {.f = 3.0}},
+		{"int a = 1.5 / 2;", BT_FLOAT,   {.f = 0.75}},
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
-		logd2("test case #%d:%s\n", i, test_case[i].sample);
+		logd("test case #%d:%s\n", i, test_case[i].sample);
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, Exp);
 
-		UNIT_TEST_ASSERT(FLAG_OF(target).cont == true);
+		UNIT_TEST_ASSERT(FLAG_OF(target).cont == true, "FLAG_OF(target).cont == false, target:%d:%s\n", i, test_case[i].sample);
 
 		UNIT_TEST_EQUAL(BT_OF(target), test_case[i].bt);
 
 		if(IS_INT_TYPE(test_case[i].bt)) {
 			UNIT_TEST_EQUAL(test_case[i].i, VAL_OF(target).i32);
 		} else {
-			UNIT_TEST_EQUAL(test_case[i].f, VAL_OF(target).f32);
+			UNIT_TEST_FLOAT_EQUAL(test_case[i].f, VAL_OF(target).f32);
 		}
 
 		reset_action_scope();
+		free_ast(astroot);
 	}
 }
 
+void test_implicit_type_conversion() {
+
+}
 
 int init_seman() {
 	enter_scope();
@@ -2488,10 +2515,13 @@ int init_seman() {
 
 	test_type_system();
 
+	test_constant();
+
 	UNIT_TEST_END;
 #endif
 
-	extern int scope_depth;
+	is_syntax_error = false;
+
 	assert(scope_depth == 0);
 	return 0;
 }

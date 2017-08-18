@@ -681,6 +681,7 @@ static char* node_format_string[] = {
 node_t *new_node();
 node_t *new_sym_node(int lexval, YYLTYPE *yyinfo);
 node_t *astnode_join_string(node_t *s1, node_t *s2);
+void free_ast(node_t *root);
 node_t *__attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...);
 node_t *build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node);
 node_t *build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t *nodelist, node_t *node);
@@ -692,6 +693,7 @@ node_t *__attribute__((noinline))get_child_node_dw(node_t *root, int depth, ...)
 node_t *find_child_node(node_t *root, int token);
 node_t *find_child_node_w(node_t *root, int token);
 node_t *find_rightmost_child_node_w(node_t *root);
+char *production_format(int production);
 char *token_format(int token);
 char *node_format(node_t *root);
 void print_ast(node_t *root);
