@@ -7,6 +7,8 @@
 
 #include "mem/mem.h"
 
+struct qnc_t;
+
 enum {
 	SYMBOL_BIND_LOCAL  = 0,
 	SYMBOL_BIND_GLOBAL = 1,
@@ -23,8 +25,12 @@ typedef struct ident_info_t {
 
 	uint8_t st_info;
 
+	struct qnc_t qnc;
+
 	struct mem_info_t *mem;
 	struct reg_info_t *rega;
+
+	struct sym_t *sym;
 
 	struct node_t *origin;    // where is the identifier defined
 } ident_info_t;

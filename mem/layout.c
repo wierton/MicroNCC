@@ -35,8 +35,20 @@ void layout_ex_initordeclr_is_declr(node_t *root) {
 	sym->name = root->id;
 	sym->st_value = bss_append(sym, root->dt->w);
 	sym->st_size = root->dt->w;
-	sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
+
+	/* uninited */
+	if(QNC_OF(root).class == ClassStatic) {
+		sym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_OBJECT);
+	} else if(QNC_OF(root).class == ClassExtern) {
+		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
+		sym->st_shndx = SHN_COMMON;
+	} else {
+		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
+	}
+
 	sym->sec = _bss;
+
+	root->pii->sym = sym;
 
 	symtab_append(sym);
 }
@@ -47,9 +59,19 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	sym->name = root->id;
 	sym->st_value = data_append(sym, root->dt->w);
 	sym->st_size = root->dt->w;
-	sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
+
+	/* inited */
+	if(QNC_OF(root).class == ClassStatic) {
+		sym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_OBJECT);
+	} else if(QNC_OF(root).class == ClassExtern) {
+		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
+	} else {
+		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
+	}
+
 	sym->sec = _bss;
 
+	root->pii->sym = sym;
 	symtab_append(sym);
 }
 

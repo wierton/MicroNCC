@@ -22,9 +22,9 @@ qnc_t combine_qualifier(qnc_t qnc_a, qnc_t qnc_b) {
 	if((qnc_a.class && qnc_b.class)
 	|| (qnc_a.qulfr && qnc_b.qulfr)) {
 		report_error("multiple storage classes in declaration specifiers");
-		return (qnc_t) { ClassBad, QulfrBad };
+		return (qnc_t) { .class = ClassBad, .qulfr = QulfrBad };
 	} else {
-		return (qnc_t) { qnc_a.class | qnc_b.class, qnc_a.qulfr | qnc_b.qulfr };
+		return (qnc_t) { .class = qnc_a.class | qnc_b.class, .qulfr = qnc_a.qulfr | qnc_b.qulfr };
 	}
 }
 
@@ -181,7 +181,7 @@ void analyse_decln_is_declnspec_initordeclrlist(node_t *root) {
 	node_t *head = HEAD_OF(idlist);
 
 	while(head) {
-		/* pass qualifier */
+		/* pass qualifier and class storage */
 		QNC_OF(head) = qnc;
 		/* backfill datatype by declnspec and type size */
 		backfill_datatype(head, dt);
@@ -320,11 +320,20 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
  *  InitorDeclr  *
  *****************/
 
-void backward_analyse_initordeclr_is_declr(node_t *root) {
+int initordeclr_process_typedef_class(node_t *root) {
 	if(QNC_OF(root).class == ClassTypedef) {
 		char *redef_id = stradd(".rd.", root->id);
-		push_unique_ident(redef_id, new_ident(0, root->dt, root));
+		ident_info_t *pii = new_ident(0, root->dt, root);
+		root->pii = pii;
+		push_unique_ident(redef_id, pii);
 		free(redef_id);
+		return 1;
+	}
+	return 0;
+}
+
+void backward_analyse_initordeclr_is_declr(node_t *root) {
+	if(initordeclr_process_typedef_class(root)) {
 		return;
 	}
 
@@ -333,13 +342,15 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 				root->id, type_format(root->dt));
 		push_function_symbol(root, SYMBOL_BIND_DECL);
 	} else {
-		push_unique_ident(root->id, new_ident(0, root->dt, root));
+		ident_info_t *pii = new_ident(0, root->dt, root);
+		pii->qnc = QNC_OF(root);
+		root->pii = pii;
+		push_unique_ident(root->id, pii);
 	}
 }
 
-
 void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
-	if(QNC_OF(root).class == ClassTypedef) {
+	if(initordeclr_process_typedef_class(root)) {
 		error_at(root, "illegal initilizer for typedef statement (only variables can be initilzied)");
 		return;
 	}
@@ -359,7 +370,10 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 		check_type_assignable(root->dt, exp->dt, exp);
 	}
 
-	push_unique_ident(declr->id, new_ident(0, root->dt, root));
+	ident_info_t *pii = new_ident(0, root->dt, root);
+	pii->qnc = QNC_OF(root);
+	root->pii = pii;
+	push_unique_ident(root->id, pii);
 }
 
 
@@ -2504,8 +2518,36 @@ void test_constant() {
 	}
 }
 
-void test_implicit_type_conversion() {
+void test_qulfr_class() {
+	struct {
+		const char *sample;
+		char *id;
+		int class;
+		int qulfr;
+	} test_case[] = {
+		{ "extern const int a;", "a", ClassExtern, QulfrConst },
+		{ "static const int a;", "a", ClassStatic, QulfrConst },
+		{ "auto   const int a;", "a", ClassAuto, QulfrConst },
+		{ "register const int a;", "a", ClassRegister, QulfrConst },
+		{ "extern volatile int a;", "a", ClassExtern, QulfrVolatile },
+	};
 
+	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
+		scan_from_string(test_case[i].sample);
+		ident_info_t *pii = find_ident(test_case[i].id);
+
+		UNIT_TEST_ASSERT(pii, "identifier '%s' not found\n", test_case[i].id);
+
+		UNIT_TEST_EQUAL(pii->qnc.class, test_case[i].class);
+		UNIT_TEST_EQUAL(pii->qnc.qulfr, test_case[i].qulfr);
+
+		reset_action_scope();
+		extern node_t *astroot;
+		free_ast(astroot);
+	}
+}
+
+void test_implicit_type_conversion() {
 }
 
 int init_seman() {
@@ -2516,6 +2558,8 @@ int init_seman() {
 	test_type_system();
 
 	test_constant();
+
+	test_qulfr_class();
 
 	UNIT_TEST_END;
 #endif

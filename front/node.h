@@ -46,7 +46,7 @@ enum {
 
 /* =========================================================== */
 
-typedef struct {
+typedef struct qnc_t {
 	uint8_t class;
 	uint8_t qulfr;
 } qnc_t;
