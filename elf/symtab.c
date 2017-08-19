@@ -30,7 +30,6 @@ void symtab_append(sym_t *sym) {
 	list_append(_symtab->symbols, sym);
 }
 
-
 void init_symtab() {
 	hash_init(&kvmap);
 }

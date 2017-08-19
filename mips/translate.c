@@ -77,41 +77,20 @@ void mips_translate_declnspec(node_t *root) {
 
 
 void mips_translate_extdecln_is_decln(node_t *root) {
-	node_t *decln = get_child_node_w(root, Decln);
-	node_t *idlist = get_child_node_w(decln, InitorDeclrList);
-
-	node_t *head = HEAD_OF(idlist);
-
-	while(head) {
-		/* head:InitorDeclr, push id into data */
-		sym_t *sym = zalloc(sizeof(sym_t));
-		/* FIXME: */
-		sym->st_value = data_append(sym, head->dt->w);
-		sym->st_size = head->dt->w;
-		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
-
-		head = head->sibling;
-	}
+	layout_extdecln_is_decln(root);
 }
 
 
 void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	node_t *compst = get_child_node_w(root, CompSt);
-	node_t *declr = get_child_node_w(root, Declr);
 
-	sym_t *sym = zalloc(sizeof(sym_t));
-
-	sym->name = declr->id;
-	sym->st_value = getpc();
+	root->eni.block_addr = getpc();
 
 	mips_translate_node(compst);
 
-	sym->st_size = getpc() - sym->st_value;
+	root->eni.block_size = getpc() - root->eni.block_addr;
 
-	sym->sec = _text;
-	sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_FUNC);
-
-	symtab_append(sym);
+	layout_funcdef(root);
 }
 
 void mips_translate_exp_is_string(node_t *root) {

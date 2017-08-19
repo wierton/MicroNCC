@@ -6,6 +6,7 @@
 
 
 /* class storage */
+/* TODO:rename these macros, use posix standards */
 #define ClassTypedef  1
 #define ClassExtern   2
 #define ClassStatic   3
@@ -76,6 +77,11 @@ typedef struct exp_flags_t {
 
 typedef struct extra_node_info_t {
 	union {
+		struct {
+			uint32_t block_addr;
+			size_t block_size;
+		};                    // FuncDef
+
 		struct node_t *last_child;
 		                      // ExtDeclnList, ExpList
 							  // InitorDeclrList, CompDeclnList
@@ -97,7 +103,7 @@ typedef struct extra_node_info_t {
 							  // Declr, DirectDeclr, StarList, 
 							  // AbstDeclr, DirectAbstDeclr
 							  // CompDeclr, InitorDeclr
-			qnc_t qnc;     // qualifier and class
+			qnc_t qnc;        // qualifier and class
 			                  // qualifier: const, volatile
 			                  // class: typedef, extern, static,
 			                  // auto, register
@@ -115,12 +121,12 @@ typedef struct extra_node_info_t {
 
 		struct {
 			struct uos_field_t **puf;
-			uint32_t bw;
-		};
-
+			uint32_t bw;      
+		};                    // CompDecln, CompDeclr
+			                  // CompDeclrList
 
 		struct {
-			struct mem_info_t *e_mem;
+			// struct mem_info_t *e_mem;
 			struct exp_flags_t e_flags;
 			struct exp_value_t e_val;
 		};                         // Exp

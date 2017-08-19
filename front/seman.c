@@ -154,6 +154,10 @@ void push_function_parameters(node_t *declnspec, node_t *declr) {
  *************/
 void analyse_funcdef_is_declnspec_declr(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
+	node_t *declnspec = get_child_node_w(root, DeclnSpec);
+
+	QNC_OF(declr) = QNC_OF(declnspec);
+
 	push_function_symbol(declr, SYMBOL_BIND_GLOBAL);
 	/* exit function definition scope */
 	active_function.ret_node = NULL;

@@ -1,4 +1,5 @@
 #include "mem.h"
+#include "front/ast.h"
 #include "elf/elfio.h"
 #include "elf/secapi.h"
 
@@ -23,11 +24,29 @@
 
 extern section_t *_bss;
 extern section_t *_data;
+extern section_t *_text;
 
-void layout_extdecln_is_decln(node_t *root) {
-	/* static, stored in .data or .bss */
+mem_info_t *new_mem_info(ident_info_t *pii, int addr_type, uint32_t addr, size_t size) {
+	mem_info_t *mem = zalloc(sizeof(mem_info_t));
+	mem->pii = pii;
+	mem->addr_type = addr_type;
+	mem->addr = addr;
+	mem->size = size;
+
+	return mem;
 }
 
+static uint32_t stack_top_pointer = 0;
+
+uint32_t alloc_stack(size_t size) {
+	uint32_t current_stack_top = stack_top_pointer;
+	stack_top_pointer += size;
+	return current_stack_top;
+}
+
+void reset_stack() {
+	stack_top_pointer = 0;
+}
 
 void layout_ex_initordeclr_is_declr(node_t *root) {
 	/* .bss,  */
@@ -46,6 +65,8 @@ void layout_ex_initordeclr_is_declr(node_t *root) {
 		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
 	}
 
+	root->pii->mem = new_mem_info(root->pii, ADDR_TYPE_STATIC, alloc_stack(root->dt->w), root->dt->w);
+
 	sym->sec = _bss;
 
 	root->pii->sym = sym;
@@ -61,6 +82,7 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	sym->st_size = root->dt->w;
 
 	/* inited */
+	/* TODO:memory map of static data */
 	if(QNC_OF(root).class == ClassStatic) {
 		sym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_OBJECT);
 	} else if(QNC_OF(root).class == ClassExtern) {
@@ -69,11 +91,62 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_OBJECT);
 	}
 
+	root->pii->mem = new_mem_info(root->pii, ADDR_TYPE_STATIC, alloc_stack(root->dt->w), root->dt->w);
+
 	sym->sec = _bss;
 
-	root->pii->sym = sym;
 	symtab_append(sym);
 }
+
+void layout_extdecln_is_decln(node_t *root) {
+	/* static, stored in .data or .bss */
+	node_t *decln = get_child_node_w(root, Decln);
+	node_t *idlist = get_child_node_w(decln, InitorDeclrList);
+
+	node_t *head = HEAD_OF(idlist);
+	while(head) {
+		/* initordeclr */
+		if(head->production == AST_InitorDeclr_is_Declr) {
+			layout_ex_initordeclr_is_declr(root);
+		} else {
+			layout_ex_initordeclr_is_declr_assign_exp(root);
+		}
+
+		head = head->sibling;
+	}
+}
+
+void layout_inner_decln(node_t *root) {
+	node_t *decln = get_child_node_w(root, Decln);
+	node_t *idlist = get_child_node_w(decln, InitorDeclrList);
+
+	node_t *head = HEAD_OF(idlist);
+	while(head) {	
+		/* bind mem info */
+		head->pii->mem = new_mem_info(head->pii, ADDR_TYPE_STACK, alloc_stack(head->dt->w), head->dt->w);
+
+		head = head->sibling;
+	}
+}
+
+void layout_funcdef(node_t *root) {
+	node_t *declr = get_child_node_w(root, Declr);
+
+	sym_t *sym = zalloc(sizeof(sym_t));
+	sym->name = declr->id;
+	sym->st_value = root->eni.block_addr;
+	sym->st_size  = root->eni.block_size;
+	sym->sec = _text;
+
+	if(QNC_OF(declr).class == ClassStatic) {
+		sym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_FUNC);
+	} else {
+		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_FUNC);
+	}
+
+	symtab_append(sym);
+}
+
 
 
 
