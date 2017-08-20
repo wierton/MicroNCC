@@ -1,0 +1,366 @@
+/*
+#include <stdint.h>
+
+typedef uint32_t size_t;
+typedef int off_t;
+*/
+
+typedef unsigned char uint8_t;
+typedef signed char int8_t;
+typedef unsigned short uint16_t;
+typedef signed short int16_t;
+typedef unsigned int uint32_t;
+typedef signed int int32_t;
+typedef uint32_t size_t;
+typedef int32_t off_t;
+typedef uint32_t uintptr_t;
+
+// basic data type
+enum {
+	/*number*/
+	SpecTypeInt8 = 0,     // also SpecTypeChar
+	SpecTypeUint8 = 1,    // also SpecTypeBool
+	SpecTypeInt16 = 2,
+	SpecTypeUint16 = 3,
+	SpecTypeInt32 = 4,
+	SpecTypeUint32 = 5,
+	SpecTypeInt64 = 6,
+	SpecTypeUint64 = 7,
+	SpecTypeFloat32 = 8,
+	SpecTypeFloat64 = 9,
+	/*number*/
+	SpecTypeString = 10,  // char *s="hello";equivalent to `char *`
+	SpecTypeVoid = 11,
+	/*-------type for semantic errors-------*/
+	SpecTypeBad = 12,     // fail to deduce type
+	SpecTypeUnknown = 13, // declarator
+	SpecBTSeparator,
+	// the above must be registered firstly
+	SpecTypePointer,      // pointer type
+	SpecTypeArray,
+	SpecTypeComplex,
+	SpecTypeFunction,
+	SpecTypeStruct,
+	SpecTypeUnion,
+	SpecTypeEnd,
+};
+
+/* implicit type conversion:
+ *   occurs in +, -, *, /, %
+ *
+ *   [RULES]
+ *   int --> long --> float --> double
+ *   byte --> short --> int
+ *   char --> int
+ *
+ *   pointer + integer --> pointer
+ *
+ * unary op: ! ~ & ++ -- +a -a
+ *
+ * valid combinations
+ * ==================
+ *
+ * type<T>
+ * operator<OP>
+ *
+ * [=]
+ * T = T; // assign operator can be applied to any two same type
+ *
+ * [+ -]=?
+ * integer OP integer
+ * integer OP float
+ * float   OP integer
+ * float   OP float
+ * integer OP pointer
+ * pointer OP integer
+ *
+ * [* % /]=?
+ * integer OP integer
+ * integer OP float
+ * float   OP integer
+ * float   OP float
+ *
+ * [<< >> & | ^]=?
+ * integer OP integer
+ *
+ * [~]
+ * OP integer
+ *
+ * [&& ||] and !
+ * integer \      / integer
+ * float   |--OP--| float
+ * pointer /      \ pointer
+ */
+enum {
+	CAssign = 1,         // a=b
+	CAddSub = 2,         // a+b,a-b,a++,a--,++a,--a,a+=b,a-=b
+	CMultDiv = 4,        // a*b,a/b,a%b,a*=b,a/=b,a%=b
+	CBitop = 8,          // a&b,a|b,a^b,~a,a&=b,a|=b,a^=b,
+	                     // a<<b,a>>b,a<<=b,a>>=b
+	CRelop = 16,         // a<b,a>b,a<=b,a>=b,a==b,a!=b
+	CLogic = 32,         // a && b, a || b, !a
+	CMoreAccurate = 64,  // both 1 means eq
+	CLessAccurate = 128, // both 0 means unable to compare
+	CEqualAccurate = CMoreAccurate | CLessAccurate,
+};
+
+enum {
+	QulfrClassNone = 0,
+	// qualifier
+	QulfrTypedef = 1,
+	QulfrExtern = 2,
+	QulfrStatic = 3,
+	QulfrAuto = 4,
+	QulfrRegister = 5,
+	// class storage
+	ClassConst = 1,
+	ClassVolatile = 2,
+	// bad combination
+	QulfrClassBad = 0xffff,
+};
+
+enum {
+	CombineTypeSigned = 1,
+	CombineTypeUnsigned = 2,
+	CombineTypeShort = 4,
+	CombineTypeChar = 8,
+	CombineTypeInt = 16,
+	CombineTypeLong = 32,
+	CombineTypeLongLong = 64,
+	CombineTypeDouble = 128,
+	CombineInvalid = 256,
+};
+
+/* eni.et
+ * ======
+ * rules:
+ *   ExpTypeConstant + ExpTypeConstant --> ExpTypeConstant
+ *   ExpTypeConstant + ExpTypeVariable --> ExpTypeVariable
+ *
+ *   for struct or union:
+ *   ExpTypeConstant + ExpTypeVariable --> ExpTypeHalfConst
+ * */
+enum {
+	EF_LEFT_VALUE = 0,
+	EF_RIGHT_VALUE = 1,
+	/*------------------*/
+	EF_VAR_VALUE = 0,  // basic type: int, float, stirng
+	EF_CONST_VALUE = 1,  // same as the above
+	ExpTypeComplexValue = 2,
+};
+
+typedef struct vi_t {
+	// for variable
+	int bt;       // 0 for code area
+				  // 1 for global data
+				  // 2 for local stack
+				  // 3 for register
+				  // 4 for const
+	uintptr_t ba; // base addr
+	uint32_t ref;
+	off_t off;
+	int qulfr;
+} vi_t;
+
+struct node_t;
+struct type_t;
+struct func_arg_t;
+struct uos_field_t;
+
+typedef struct ident_info_t {
+	char *id;
+	struct type_t *dt; // type system
+	vi_t vi;
+} ident_info_t;
+
+enum {
+	ImmEleTypeExp,
+	ImmEleTypeChild,
+};
+
+enum {
+	ImmTypeCommon,   // {0, 1}
+	ImmTypeIndex,    // {[0] = 12, [1] = 27}
+	ImmTypeMember,   // {.field = 27}
+};
+
+typedef struct imm_ele_t {
+	int bt;
+
+	union {
+		struct node_t *exp;  // {1 + 5 * floor(a), parse("3+7")}
+
+		struct imm_t *child; // {{0, 1}, ...}
+	};
+
+	struct imm_t *next;
+} imm_ele_t;
+
+typedef struct imm_t {
+	int bt;
+
+	union {
+		int index;
+		char *member;
+	};
+
+	imm_ele_t *imme;
+
+	struct imm_t *next;
+} imm_t;
+
+typedef struct extra_node_info_t {
+	/*
+	 *    Enumor->_32 and Enumor->t
+	 *    TypeSpec->ct(combine type)
+	 *    DeclnSpec->ct(combine type), DeclnSpec->qulfr
+	 *    TypeQulfr->qulfr
+	 *
+	 *    StarList->qulfr(qualifier)
+	 *    TypeQulfrList->qulfr
+	 *    TypeQulfr->qulfr
+	 *
+	 *    Declr->qulfr, Declr->id
+	 *    DirectDeclr->qulfr, DirectDeclr->id
+	 *
+	 *    IdList->cnt, IdList->pid
+	 *    ParaList->cnt, ParaList->pid
+	 *    ParaTypeList->pid
+	 *
+	 *    ParaDecln->id
+	 *
+	 *    CompDecln->cnt
+	 *    CompDeclr->id, CompDeclr->cnt
+	 *
+	 *    ID->id
+	 *    for `Exp` node, use of member variable can be identified
+	 *      by dt.
+	 *    Exp->t(const or not), Exp->_32(value), Exp->str
+	 */
+	struct type_t **bkt;    // data type need to be backfilled
+
+	union {
+		struct node_t *initor;
+                            // InitorDeclr
+
+		struct {
+			int ct;
+			int qulfr;
+		};                  // TypeSpec, DeclnSpec
+		                    // StarList, TypeQulfrList, TypeQulfr
+
+		struct {
+			struct func_arg_t *idh;
+			struct func_arg_t *idt;
+		};                  // IdList, ParaList
+
+		struct uos_field_t *uf;
+		                    // used in `exp.id` and `exp->id`
+							// node to record field info,
+							// so that back end can use directly
+
+		struct {
+			// union of struct member
+			struct uos_field_t *ufh;
+			struct uos_field_t *uft;
+			                // used in CompDecln, CompDeclnList
+							//   CompDeclr, CompDeclrList
+							//   CompDeclnSpec
+		};
+
+		struct {
+			struct {
+				int lrv  :1;  // left or right value
+				int cont :2;  // constant
+			} et;
+
+			union {
+				char *str;
+				union {
+					int8_t i8;
+					uint8_t u8;
+					int32_t i32;
+					uint32_t u32;
+					float f32;
+				};
+			};
+		};                  // Exp
+	};
+
+} extra_node_info_t;
+
+typedef struct uos_member_t {
+	char *id; // member name
+	off_t off;// offset in bits
+	size_t w; // width in bits
+	struct type_t *dt;
+} uos_member_t;
+
+
+typedef struct uos_field_t {
+	char *id;                      // member id
+	size_t bw;                     // bitwise width
+	uint32_t off;                  // bitwise offset
+	struct type_t *dt;             // data type
+	struct uos_field_t *next;      // next member
+} uos_field_t;
+
+typedef struct func_arg_t {
+	char *id;                      // NULL for ellipsis
+	struct type_t *dt;
+	struct func_arg_t *next;
+} func_arg_t;
+
+typedef struct type_t {
+	int bt;
+	int w;
+	char *format_string;                   // format_string
+
+	union {
+		// for union or structure
+		struct {
+			struct uos_field_t *uf;
+			char *uos_name;
+		};
+
+		// for function
+		struct {
+			int ellipsis;
+			struct type_t *ret;
+			struct func_arg_t *fa;
+		};
+
+		// for array, pointer
+		struct {
+			struct type_t *dt;
+
+			int dim;                       // dimension of array
+			                               // -1 means []
+		};
+	};
+} type_t;
+
+
+typedef struct node_t {
+	struct node_t *sibling;
+	struct node_t *child;
+	struct node_t *parent; // for reverse-travel
+
+	/* semantic structure */
+	int token;             // syntax value like `Program` `TYPE` `INT`
+	int production;        // production like `AST_Exp_is_ID`
+
+
+	char *id;              // identifier
+	type_t *dt;            // data type
+	extra_node_info_t eni; // extra node info
+
+	/* for debugging */
+	int error;
+	uint32_t lineno, column, length;
+} node_t;
+
+int main() {
+	extra_node_info_t eni;
+	return 0;
+}

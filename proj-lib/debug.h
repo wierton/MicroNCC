@@ -1,6 +1,10 @@
 #ifndef DEBUG_H
 #define DEBUG_H
 
+extern void *watchpoint;
+
+#define WATCH(a) watchpoint = &(a)
+
 /* reset terminal style and color */
 #define VT_RESET           "\033[0m"
 

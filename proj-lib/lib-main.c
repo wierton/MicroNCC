@@ -11,6 +11,8 @@ int init_vector();
 int init_queue();
 int init_array();
 
+void *watchpoint;
+
 int init_library() {
 	/*init bpool module*/
 	init_bpool();

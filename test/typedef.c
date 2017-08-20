@@ -5,6 +5,16 @@ typedef uint32_t size_t;
 typedef int off_t;
 */
 
+typedef unsigned char uint8_t;
+typedef signed char int8_t;
+typedef unsigned short uint16_t;
+typedef signed short int16_t;
+typedef unsigned int uint32_t;
+typedef signed int int32_t;
+typedef uint32_t size_t;
+typedef int32_t off_t;
+typedef uint32_t uintptr_t;
+
 // basic data type
 enum {
 	/*number*/
@@ -152,14 +162,8 @@ typedef struct vi_t {
 	int qulfr;
 } vi_t;
 
-struct node_t;
-struct type_t;
-struct func_arg_t;
-struct uos_field_t;
-
 typedef struct ident_info_t {
 	char *id;
-	struct type_t *dt; // type system
 	vi_t vi;
 } ident_info_t;
 
@@ -174,64 +178,21 @@ enum {
 	ImmTypeMember,   // {.field = 27}
 };
 
-typedef struct imm_ele_t {
-	int bt;
+typedef struct func_arg_t {
+	char *id;                      // NULL for ellipsis
+	// struct type_t *dt;
+	// struct func_arg_t *next;
+} func_arg_t;
 
-	union {
-		struct node_t *exp;  // {1 + 5 * floor(a), parse("3+7")}
-
-		struct imm_t *child; // {{0, 1}, ...}
-	};
-
-	struct imm_t *next;
-} imm_ele_t;
-
-typedef struct imm_t {
-	int bt;
-
-	union {
-		int index;
-		char *member;
-	};
-
-	imm_ele_t *imme;
-
-	struct imm_t *next;
-} imm_t;
+typedef struct uos_field_t {
+	char *id;                      // member id
+	size_t bw;                     // bitwise width
+	uint32_t off;                  // bitwise offset
+	// struct uos_field_t *next;      // next member
+} uos_field_t;
 
 typedef struct extra_node_info_t {
-	/*
-	 *    Enumor->_32 and Enumor->t
-	 *    TypeSpec->ct(combine type)
-	 *    DeclnSpec->ct(combine type), DeclnSpec->qulfr
-	 *    TypeQulfr->qulfr
-	 *
-	 *    StarList->qulfr(qualifier)
-	 *    TypeQulfrList->qulfr
-	 *    TypeQulfr->qulfr
-	 *
-	 *    Declr->qulfr, Declr->id
-	 *    DirectDeclr->qulfr, DirectDeclr->id
-	 *
-	 *    IdList->cnt, IdList->pid
-	 *    ParaList->cnt, ParaList->pid
-	 *    ParaTypeList->pid
-	 *
-	 *    ParaDecln->id
-	 *
-	 *    CompDecln->cnt
-	 *    CompDeclr->id, CompDeclr->cnt
-	 *
-	 *    ID->id
-	 *    for `Exp` node, use of member variable can be identified
-	 *      by dt.
-	 *    Exp->t(const or not), Exp->_32(value), Exp->str
-	 */
-	struct type_t **bkt;    // data type need to be backfilled
-
 	union {
-		struct node_t *initor;
-                            // InitorDeclr
 
 		struct {
 			int ct;
@@ -286,21 +247,6 @@ typedef struct uos_member_t {
 	struct type_t *dt;
 } uos_member_t;
 
-
-typedef struct uos_field_t {
-	char *id;                      // member id
-	size_t bw;                     // bitwise width
-	uint32_t off;                  // bitwise offset
-	struct type_t *dt;             // data type
-	struct uos_field_t *next;      // next member
-} uos_field_t;
-
-typedef struct func_arg_t {
-	char *id;                      // NULL for ellipsis
-	struct type_t *dt;
-	struct func_arg_t *next;
-} func_arg_t;
-
 typedef struct type_t {
 	int bt;
 	int w;
@@ -349,6 +295,31 @@ typedef struct node_t {
 	int error;
 	uint32_t lineno, column, length;
 } node_t;
+
+typedef struct imm_ele_t {
+	int bt;
+
+	union {
+		struct node_t *exp;  // {1 + 5 * floor(a), parse("3+7")}
+
+		struct imm_t *child; // {{0, 1}, ...}
+	};
+
+	struct imm_t *next;
+} imm_ele_t;
+
+typedef struct imm_t {
+	int bt;
+
+	union {
+		int index;
+		char *member;
+	};
+
+	imm_ele_t *imme;
+
+	struct imm_t *next;
+} imm_t;
 
 int main() {
 	extra_node_info_t eni;

@@ -84,17 +84,17 @@ typedef struct extra_node_info_t {
 			size_t block_size;
 		};                    // FuncDef, Listor, ListorList
 
-		struct node_t *last_child;
+		struct {
+			struct node_t *last_child;
 		                      // ExtDeclnList, ExpList
 							  // InitorDeclrList, CompDeclnList
 							  // CompDeclrList, EnumorList
 							  // ParaDeclnList, IdList
 							  // ListorList, StmtList
 							  // STRING_LIST
-
-		struct {
 			int enumor_value;
 			bool enumor_value_setted;
+			                  // Enumor, EnumorList
 		};
 
 		struct {

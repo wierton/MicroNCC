@@ -14,7 +14,7 @@ all: $(COMPILER)
 # use your own testcase
 # TESTCASE := test/cast.c
 # TESTCASE := test/constant.c
-TESTCASE := test/simple-typedef.c
+TESTCASE := test/typedef.c
 
 include Makefile.build
 include sample/Makefile.part
