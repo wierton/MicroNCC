@@ -2,7 +2,6 @@ int func4(a){
 	int a;
 }
 
-
 struct {
 	int func4;
 	struct A {int func4;int func4;};

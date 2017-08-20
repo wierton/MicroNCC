@@ -72,7 +72,7 @@ size_t queue_size(queue_t *q) {
 }
 
 int init_queue() {
-#ifdef __DEBUG__
+#ifdef DEBUG
 	srand(time(NULL));
 	UNIT_TEST_START;
 	queue_t q;

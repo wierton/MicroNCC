@@ -3,7 +3,7 @@
 
 /* some common macro will be defined in this file  */
 
-#define __DEBUG__
+#define DEBUG
 #define __DEBUG_LEVEL_2__
 #define DEBUG_MODULE "front/seman.c"
 
@@ -99,7 +99,7 @@
 #define logl() \
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "line: %d, func:%s\n", __LINE__, __func__)
 
-#ifdef __DEBUG__
+#ifdef DEBUG
 #define logd(fmt, ...) \
 	eprintf("\033[" YYLOG_STYLE_NORMAL ";" YYLOG_COLOR_BLUE "m[DEBUG] \033[0m" "%s:%d: " fmt, __func__, __LINE__, ## __VA_ARGS__)
 #else
@@ -474,7 +474,7 @@ int main() {
 	__FILE__; // just for test
 	UNIT_TEST_START;
 	UNIT_TEST_EQUAL(1, 1);
-#if defined(COMMON_H) && defined __DEBUG__ && (1+2*3/2)
+#if defined(COMMON_H) && defined DEBUG && (1+2*3/2)
 	eprintf("hello");
 	for(int i = 0; i < 10; i++) {
 		UNIT_TEST_ASSERT(i == i, "this should be true");

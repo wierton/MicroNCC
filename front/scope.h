@@ -85,4 +85,7 @@ ident_info_t *find_identifier(char *id);
 /* push identifier into hash table */
 void push_identifier(char *id, ident_info_t *ii);
 
+/* alloc a new ident descriptor */
+ident_info_t *new_ident(int syminfo, type_t *dt, node_t *origin);
+
 #endif

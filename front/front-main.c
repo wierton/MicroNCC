@@ -43,6 +43,11 @@ void process_bottom_up_hook(node_t *root) {
 }
 
 int init_front() {
+#if YYDEBUG
+	extern int yydebug;
+	yydebug = 1;
+#endif
+
 	/*init syntax tree module*/
 	init_ast();
 

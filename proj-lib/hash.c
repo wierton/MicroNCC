@@ -102,7 +102,7 @@ void free_hash() {
 }
 
 int init_hash() {
-#ifdef __DEBUG__
+#ifdef DEBUG
 	UNIT_TEST_START;
 	hash_func = test_hash;
 

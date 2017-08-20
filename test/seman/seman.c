@@ -800,9 +800,9 @@ void init_seman()
 	reset_spec_state(); \
 } while(0)
 
-//#undef __DEBUG__
+//#undef DEBUG
 //#warning "don't forget it"
-#ifdef __DEBUG__
+#ifdef DEBUG
 	
 	UNIT_TEST_START;
 	/*unit test start*/

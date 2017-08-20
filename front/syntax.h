@@ -168,7 +168,7 @@ extern int yydebug;
 
 union YYSTYPE
 {
-#line 17 "front/syntax.y" /* yacc.c:1909  */
+#line 18 "front/syntax.y" /* yacc.c:1909  */
 
 	node_t *pnd;
 

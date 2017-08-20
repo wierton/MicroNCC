@@ -9,6 +9,7 @@
 
 static type_t *basic_type_array = NULL;
 
+
 void check_duplicity_in_anonymous_uos(uos_field_t *uf) {
 	assert(uf->dt->bt == BT_STRUCT || uf->dt->bt == BT_UNION);
 
@@ -305,14 +306,16 @@ type_t *new_btype(int bt) {
 //----------------------------------------------------------------
 //
 uos_field_t *find_member(type_t *dt, char *id) {
+	assert(dt->bt == BT_STRUCT || dt->bt == BT_UNION);
+
 	uos_field_t *uf = dt->uf;
 	logd2("upper caller tries to find member identifier '%s' in data type:\n %s\n", id, uos_format(dt));
 
 	while(uf) {
 		if(uf->id == NULL) {
 			/* anonymous struct and anonymous union */
-			uos_field_t *uf = find_member(uf->dt, id);
-			if(uf) return uf;
+			uos_field_t *tuf = find_member(uf->dt, id);
+			if(tuf) return tuf;
 		} else if(strcmp(uf->id, id) == 0) {
 			logd2("identifier '%s' exists in searched type\n", id);
 			return uf;
@@ -396,7 +399,7 @@ int compare_type(type_t *dtA, type_t *dtB) {
  */
 char *type_format(type_t *type) {
 	if(!type) return "<NullType>";
-#ifndef __DEBUG__
+#ifndef DEBUG
 	if(type->format_string) return type->format_string;
 #endif
 	if(type->bt == BT_STRUCT) {
@@ -568,7 +571,7 @@ void init_type() {
 
 	reset_btarr_state();
 
-#ifdef __DEBUG__
+#ifdef DEBUG
 	UNIT_TEST_START;
 
 	for(int i = 0; i < BT_SEPARATOR; i++) {

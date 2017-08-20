@@ -3,9 +3,10 @@
 
 /* some common macros will be defined in this file  */
 
+// #define YYDEBUG 1
+#define DEBUG
+// #define DEBUG2
 
-#define __DEBUG__
-// #define __DEBUG_2__
 
 /* some common header files will be included here. */
 #include <stdio.h>

@@ -3129,7 +3129,7 @@ char yy_end_char() {
 
 int init_lexical() {
 	vector_init(&yylines, sizeof(char *));
-#ifdef __DEBUG__
+#ifdef DEBUG
 	/* unit test of register_string */
 	UNIT_TEST_START;
 	const char *ss[] = {

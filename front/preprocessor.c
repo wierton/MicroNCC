@@ -1107,7 +1107,7 @@ int init_macro() {
 	token_queue_ptr = malloc(sizeof(queue_t));
 	queue_init(token_queue_ptr, sizeof(buffered_token_t));
 
-#ifdef __DEBUG__
+#ifdef DEBUG
 	UNIT_TEST_START;
 
 	is_report_to_stdout = false;

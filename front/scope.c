@@ -6,7 +6,7 @@ int scope_depth = -1;
 
 static array(ident_element_t *) scope_head_arr;
 
-#ifdef __DEBUG__
+#ifdef DEBUG
 #  define NR_BUCKET 1
 #else
 #  define NR_BUCKET 65536

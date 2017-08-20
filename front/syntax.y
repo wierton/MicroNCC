@@ -1,4 +1,5 @@
 %{
+
 #include "front-com.h"
 
 int yylex();

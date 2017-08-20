@@ -1,5 +1,5 @@
 int func1(int, int);
-int func1(int a, int b) { return a + b; }
+int func1(int a, int b) { return func1(a, b); }
 
 void func2();
 int func2() { return 0; }

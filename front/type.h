@@ -203,4 +203,7 @@ int type_compatibility_between(type_t *dt1, type_t *dt2);
 char *uos_to_string(bool is_union);
 char *uos_space_to_string(bool is_union);
 
+/* check duplicty in anonymous union or struct */
+void check_duplicity_in_anonymous_uos(uos_field_t *uf);
+
 #endif

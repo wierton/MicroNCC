@@ -333,7 +333,6 @@ int initordeclr_process_typedef_class(node_t *root) {
 		ident_info_t *pii = new_ident(0, root->dt, root);
 		root->pii = pii;
 		push_unique_ident(redef_id, pii);
-		free(redef_id);
 		return 1;
 	}
 	return 0;
@@ -2563,7 +2562,7 @@ void test_implicit_type_conversion() {
 
 int init_seman() {
 	enter_scope();
-#ifdef __DEBUG__
+#ifdef DEBUG
 	UNIT_TEST_START;
 
 	test_type_system();

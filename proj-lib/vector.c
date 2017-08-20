@@ -68,7 +68,7 @@ void vector_free(vec_t *v) {
 
 int init_vector()
 {
-#ifdef __DEBUG__
+#ifdef DEBUG
 	srand(time(NULL));
 	UNIT_TEST_START;
 	vec_t v;

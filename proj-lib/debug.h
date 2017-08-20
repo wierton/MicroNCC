@@ -58,7 +58,7 @@
 
 
 /* [debug] */
-#ifdef __DEBUG__
+#ifdef DEBUG
 #  define logd(fmt, ...) \
 	eprintf(DEBUG_PREFIX "%s:%d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__)
 #else
@@ -66,7 +66,7 @@
 #endif
 
 /* [LEVEL_2] */
-#ifdef __DEBUG_2__
+#ifdef DEBUG2
 #  define logd2(fmt, ...) \
 	eprintf(DEBUG_PREFIX " %s: %d: " fmt, __FILE__, __LINE__, ## __VA_ARGS__);
 #else

@@ -16,7 +16,7 @@ size_t array_size(void *this) {
 
 
 void *array_init_type_independent_part(size_t unit_size) {
-#ifdef __DEBUG__
+#ifdef DEBUG
 	const int init_capacity = 1;
 #else
 	const int init_capacity = 128;
@@ -44,7 +44,7 @@ void *array_open_space(void *this) {
 		header->capacity *= 2;
 		size_t new_size = sizeof(array_header_t) + header->unit_size * header->capacity;
 		void *new_p = realloc(header, new_size);
-#ifdef __DEBUG__
+#ifdef DEBUG
 		header = new_p;
 		assert(header->size < header->capacity);
 #endif
@@ -60,7 +60,7 @@ void array_free(void *this) {
 
 
 int init_array() {
-#ifdef __DEBUG__
+#ifdef DEBUG
 	UNIT_TEST_START;
 
 	array(int) v;
