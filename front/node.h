@@ -77,6 +77,8 @@ typedef struct exp_flags_t {
 
 typedef struct extra_node_info_t {
 	union {
+		bool anonymous_struct;// CompSpec
+
 		struct {
 			uint32_t block_addr;
 			size_t block_size;
@@ -107,15 +109,20 @@ typedef struct extra_node_info_t {
 			                  // qualifier: const, volatile
 			                  // class: typedef, extern, static,
 			                  // auto, register
-			int combine_type;
+			union {
+				int combine_type;
 		                      // TypeSpec, DeclnSpec
 		                      // StarList, TypeQulfrList, TypeQulfr
 							  // InitorDeclr(backfilled by Spec)
+				struct node_t *idnode;
+							  // Declr
+			};
 		};                    
 
 		struct {
 			struct uos_field_t *uf;
 			struct type_t *pdt;
+			uint32_t off;     // offset
 			int pbt;		  // Listor: parent node's bt
 		};
 
@@ -129,6 +136,8 @@ typedef struct extra_node_info_t {
 			// struct mem_info_t *e_mem;
 			struct exp_flags_t e_flags;
 			struct exp_value_t e_val;
+			                       // for compress_constant
+
 		};                         // Exp
 	};
 
@@ -188,7 +197,7 @@ typedef struct node_t {
 typedef void (*node_handler_t)(node_t *);
 
 /* analyse syntax of a single production */
-void syntax_analysis(node_t *root);
+void semantic_analysis(node_t *root);
 
 /*scan string and parse it*/
 void scan_from_string(const char *string);

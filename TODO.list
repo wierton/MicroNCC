@@ -16,7 +16,6 @@
 16. struct identifier
 17. D-2
 18. type qualifier and class storage
-====================================
 19. [FIXED] case2.4.c
 20. [FIXED] case2.e.1.c
 21. [...] typedef
@@ -26,3 +25,5 @@
 25. Constant Value
 26. type cast
 27. backfill qualifier and class storage, mem/layout.c
+28. struct A { int a[]; } a;
+29. struct { struct { int a; }; int a; } a;

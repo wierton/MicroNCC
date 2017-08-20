@@ -18,12 +18,11 @@ enum {
 
 typedef struct ident_info_t {
 	uint16_t ref;             // how many times is this identifier referenced
+	uint8_t st_info;
 
 	struct type_t *dt;        // what is the type of this identifier
 	struct exp_flags_t e_flags;
 	struct exp_value_t e_val;
-
-	uint8_t st_info;
 
 	struct qnc_t qnc;
 

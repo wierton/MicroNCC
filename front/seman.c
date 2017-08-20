@@ -270,7 +270,9 @@ void backward_analyse_listor_is_lb_exp_rb_assignop_exp(node_t *root) {
 }
 
 
-/* array:  root->dt->dt compared to each Listor
+/* [Listor] [entry]
+ *
+ * array:  root->dt->dt compared to each Listor
  * struct: uf->dt increasely compared to each Listor
  * single: if head->next, report_warning
  * */
@@ -290,6 +292,7 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
 		head->eni.pdt = root->dt;
 
 		if(bt == BT_ARRAY) {
+			/* FIXME: */
 			head->dt = root->dt->dt;
 			backward_analysis(head);
 		} else if(bt == BT_STRUCT) {
@@ -1217,9 +1220,8 @@ void backward_analyse_comp_list(node_t *root) {
 
 	node_t *head = HEAD_OF(root);
 	while(head) {
-		/* fill each CompDecln->in_union and off */
-
 		/* top-down */
+		// logd("line:%d\n", head->location.first_line);
 		head->eni.puf = puf;
 
 		/* backward analyse compdecln */
@@ -1259,14 +1261,12 @@ void backward_analyse_compdecln_is_declnspec(node_t *root) {
 
 	if(BT_OF(declnspec) != BT_STRUCT
 	&& BT_OF(declnspec) != BT_UNION) {
-		// report warning
+		/* report warning */
 		warning_at(declnspec, "meaningless specifier in struct or union");
 		return;
 	}
 
 	node_t *compspec = find_child_node_w(root, CompSpec);
-
-	backward_analysis(compspec);
 
 	uos_field_t *uf = zalloc(sizeof(uos_field_t));
 
@@ -1278,6 +1278,11 @@ void backward_analyse_compdecln_is_declnspec(node_t *root) {
 	*(root->eni.puf) = uf;
 	/* bottom up */
 	root->eni.puf = &(uf->next);
+
+	/* check duplicity*/
+	decrease_scope_depth();
+	check_duplicity_in_anonymous_uos(uf);
+	increase_scope_depth();
 }
 
 /* backward: CompDecln -> DeclnSpec CompDeclrList SEMI */
@@ -1333,6 +1338,7 @@ void backward_analyse_compdeclr_is_declr(node_t *root) {
 
 	uf->id = root->id;
 	uf->dt = root->dt;
+	uf->origin = root;
 	uf->next = NULL;
 
 	/* backfill */
@@ -1341,6 +1347,7 @@ void backward_analyse_compdeclr_is_declr(node_t *root) {
 	root->eni.bw = 0;
 	root->eni.puf = &(uf->next);
 
+	// logd("PSH ID:%d in %d:%s'%s'\n", root->location.first_line, scope_depth, root->id, uos_format(root->dt));
 	push_unique_ident(uf->id, new_ident(0, uf->dt, root));
 }
 
@@ -2246,7 +2253,7 @@ void basic_analysis(node_t *root, node_handler_t handler_table[], size_t table_s
 	}
 }
 
-void syntax_analysis(node_t *root) {
+void semantic_analysis(node_t *root) {
 	basic_analysis(root, analyse_function, NR_ANALYSE_FUNCTION);
 }
 
@@ -2503,7 +2510,7 @@ void test_constant() {
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){
-		logd("test case #%d:%s\n", i, test_case[i].sample);
+		// logd("test case #%d:%s\n", i, test_case[i].sample);
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, Exp);
 

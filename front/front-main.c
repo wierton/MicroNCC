@@ -31,7 +31,7 @@ void process_bottom_up_hook(node_t *root) {
 		active_node = root;
 
 		/* bottom-up syntax analysis */
-		syntax_analysis(root);
+		semantic_analysis(root);
 
 		if(!is_syntax_error) {
 			if(root->token == Exp)

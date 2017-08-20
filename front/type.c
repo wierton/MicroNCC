@@ -9,6 +9,20 @@
 
 static type_t *basic_type_array = NULL;
 
+void check_duplicity_in_anonymous_uos(uos_field_t *uf) {
+	assert(uf->dt->bt == BT_STRUCT || uf->dt->bt == BT_UNION);
+
+	uos_field_t *sub_uf = uf->dt->uf;
+	while(sub_uf) {
+		if(!sub_uf->id) {
+			check_duplicity_in_anonymous_uos(sub_uf);
+		} else {
+			push_unique_ident(sub_uf->id, new_ident(0, sub_uf->dt, sub_uf->origin));
+		}
+		sub_uf = sub_uf->next;
+	}
+}
+
 //
 //----------------------------------------------------------------
 //

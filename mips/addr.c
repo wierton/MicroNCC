@@ -1,5 +1,9 @@
 #include "mem/mem.h"
 
+/* pii->mem, pii->sym
+ * mem->pii,
+ * */
+
 /* .rel.text, static data */
 uint32_t mips_addr_static_hi16(mem_info_t *mem) {
 	assert(mem->addr_type == ADDR_TYPE_STATIC);

@@ -69,8 +69,8 @@ void layout_ex_initordeclr_is_declr(node_t *root) {
 
 	sym->sec = _bss;
 
+	/* bind symbol */
 	root->pii->sym = sym;
-
 	symtab_append(sym);
 }
 
@@ -95,6 +95,8 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 
 	sym->sec = _bss;
 
+	/* bind symbol */
+	root->pii->sym = sym;
 	symtab_append(sym);
 }
 
@@ -144,6 +146,8 @@ void layout_funcdef(node_t *root) {
 		sym->st_info = ELF32_ST_INFO(STB_GLOBAL, STT_FUNC);
 	}
 
+	/* bind symbol */
+	declr->pii->sym = sym;
 	symtab_append(sym);
 }
 

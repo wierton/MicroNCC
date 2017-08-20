@@ -106,6 +106,7 @@ typedef struct uos_field_t {
 	size_t bw;                     // bitwise width
 	uint32_t off;                  // bitwise offset
 	struct type_t *dt;             // data type
+	struct node_t *origin;         // node where this field defined
 	struct uos_field_t *next;      // next member
 } uos_field_t;
 
@@ -114,6 +115,7 @@ typedef struct uos_field_t {
 typedef struct func_arg_t {
 	char *id;                      // NULL for ellipsis
 	struct type_t *dt;
+	struct node_t *origin;
 	struct func_arg_t *next;
 } func_arg_t;
 
@@ -121,29 +123,30 @@ typedef struct func_arg_t {
 /* how to describe a type */
 typedef struct type_t {
 	int bt;
-	int w;								   // width
+	uint32_t w;							   // width
 	char *format_string;                   // format_string
 
 	union {
-		// for union or structure
+		/* for union or structure */
 		struct {
 			struct uos_field_t *uf;
 			char *uos_name;
 		};
 
-		// for function
+		/* for function */
 		struct {
 			struct type_t *ret;
 			struct func_arg_t *fa;
 			int ellipsis;
 		};
 
-		// for array, pointer
+		/* for array, pointer */
 		struct {
 			struct type_t *dt;
 
 			int dim;                       // dimension of array
 			                               // -1 means []
+			size_t edim;
 		};
 	};
 } type_t;

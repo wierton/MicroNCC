@@ -46,7 +46,7 @@ void mips_write_back_register(reg_info_t *reg) {
 	/* fetch the addr of  */
 
 	if(is_aligned_to_dword(start_addr)) {
-		if(mem->addr_type == ADDR_TYPE_STACK) {
+		if(mem->addr_type == ADDR_TYPE_STATIC) {
 			/* for static data */
 			reg_info_t *s_reg = mips_new_reg_s();
 			/* need to be relocated */
@@ -72,7 +72,7 @@ void mips_translate_node(node_t *root);
 
 
 void mips_translate_declnspec(node_t *root) {
-	// do nothing
+	/* do nothing */
 }
 
 
@@ -134,21 +134,10 @@ void mips_translate_stmt_is_asm_stringlist(node_t *root) {
 	}
 }
 
-void mips_translate_exp(node_t *root) {
-	node_t *head = HEAD_OF(root);
-
-	while(head) {
-		if(head->token == Exp)
-			mips_translate_exp(head);
-		head = head->sibling;
-	}
-
-	mips_translate_node(root);
-}
 
 void mips_translate_stmt_is_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
-	mips_translate_exp(exp);
+	mips_translate(exp);
 }
 
 /* handlers */
