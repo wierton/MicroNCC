@@ -240,13 +240,6 @@ typedef struct extra_node_info_t {
 
 } extra_node_info_t;
 
-typedef struct uos_member_t {
-	char *id; // member name
-	off_t off;// offset in bits
-	size_t w; // width in bits
-	struct type_t *dt;
-} uos_member_t;
-
 typedef struct type_t {
 	int bt;
 	int w;
@@ -262,13 +255,13 @@ typedef struct type_t {
 		// for function
 		struct {
 			int ellipsis;
-			struct type_t *ret;
+			// struct type_t *ret;
 			struct func_arg_t *fa;
 		};
 
 		// for array, pointer
 		struct {
-			struct type_t *dt;
+			// struct type_t *dt;
 
 			int dim;                       // dimension of array
 			                               // -1 means []
@@ -276,11 +269,17 @@ typedef struct type_t {
 	};
 } type_t;
 
+typedef struct uos_member_t {
+	char *id; // member name
+	off_t off;// offset in bits
+	size_t w; // width in bits
+	struct type_t *dt;
+} uos_member_t;
 
 typedef struct node_t {
-	struct node_t *sibling;
-	struct node_t *child;
-	struct node_t *parent; // for reverse-travel
+	// struct node_t *sibling;
+	// struct node_t *child;
+	// struct node_t *parent; // for reverse-travel
 
 	/* semantic structure */
 	int token;             // syntax value like `Program` `TYPE` `INT`
@@ -302,10 +301,10 @@ typedef struct imm_ele_t {
 	union {
 		struct node_t *exp;  // {1 + 5 * floor(a), parse("3+7")}
 
-		struct imm_t *child; // {{0, 1}, ...}
+		// struct imm_t *child; // {{0, 1}, ...}
 	};
 
-	struct imm_t *next;
+	// struct imm_t *next;
 } imm_ele_t;
 
 typedef struct imm_t {
@@ -318,10 +317,10 @@ typedef struct imm_t {
 
 	imm_ele_t *imme;
 
-	struct imm_t *next;
+	// struct imm_t *next;
 } imm_t;
 
 int main() {
-	extra_node_info_t eni;
+	node_t node;
 	return 0;
 }

@@ -8,6 +8,8 @@
  * yy_hold_char: the character at the end of token
  */
 
+extern node_t *last_leaf_node;
+
 /* parse number from given string in base `base` */
 int next_number(char **str, int base);
 
@@ -53,12 +55,12 @@ extern YYLTYPE yylloc;
 
 extern char *global_current_filename;
 
-#define YY_USER_ACTION do { \
-		yylloc.first_line = yylloc.last_line = yylineno; \
-		yylloc.first_column = yycolumn; \
-		yylloc.last_column = yycolumn + yyleng - 1; \
-		yycolumn += yyleng; \
-	} while(0);
+#define YY_USER_ACTION do {								\
+	yylloc.first_line = yylloc.last_line = yylineno;	\
+	yylloc.first_column = yycolumn;						\
+	yylloc.last_column = yycolumn + yyleng - 1;			\
+	yycolumn += yyleng;									\
+} while(0);
 
 #define YY_DECL int next_token(void)
 
@@ -92,6 +94,11 @@ static int node_relop(int token);
 static int node_equop(int token);
 /* invalid token */
 static void node_invalid_token();
+
+#define YY_RETURN(exp)					\
+	int token = exp;					\
+	active_node = yylval.pnd;			\
+	return token;
 
 %}
 
@@ -128,63 +135,64 @@ linecomment      \/\/.*$
 ^{nb}#{nb}include   {return node_sym(MACRO_INCLUDE);}
 "#"                 {return node_sym(STRINGIFY);}
 "##"                {return node_sym(CONCAT);}
-"__LINE__"          {return reg_macro_line();}
-"__func__"          {return reg_macro_func();}
-"__FILE__"          {return reg_macro_file();}
-"__VA_ARGS__"       {return node_sym(VA_ARGS);}
-"defined"           {return node_sym(DEFINED);}
 
-"="                 {return node_sym(ASSIGNOP);}
-"=="                {return node_sym(EQ);}
-"!="                {return node_sym(NE);}
-"<"                 {return node_relop(LT);}
-"<="                {return node_relop(LE);}
-">"                 {return node_relop(GT);}
-">="                {return node_relop(GE);}
+"__LINE__"          {YY_RETURN(reg_macro_line());}
+"__func__"          {YY_RETURN(reg_macro_func());}
+"__FILE__"          {YY_RETURN(reg_macro_file());}
+"__VA_ARGS__"       {YY_RETURN(node_sym(VA_ARGS));}
+"defined"           {YY_RETURN(node_sym(DEFINED));}
 
-"<<"                {return node_sym(LSHIFT);}
-">>"                {return node_sym(RSHIFT);}
-"<<="               {return node_sym(LSHIFTE);}
-">>="               {return node_sym(RSHIFTE);}
+"="                 {YY_RETURN(node_sym(ASSIGNOP));}
+"=="                {YY_RETURN(node_sym(EQ));}
+"!="                {YY_RETURN(node_sym(NE));}
+"<"                 {YY_RETURN(node_relop(LT));}
+"<="                {YY_RETURN(node_relop(LE));}
+">"                 {YY_RETURN(node_relop(GT));}
+">="                {YY_RETURN(node_relop(GE));}
 
-"+"                 {return node_sym(ADD);}
-"-"                 {return node_sym(SUB);}
-"*"                 {return node_sym(MULT);}
-"/"                 {return node_sym(DIV);}
-"%"                 {return node_sym(MOD);}
-"++"                {return node_sym(INC);}
-"--"                {return node_sym(DEC);}
-"+="                {return node_equop(ADDE);}
-"-="                {return node_equop(SUBE);}
-"*="                {return node_equop(MULTE);}
-"/="                {return node_equop(DIVE);}
-"%="                {return node_equop(MODE);}
-"&="                {return node_equop(ANDE);}
-"|="                {return node_equop(ORE);}
-"^="                {return node_equop(XORE);}
+"<<"                {YY_RETURN(node_sym(LSHIFT));}
+">>"                {YY_RETURN(node_sym(RSHIFT));}
+"<<="               {YY_RETURN(node_sym(LSHIFTE));}
+">>="               {YY_RETURN(node_sym(RSHIFTE));}
 
-"&"                 {return node_sym(AND);}
-"|"                 {return node_sym(OR);}
-"^"                 {return node_sym(XOR);}
-"~"                 {return node_sym(NOT);}
-"&&"                {return node_sym(LAND);}
-"||"                {return node_sym(LOR);}
-"!"                 {return node_sym(LNOT);}
-"sizeof"            {return node_sym(SIZEOF);}
+"+"                 {YY_RETURN(node_sym(ADD));}
+"-"                 {YY_RETURN(node_sym(SUB));}
+"*"                 {YY_RETURN(node_sym(MULT));}
+"/"                 {YY_RETURN(node_sym(DIV));}
+"%"                 {YY_RETURN(node_sym(MOD));}
+"++"                {YY_RETURN(node_sym(INC));}
+"--"                {YY_RETURN(node_sym(DEC));}
+"+="                {YY_RETURN(node_equop(ADDE));}
+"-="                {YY_RETURN(node_equop(SUBE));}
+"*="                {YY_RETURN(node_equop(MULTE));}
+"/="                {YY_RETURN(node_equop(DIVE));}
+"%="                {YY_RETURN(node_equop(MODE));}
+"&="                {YY_RETURN(node_equop(ANDE));}
+"|="                {YY_RETURN(node_equop(ORE));}
+"^="                {YY_RETURN(node_equop(XORE));}
 
-"("                 {return node_sym(LP);}
-")"                 {return node_sym(RP);}
-"["                 {return node_sym(LB);}
-"]"                 {return node_sym(RB);}
-"{"                 {enter_scope();return node_sym(LC);}
-"}"                 {return node_sym(RC);}
-"."                 {return node_sym(DOT);}
-"->"                {return node_sym(PTR);}
-","                 {return node_sym(COMMA);}
-"?"                 {return node_sym(QOP);}
-":"                 {return node_sym(COLON);}
-";"                 {return node_sym(SEMI);}
-"..."               {return node_sym(ELLIPSIS);}
+"&"                 {YY_RETURN(node_sym(AND));}
+"|"                 {YY_RETURN(node_sym(OR));}
+"^"                 {YY_RETURN(node_sym(XOR));}
+"~"                 {YY_RETURN(node_sym(NOT));}
+"&&"                {YY_RETURN(node_sym(LAND));}
+"||"                {YY_RETURN(node_sym(LOR));}
+"!"                 {YY_RETURN(node_sym(LNOT));}
+"sizeof"            {YY_RETURN(node_sym(SIZEOF));}
+
+"("                 {YY_RETURN(node_sym(LP));}
+")"                 {YY_RETURN(node_sym(RP));}
+"["                 {YY_RETURN(node_sym(LB));}
+"]"                 {YY_RETURN(node_sym(RB));}
+"{"                 {enter_scope();YY_RETURN(node_sym(LC));}
+"}"                 {YY_RETURN(node_sym(RC));}
+"."                 {YY_RETURN(node_sym(DOT));}
+"->"                {YY_RETURN(node_sym(PTR));}
+","                 {YY_RETURN(node_sym(COMMA));}
+"?"                 {YY_RETURN(node_sym(QOP));}
+":"                 {YY_RETURN(node_sym(COLON));}
+";"                 {YY_RETURN(node_sym(SEMI));}
+"..."               {YY_RETURN(node_sym(ELLIPSIS));}
 \\\n                {
 						yycurline = yytext + 2;
 						yycolumn = 1;
@@ -198,52 +206,52 @@ linecomment      \/\/.*$
 					}
 [ \t\r\f]+          {return node_blank(SPACE);}
 
-void                {return node_type(VOID, BT_VOID, CT_INVALID);}
-char                {return node_type(CHAR, BT_INT8, CT_CHAR);}
-short               {return node_type(SHORT, BT_INT16, CT_SHORT);}
-int                 {return node_type(INT, BT_INT32, CT_INT);}
-long                {return node_type(LONG, BT_INT32, CT_LONG);}
-signed              {return node_type(SIGNED, BT_INT32, CT_SIGNED);}
-unsigned            {return node_type(UNSIGNED, BT_UINT32, CT_UNSIGNED);}
-float               {return node_type(FLOAT, BT_FLOAT32, CT_INVALID);}
-double              {return node_type(DOUBLE, BT_FLOAT64, CT_DOUBLE);}
+void                {YY_RETURN(node_type(VOID, BT_VOID, CT_INVALID));}
+char                {YY_RETURN(node_type(CHAR, BT_INT8, CT_CHAR));}
+short               {YY_RETURN(node_type(SHORT, BT_INT16, CT_SHORT));}
+int                 {YY_RETURN(node_type(INT, BT_INT32, CT_INT));}
+long                {YY_RETURN(node_type(LONG, BT_INT32, CT_LONG));}
+signed              {YY_RETURN(node_type(SIGNED, BT_INT32, CT_SIGNED));}
+unsigned            {YY_RETURN(node_type(UNSIGNED, BT_UINT32, CT_UNSIGNED));}
+float               {YY_RETURN(node_type(FLOAT, BT_FLOAT32, CT_INVALID));}
+double              {YY_RETURN(node_type(DOUBLE, BT_FLOAT64, CT_DOUBLE));}
 
 
-enum                {return node_sym(ENUM);}
-union               {return node_sym(UNION);}
-struct              {return node_sym(STRUCT);}
-NULL                {return node_sym(NIL);}
+enum                {YY_RETURN(node_sym(ENUM));}
+union               {YY_RETURN(node_sym(UNION));}
+struct              {YY_RETURN(node_sym(STRUCT));}
+NULL                {YY_RETURN(node_sym(NIL));}
 
-if                  {return node_sym(IF);}
-else                {return node_sym(ELSE);}
-do                  {return node_sym(DO);}
-while               {return node_sym(WHILE);}
-for                 {return node_sym(FOR);}
-return              {return node_sym(RETURN);}
-switch              {return node_sym(SWITCH);}
-case                {return node_sym(CASE);}
-break               {return node_sym(BREAK);}
-default             {return node_sym(DEFAULT);}
-goto                {return node_sym(GOTO);}
+if                  {YY_RETURN(node_sym(IF));}
+else                {YY_RETURN(node_sym(ELSE));}
+do                  {YY_RETURN(node_sym(DO));}
+while               {YY_RETURN(node_sym(WHILE));}
+for                 {YY_RETURN(node_sym(FOR));}
+return              {YY_RETURN(node_sym(RETURN));}
+switch              {YY_RETURN(node_sym(SWITCH));}
+case                {YY_RETURN(node_sym(CASE));}
+break               {YY_RETURN(node_sym(BREAK));}
+default             {YY_RETURN(node_sym(DEFAULT));}
+goto                {YY_RETURN(node_sym(GOTO));}
 
-typedef             {return node_class(TYPEDEF, ClassTypedef);}
-extern              {return node_class(EXTERN,  ClassExtern);}
-static              {return node_class(STATIC,  ClassStatic);}
-auto                {return node_class(AUTO,    ClassAuto);}
-register            {return node_class(REGISTER,ClassRegister);}
+typedef             {YY_RETURN(node_class(TYPEDEF, ClassTypedef));}
+extern              {YY_RETURN(node_class(EXTERN,  ClassExtern));}
+static              {YY_RETURN(node_class(STATIC,  ClassStatic));}
+auto                {YY_RETURN(node_class(AUTO,    ClassAuto));}
+register            {YY_RETURN(node_class(REGISTER,ClassRegister));}
 
-const               {return node_qulfr(CONST,   QulfrConst);}
-volatile            {return node_qulfr(VOLATILE,QulfrVolatile);}
+const               {YY_RETURN(node_qulfr(CONST,   QulfrConst));}
+volatile            {YY_RETURN(node_qulfr(VOLATILE,QulfrVolatile));}
 
-asm                 {return node_sym(ASM);}
+asm                 {YY_RETURN(node_sym(ASM));}
 
-{int}               {return node_int();}
-{float}             {return node_float();}
+{int}               {YY_RETURN(node_int());}
+{float}             {YY_RETURN(node_float());}
 
-{invalidnum}        {return node_invalid_num();}
-{literal}           {return node_reg(LITERAL);}
-{string}            {return node_reg(STRING);}
-{id}                {return node_reg(ID);}
+{invalidnum}        {YY_RETURN(node_invalid_num());}
+{literal}           {YY_RETURN(node_reg(LITERAL));}
+{string}            {YY_RETURN(node_reg(STRING));}
+{id}                {YY_RETURN(node_reg(ID));}
 {linecomment}       {/*do nothing*/}
 
 "/*"                      {BEGIN(BLOCK_COMMENT);}
@@ -281,7 +289,6 @@ asm                 {return node_sym(ASM);}
 
 #define NODE_SET_VALUE(_pnd, _token, _production)		\
 	yylval.pnd = _pnd;									\
-	active_node = yylval.pnd;							\
 	_pnd->token = _token;								\
 	_pnd->production = _production;						\
 	RECORD_POSITION(_pnd);
@@ -443,7 +450,6 @@ static void node_invalid_token() {
 
 static int node_reg(int token) {
 	node_t *pnd = new_node();
-	node_t *last_node = active_node;
 	NODE_SET_VALUE(pnd, token, 0);
 
 	switch(token) {
@@ -464,14 +470,15 @@ static int node_reg(int token) {
 			ident_info_t *find_identifier(char *id);
 
 			char *redef_id = stradd(".rd.", yytext);
-
 			ident_info_t *ii = find_ident(redef_id);
-			if(ii && last_node->token != CompType) {
+			free(redef_id);
+
+			if(ii && active_node
+			&& active_node->token != CompType) {
 				pnd->token = TYPE_NAME;
-				token = TYPE_NAME;
+				token = pnd->token;
 				pnd->dt = ii->dt;
 			}
-			free(redef_id);
 		}
 		break;
 	}

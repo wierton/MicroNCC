@@ -7,6 +7,8 @@ void process_bottom_up_hook(node_t *root);
 
 node_t *astroot = NULL;
 
+extern node_t *active_node;
+
 node_t *new_node() {
 	node_t *pnd = (node_t *)malloc(sizeof(node_t));
 	memset(pnd, 0, sizeof(node_t));
@@ -73,6 +75,8 @@ node_t *__attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ..
 
 	/* attach first child */
 	root->child = virtual_child->sibling;
+
+	active_node = root;
 
 	process_bottom_up_hook(root);
 

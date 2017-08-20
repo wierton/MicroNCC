@@ -333,6 +333,7 @@ int initordeclr_process_typedef_class(node_t *root) {
 		ident_info_t *pii = new_ident(0, root->dt, root);
 		root->pii = pii;
 		push_unique_ident(redef_id, pii);
+		logd2("push typename '%s'\n", redef_id);
 		return 1;
 	}
 	return 0;
@@ -1280,9 +1281,7 @@ void backward_analyse_compdecln_is_declnspec(node_t *root) {
 	root->eni.puf = &(uf->next);
 
 	/* check duplicity*/
-	decrease_scope_depth();
 	check_duplicity_in_anonymous_uos(uf);
-	increase_scope_depth();
 }
 
 /* backward: CompDecln -> DeclnSpec CompDeclrList SEMI */
