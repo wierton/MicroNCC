@@ -31,6 +31,24 @@ struct  {
 	},
 };
 
+struct {
+	int a[];
+	int b;
+};
+
+struct {
+	int a;
+	int b[];
+};
+
+struct {
+	int a[10];
+	int b;
+} __ = {
+	{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 45.},
+	2
+};
+
 
 /*
 static uint64_t g_27 = 0xE77AB3921DED6804;

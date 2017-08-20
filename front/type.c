@@ -24,6 +24,40 @@ void check_duplicity_in_anonymous_uos(uos_field_t *uf) {
 	}
 }
 
+void expand_anonymous_member(type_t *dt) {
+	assert(dt->bt == BT_STRUCT || dt->bt == BT_UNION);
+
+	uos_field_t *uf = dt->uf;
+	uos_field_t **puf = &(dt->uf);
+	while(uf) {
+		if(uf->id == NULL) {
+			type_t *sub_dt = uf->dt;
+			assert(sub_dt->bt == BT_STRUCT || sub_dt->bt == BT_UNION);
+			uos_field_t *sub_uf = sub_dt->uf;
+			*puf = sub_uf;
+
+			while(sub_uf) {
+				sub_uf->off += uf->off;
+
+				if(sub_uf->next == NULL) {
+					/* puf */
+					puf = &(sub_uf->next);
+					sub_uf->next = uf->next;
+					/* exit loop */
+					break;
+				} else {
+					sub_uf = sub_uf->next;
+				}
+			}
+		} else {
+			/* puf */
+			puf = &(uf->next);
+		}
+
+		uf = uf->next;
+	}
+}
+
 //
 //----------------------------------------------------------------
 //
@@ -315,7 +349,7 @@ uos_field_t *find_member(type_t *dt, char *id) {
 		if(uf->id == NULL) {
 			/* anonymous struct and anonymous union */
 			uos_field_t *tuf = find_member(uf->dt, id);
-			if(tuf) return tuf;
+			return tuf;
 		} else if(strcmp(uf->id, id) == 0) {
 			logd2("identifier '%s' exists in searched type\n", id);
 			return uf;

@@ -169,8 +169,8 @@ uos_field_t *find_member(type_t *dt, char *id);
 /* type equivalence */
 int is_type_equivalent(type_t *dt1, type_t *dt2);
 
-/* structural equivalence */
-int is_structural_equivalent(type_t *dt1, type_t *dt2);
+/* expand anonymous member */
+void expand_anonymous_member(type_t *dt);
 
 /* compare two type pointer */
 int compare_type(type_t *dtA, type_t *dtB);

@@ -1192,6 +1192,7 @@ void analyse_compspec_is_comptype_compdeclnlist(node_t *root) {
 	backward_analysis(cdlist);
 
 	backfill_uos_offset(dt);
+	expand_anonymous_member(dt);
 
 	/* leave setted scope */
 	leave_scope();
@@ -2401,21 +2402,22 @@ void test_type_system() {
 		{CompSpec, "struct A {int a:1, b;};", "struct:8 {\n  int a:0:1, b:32:32;\n}"},
 		{CompSpec, "struct A {int a:1, b:1, c:30;};", "struct:4 {\n  int a:0:1, b:1:1, c:2:30;\n}"},
 		{CompSpec, "struct A {int a:1, b:1; int c:30;};", "struct:4 {\n  int a:0:1, b:1:1, c:2:30;\n}"},
-		{CompSpec, "struct A { union { int a:3; }; int b:3; };", "struct:2 {\n  union:1 {\n    int a:0:3;\n  } (null):0:8;\n  int b:8:3;\n}"},
-		{CompSpec, "struct A { struct { int a:3; }; int b:3; };", "struct:2 {\n  struct:1 {\n    int a:0:3;\n  } (null):0:8;\n  int b:8:3;\n}"},
+		{CompSpec, "struct A { union { int a:3; }; int b:3; };", "struct:2 {\n  int a:0:3, b:8:3;\n}"},
+		{CompSpec, "struct A { struct { int a:3; }; int b:3; };", "struct:2 {\n  int a:0:3, b:8:3;\n}"},
 		{CompSpec, "struct A { union { int a:3; char b; } x; int b:3; };", "struct:2 {\n  union:1 {\n    int a:0:3;\n    char b:0:8;\n  } x:0:8;\n  int b:8:3;\n}"},
 		{CompSpec, "struct A { struct { int _a:3; char b; } x; int c:3; };", "struct:4 {\n  struct:2 {\n    int _a:0:3;\n    char b:8:8;\n  } x:0:16;\n  int c:16:3;\n}"},
 		{CompSpec, "struct A {int a :1, b;};", "struct:8 {\n  int a:0:1, b:32:32;\n}"},
-		{CompSpec, "struct A {int a :7, b:6; int c:5; struct{int d:4;};};", "struct:4 {\n  int a:0:7, b:7:6, c:13:5;\n  struct:1 {\n    int d:0:4;\n  } (null):24:8;\n}"},
+		{CompSpec, "struct A {int a :7, b:6; int c:5; struct{int d:4;};int e;};", "struct:8 {\n  int a:0:7, b:7:6, c:13:5, d:24:4, e:32:32;\n}"},
 		{CompSpec, "struct A {int a :7, b:27;};", "struct:8 {\n  int a:0:7, b:32:27;\n}"},
 		{CompSpec, "union {int a;int b;};", "union:4 {\n  int a:0:32, b:0:32;\n}"},
 		{CompSpec, "union {int a, b;};", "union:4 {\n  int a:0:32, b:0:32;\n}"},
 		{CompSpec, "union {int a, b:8, c; int d, e;};", "union:4 {\n  int a:0:32, b:0:8, c:0:32, d:0:32, e:0:32;\n}"},
-		{CompSpec, "struct {union {int a, b;}; int y;}x;", "struct:8 {\n  union:4 {\n    int a:0:32, b:0:32;\n  } (null):0:32;\n  int y:32:32;\n}"},
+		{CompSpec, "struct {union {int a, b;}; int y;}x;", "struct:8 {\n  int a:0:32, b:0:32, y:32:32;\n}"},
 		{CompSpec, "struct {struct {int a, b;} x, p; int y;}x;", "struct:20 {\n  struct:8 {\n    int a:0:32, b:32:32;\n  } x:0:64, p:64:64;\n  int y:128:32;\n}"},
 		{CompSpec, "struct {union {int a, b;} x; int y;}x;", "struct:8 {\n  union:4 {\n    int a:0:32, b:0:32;\n  } x:0:32;\n  int y:32:32;\n}"},
 		{CompSpec, "struct A {int a:8, :8;union{struct{char x:8;} b;char y;} y; int b;};", "struct:8 {\n  int a:0:8;\n  union:1 {\n    struct:1 {\n      char x:0:8;\n    } b:0:8;\n    char y:0:8;\n  } y:8:8;\n  int b:32:32;\n}"},
-		{CompSpec, "struct A {int a:8, :8;union{struct{char x;};char y;}; int b;};", "struct:8 {\n  int a:0:8;\n  union:1 {\n    struct:1 {\n      char x:0:8;\n    } (null):0:8;\n    char y:0:8;\n  } (null):8:8;\n  int b:32:32;\n}"},
+		{CompSpec, "struct A {int a:8, :8;union{struct{char x;};char y;}; int b;};", "struct:8 {\n  int a:0:8;\n  char x:8:8, y:8:8;\n  int b:32:32;\n}"},
+		{CompSpec, "struct extra_node_info_t { union { void *initor; struct { int ct; int qulfr; }; struct { void *idh; void *idt; }; void *uf; struct { void *ufh; void *uft; }; struct { struct { int lrv :1; int cont :2; } et; union { char *str; }; }; }; };", "struct:8 {\n  *->void initor:0:32;\n  int ct:0:32, qulfr:32:32;\n  *->void idh:0:32;\n  *->void idt:32:32;\n  *->void uf:0:32;\n  *->void ufh:0:32;\n  *->void uft:32:32;\n  struct:1 {\n    int lrv:0:1, cont:1:2;\n  } et:0:8;\n  *->char str:32:32;\n}"},
 	};
 
 	for(int i = 0; i < sizeof(test_case)/sizeof(test_case[0]); i++){

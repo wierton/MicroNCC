@@ -82,7 +82,7 @@ typedef struct extra_node_info_t {
 		struct {
 			uint32_t block_addr;
 			size_t block_size;
-		};                    // FuncDef
+		};                    // FuncDef, Listor, ListorList
 
 		struct node_t *last_child;
 		                      // ExtDeclnList, ExpList
