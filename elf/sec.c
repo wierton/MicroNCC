@@ -33,6 +33,11 @@ void elfsec_write_symbol_data(section_t *this, sym_t *sym) {
 	list_append(this->symbols, sym);
 }
 
+
+stream_t *elfsec_get_stream(section_t *this) {
+	return &( this->content );
+}
+
 size_t elfsec_get_size(section_t *this) {
 	switch(this->sh_type) {
 		case SHT_REL:    return list_size(this->rels) * sizeof(Elf32_Rel);

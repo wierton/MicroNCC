@@ -28,7 +28,6 @@ typedef unsigned char bool;
 #define UINT_MAX 0xFFFFFFFF 
 
 
-
 /*common header files*/
 #include "proj-lib/debug.h"
 #include "proj-lib/vector.h"

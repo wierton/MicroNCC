@@ -82,7 +82,7 @@ typedef struct extra_node_info_t {
 		struct {
 			uint32_t block_addr;
 			size_t block_size;
-		};                    // FuncDef, Listor, ListorList
+		};                    // FuncDef
 
 		struct {
 			struct node_t *last_child;
@@ -105,10 +105,6 @@ typedef struct extra_node_info_t {
 							  // Declr, DirectDeclr, StarList, 
 							  // AbstDeclr, DirectAbstDeclr
 							  // CompDeclr, InitorDeclr
-			qnc_t qnc;        // qualifier and class
-			                  // qualifier: const, volatile
-			                  // class: typedef, extern, static,
-			                  // auto, register
 			union {
 				int combine_type;
 		                      // TypeSpec, DeclnSpec
@@ -117,13 +113,23 @@ typedef struct extra_node_info_t {
 				struct node_t *idnode;
 							  // Declr
 			};
+
+			qnc_t qnc;        // qualifier and class
+			                  // qualifier: const, volatile
+			                  // class: typedef, extern, static,
+			                  // auto, register
 		};                    
 
 		struct {
 			struct uos_field_t *uf;
+			                  // corresponding `uos_field_t` pointer
+			struct uos_field_t *next_uf;
+			                  // bottom-up `uos_field_t` pointer
 			struct type_t *pdt;
-			uint32_t off;     // offset
+			                  // parent node's dt
 			int pbt;		  // Listor: parent node's bt
+			uint32_t offset;
+			uint32_t size;
 		};
 
 		struct {
@@ -166,14 +172,15 @@ typedef struct node_t {
 	struct node_t *sibling;
 	struct node_t *child;
 
+	char *id;              // identifier
+	struct type_t *dt;     // data type: exp, initor
+	struct ident_info_t *pii;
+
 	/* semantic structure */
 	int token;             // syntax value like `Program` `TYPE` `INT`
 	int production;        // production like `AST_Exp_is_ID`
 
 
-	char *id;              // identifier
-	struct type_t *dt;     // data type: exp, initor
-	struct ident_info_t *pii;
 
 	extra_node_info_t eni; // extra node info
 

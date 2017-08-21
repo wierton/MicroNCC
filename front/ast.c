@@ -35,11 +35,26 @@ node_t *astnode_join_string(node_t *s1, node_t *s2) {
 	return s1;
 }
 
-void free_ast(node_t *root) {
-	if(!root) return;
-	free_ast(root->child);
-	free_ast(root->sibling);
+void replace_node_by(node_t *dst, node_t *src) {
+	assert(dst->token == src->token);
 
+	node_t *head = HEAD_OF(dst);
+	while(head) {
+		node_t *cur_node = head;
+		head = head->sibling;
+
+		if(cur_node != src) {
+			cur_node->sibling = NULL;
+			free_whole_subtree(cur_node);
+		}
+	}
+
+	src->sibling = dst->sibling;
+	memcpy(dst, src, sizeof(node_t));
+	free(src);
+}
+
+void free_node(node_t *root) {
 	switch(root->token) {
 		case LITERAL:free(VAL_OF(root).string);break;
 		case STRING: free(VAL_OF(root).string);break;
@@ -47,6 +62,32 @@ void free_ast(node_t *root) {
 	}
 
 	free(root);
+}
+
+void free_all_reachable_nodes(node_t *root) {
+	if(!root) return;
+	free_all_reachable_nodes(root->child);
+	free_all_reachable_nodes(root->sibling);
+	/* free root */
+	free_node(root);
+}
+
+void free_whole_subtree(node_t *root) {
+	node_t *sibling = root->sibling;
+	root->sibling = NULL;
+
+	/* free root */
+	free_all_reachable_nodes(root);
+
+	root->sibling = sibling;
+}
+
+void free_all_child_nodes(node_t *root) {
+	/* keep root */
+	node_t *head = HEAD_OF(root);
+	free_all_reachable_nodes(head);
+
+	root->child = NULL;
 }
 
 node_t *__attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...) {

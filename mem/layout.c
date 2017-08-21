@@ -26,6 +26,37 @@ extern section_t *_bss;
 extern section_t *_data;
 extern section_t *_text;
 
+void write_data(node_t *root, void *buf) {
+	assert(root->token == Listor);
+
+	node_t *exp = get_child_node_w(root, Exp);
+
+	if(root->eni.size < root->dt->w * 8) {
+		/* unaligned data */
+	}
+}
+
+stream_t *copy_image_to_data_listor(node_t *root, void *buf) {
+	assert(root->token == Listor);
+
+	node_t *exp = get_child_node_w(root, Exp);
+
+	node_t *listorlist = get_child_node(exp, ListorList);
+
+	if(listorlist) {
+		// copy_image_to_data_listorlist(listorlist, stream);
+	} else {
+		if(FLAG_OF(exp).cont == true) {
+		} else if(BT_OF(exp) == BT_STRING) {
+			layout_exp_is_string(exp);
+		} else {
+			assert(0);
+		}
+	}
+
+	return NULL;
+}
+
 mem_info_t *new_mem_info(ident_info_t *pii, int addr_type, uint32_t addr, size_t size) {
 	mem_info_t *mem = zalloc(sizeof(mem_info_t));
 	mem->pii = pii;
@@ -151,6 +182,8 @@ void layout_funcdef(node_t *root) {
 	symtab_append(sym);
 }
 
-
+void layout_exp_is_string(node_t *root) {
+	VAL_OF(root).addr = append_string_to_rodata(VAL_OF(root).string);
+}
 
 

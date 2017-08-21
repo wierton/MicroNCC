@@ -65,4 +65,5 @@ void init_elf() {
 	_symtab->sh_link = _strtab;
 
 	init_strtab();
+	init_rodata();
 }

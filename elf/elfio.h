@@ -136,6 +136,8 @@ void elfsec_init_content(section_t *this);
 
 void elfsec_free(section_t *this);
 
+stream_t *elfsec_get_stream(section_t *this);
+
  size_t elfsec_get_size(section_t *this);
 
 size_t elfsec_write_binary_data(section_t *sec, void *p, size_t size);

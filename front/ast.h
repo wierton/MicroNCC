@@ -681,7 +681,11 @@ static char* node_format_string[] = {
 node_t *new_node();
 node_t *new_sym_node(int lexval, YYLTYPE *yyinfo);
 node_t *astnode_join_string(node_t *s1, node_t *s2);
-void free_ast(node_t *root);
+void replace_node_by(node_t *dst, node_t *src);
+void free_node(node_t *root);
+void free_all_reachable_nodes(node_t *root);
+void free_whole_subtree(node_t *root);
+void free_all_child_nodes(node_t *root);
 node_t *__attribute__((noinline)) build_subast(int nodetype, YYLTYPE *yyinfo, ...);
 node_t *build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node);
 node_t *build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t *nodelist, node_t *node);

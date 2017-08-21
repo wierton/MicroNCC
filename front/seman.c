@@ -211,10 +211,15 @@ void check_listor_with_exp(node_t *listor, node_t *exp) {
 		listorlist->dt = listor->dt;
 		backward_analysis(listorlist);
 	} else {
-		check_type_assignable(listor->dt, exp->dt, exp);
+		/* for explicit type conversion node */
+		bool compatible = check_type_assignable(listor->dt, exp->dt, exp);
+		if(compatible) {
+			build_cast_node(exp, listor->dt);
+		}
 	}
 }
 
+/* , Exp, both for BT_STRUCT, BT_UNION, BT_ARRAY and BT_xxx */
 void backward_analyse_listor_is_exp(node_t *root) {
 	int pbt = root->eni.pbt;
 	node_t *exp = get_child_node_w(root, Exp);
@@ -227,13 +232,14 @@ void backward_analyse_listor_is_exp(node_t *root) {
 		} else {
 			check_listor_with_exp(root, exp);
 			/* bottom-up */
-			root->eni.uf = uf->next;
+			root->eni.next_uf = uf->next;
 		}
 	} else {
 		check_listor_with_exp(root, exp);
 	}
 }
 
+/* . ID = Exp, only for BT_STRUCT or BT_UNION */
 void backward_analyse_listor_is_dot_id_assignop_exp(node_t *root) {
 	int pbt = root->eni.pbt;
 	node_t *idnode = get_child_node_w(root, ID);
@@ -253,15 +259,29 @@ void backward_analyse_listor_is_dot_id_assignop_exp(node_t *root) {
 		root->dt = uf->dt;
 		check_listor_with_exp(root, exp);
 		/* bottom-up */
-		root->eni.uf = uf->next;
+		root->eni.next_uf = uf->next;
 	}
 }
 
+/* [ Exp ] = Exp, only for BT_ARRAY */
 void backward_analyse_listor_is_lb_exp_rb_assignop_exp(node_t *root) {
 	int pbt = root->eni.pbt;
+	node_t *index = get_child_node_w(root, Exp);
+
 	if(pbt != BT_ARRAY) {
-		node_t *exp = get_child_node_w(root, Exp);
-		error_at(exp, "array index in non-array initializer");
+		error_at(index, "array index in non-array initializer");
+		return;
+	} else if(FLAG_OF(index).cont == false) {
+		error_at(index, "array index is not an integer constant");
+		return;
+	} else if(BT_OF(index) != BT_INT) {
+		error_at(index, "array index is not an integer");
+		return;
+	} else if(VAL_OF(index).i32 >= root->eni.pdt->dim) {
+		if(root->eni.pdt->dim >= 0)
+			warning_at(index, "excess elements in array initializer");
+		else {
+		}
 		return;
 	}
 
@@ -287,25 +307,40 @@ void backward_analyse_listorlist_is_listor(node_t *root) {
 		uf = root->dt->uf;
 	}
 
+	int nr_elements = 0;
+	/* parent node is ListorList */
 	while(head) {
+		/* head is Listor */
 		head->eni.pbt = bt;
 		head->eni.pdt = root->dt;
 
 		if(bt == BT_ARRAY) {
-			/* FIXME: */
-			head->dt = root->dt->dt;
-			backward_analysis(head);
+			/* ListorList->dt->bt == BT_ARRAY */
+			/* [0] = 3, [1] = 1, 2 */
+			nr_elements ++;
+			if(nr_elements >= root->dt->dim && root->dt->dim >= 0) {
+				/* excess elements in array initializer */
+				warning_at(head, "excess elements in array initializer");
+			} else {
+				head->dt = root->dt->dt;
+				backward_analysis(head);
+			}
 		} else if(bt == BT_STRUCT) {
+			/* .a = 0, .b = 1, 2 */
 			head->eni.uf = uf;
 			head->dt = uf ? uf->dt : NULL;
 			backward_analysis(head);
-			uf = head->eni.uf;
+			/* let uf = next_uf */
+			uf = head->eni.next_uf;
 		} else if(bt == BT_UNION) {
-			head->dt = root->dt->dt;
+			/* .a = 0, .b = 1, 2 */
+			/* only the first element is checked */
+			head->dt = uf->dt;
 			backward_analysis(head);
 			head = head->sibling;
 			break;
 		} else {
+			/* exp */
 			head->dt = root->dt;
 			backward_analysis(head);
 			head = head->sibling;
@@ -1879,21 +1914,36 @@ void analyse_exp_is_sizeof_typename(node_t *root) {
 /*  (int)a */
 void analyse_exp_is_cast_exp(node_t *root) {
 	node_t *type_name = get_child_node_w(root, TypeName);
-
 	node_t *exp = get_child_node_w(root, Exp);
-
-	/* cast Listor: (struct A) {.a = 0} */
 	node_t *listorlist = get_child_node(exp, ListorList);
 
-	if(listorlist) {
+	if(BT_OF(exp) == BT_UNKNOWN) {
 		exp->dt = type_name->dt;
-		listorlist->dt = type_name->dt;
-		backward_analysis(listorlist);
+
+		/* cast Listor: (struct A) {.a = 0} */
+		if(listorlist) {
+			/* copy the exp_is_listorlist node to root */
+			replace_node_by(root, exp);
+
+			/* backward analysis */
+			listorlist->dt = type_name->dt;
+			backward_analysis(listorlist);
+		}
 	} else if(BT_OF(type_name) == BT_STRUCT
-			|| BT_OF(exp) == BT_STRUCT) {
+			|| BT_OF(type_name) == BT_UNION
+			|| BT_OF(exp) == BT_STRUCT
+			|| BT_OF(exp) == BT_UNION) {
+		/* incompatible struct conversion */
 		if(exp->dt != type_name->dt) {
 			error_at(type_name, "conversion to non-scalar type requested");
+			free_all_child_nodes(root);
+			root->dt = convert_btype_to_pointer(BT_BAD);
+			return;
+		} else if(listorlist) {
+			/* copy the exp_is_listorlist node to root */
+			replace_node_by(root, exp);
 		}
+
 	}
 
 	root->dt = type_name->dt;
@@ -2077,7 +2127,7 @@ void analyse_exp_is_qop(node_t *root) {
 }
 
 void analyse_exp_is_listorlist(node_t *root) {
-	root->dt = convert_btype_to_pointer(BT_BAD);
+	root->dt = convert_btype_to_pointer(BT_UNKNOWN);
 }
 
 
@@ -2430,7 +2480,7 @@ void test_type_system() {
 			UNIT_TEST_EQUAL(test_case[i].width, target->dt->w);
 
 		reset_action_scope();
-		free_ast(astroot);
+		free_whole_subtree(astroot);
 	}
 }
 
@@ -2525,7 +2575,7 @@ void test_constant() {
 		}
 
 		reset_action_scope();
-		free_ast(astroot);
+		free_whole_subtree(astroot);
 	}
 }
 
@@ -2554,7 +2604,7 @@ void test_qulfr_class() {
 
 		reset_action_scope();
 		extern node_t *astroot;
-		free_ast(astroot);
+		free_whole_subtree(astroot);
 	}
 }
 

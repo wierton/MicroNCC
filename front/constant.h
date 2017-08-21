@@ -3,6 +3,12 @@
 
 typedef struct exp_value_t {
 	union {
+		/* width: for copy */
+		int8_t  _8;
+		int16_t _16;
+		int32_t _32;
+		int64_t _64;
+		/* type: for calculation */
 		int8_t    i8;
 		uint8_t   u8;
 		int16_t   i16;

@@ -49,6 +49,7 @@ void append_reltext(rel_t *rel);
 /* .rodata */
 uint32_t append_rodata(void *p, size_t size);
 
+uint32_t append_string_to_rodata(char *string);
 
 /* .strtab */
 uint32_t strtab_search(char *string);

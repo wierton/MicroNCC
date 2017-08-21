@@ -4,6 +4,7 @@
 
 typedef struct {
 	size_t size;
+	size_t max_pos;
 	size_t capacity;
 	void *p;
 } stream_t;

@@ -4,6 +4,7 @@ extern section_t *_strtab;
 
 static hash_table_t kvmap;
 
+/* [CONTENT]: filename, symbol name */
 
 uint32_t strtab_search(char *string) {
 	void *p = hash_get(&kvmap, string, strlen(string) + 1);

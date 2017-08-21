@@ -545,7 +545,7 @@ char *uos_format(type_t *type) {
 //
 //----------------------------------------------------------------
 /* node1 assignop node2 */
-void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
+bool check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
 	int rel = get_type_relation(dt1->bt, dt2->bt);
 	// printf("%s, %s\n", type_format(dt), type_format(node->dt));
 	
@@ -560,9 +560,13 @@ void check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
 		/* do nothing */
 	} else if(dt2->bt == BT_BAD) {
 		/* do nothing */
+		return false;
 	} else {
 		error_at(location, "type mismatched for assignment");
+		return false;
 	}
+
+	return true;
 }
 
 
@@ -587,10 +591,6 @@ void reset_btarr_state() {
 		basic_type_array[i].bt = i;
 		basic_type_array[i].w = btype_width[i];
 	}
-
-	/* char* vs. string */
-	basic_type_array[BT_STRING].bt = BT_POINTER;
-	basic_type_array[BT_STRING].dt = &basic_type_array[BT_INT8];
 }
 
 
@@ -610,13 +610,8 @@ void init_type() {
 
 	for(int i = 0; i < BT_SEPARATOR; i++) {
 		type_t *type = convert_btype_to_pointer(i);
-		if(i != BT_STRING){
-			UNIT_TEST_EQUAL(type->bt, i);
-			UNIT_TEST_EQUAL(type->w, btype_width[i]);
-		}else{
-			UNIT_TEST_EQUAL(type->bt, BT_POINTER);
-			UNIT_TEST_EQUAL(type->dt->bt, BT_INT8);
-		}
+		UNIT_TEST_EQUAL(type->bt, i);
+		UNIT_TEST_EQUAL(type->w, btype_width[i]);
 	}
 
 	UNIT_TEST_END;

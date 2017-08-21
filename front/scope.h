@@ -20,11 +20,14 @@ typedef struct ident_info_t {
 	uint16_t ref;             // how many times is this identifier referenced
 	uint8_t st_info;
 
-	struct type_t *dt;        // what is the type of this identifier
+	uint32_t size;
+
 	struct exp_flags_t e_flags;
 	struct exp_value_t e_val;
 
 	struct qnc_t qnc;
+
+	struct type_t *dt;        // what is the type of this identifier
 
 	struct mem_info_t *mem;
 	struct reg_info_t *rega;

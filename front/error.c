@@ -4,31 +4,31 @@ const int line_width = 60;
 
 char yy_error_text[1024];
 
-// report syntax error to stdout
+/* report syntax error to stdout*/
 int is_report_to_stdout = true;
 
-// global onoff for syntax error
+/* global onoff for syntax error*/
 bool is_syntax_error;
 
-// line head
+/* line head*/
 extern vec_t yylines;
 
-// current location
+/* current location*/
 extern int yylineno, yycolumn, yyleng;
-// current token
+/* current token*/
 extern char *yytext;
-// current line
+/* current line*/
 extern char *yycurline;
-// last syntax error detected
+/* last syntax error detected*/
 extern int last_error;
-// report_tag
+/* report_tag*/
 static char *report_tag;
-// active node
+/* active node*/
 node_t *active_node;
-// filename
+/* filename*/
 extern char *global_current_filename;
 
-// lost character at end of yytext
+/* lost character at end of yytext*/
 char yy_end_char();
 
 int calculate_length(location_t *location) {
@@ -143,17 +143,17 @@ int report_at_active_node(char *tag) {
 	return 0;
 }
 
-#define FORMAT_ARGUMENTS_TO_BUFFER(_fmt) ({ \
-	int _nbytes = 0; \
-	va_list _ap; \
-	va_start(_ap, _fmt); \
-	_nbytes = vsprintf(yy_error_text, _fmt, _ap); \
-	va_end(_ap); \
-	\
-	if(_nbytes > sizeof(yy_error_text) - 1) { \
-		loge("buffer overflow.\n"); \
-	} \
-	_nbytes; \
+#define FORMAT_ARGUMENTS_TO_BUFFER(_fmt) ({				\
+	int _nbytes = 0;									\
+	va_list _ap;										\
+	va_start(_ap, _fmt);								\
+	_nbytes = vsprintf(yy_error_text, _fmt, _ap);		\
+	va_end(_ap);										\
+														\
+	if(_nbytes > sizeof(yy_error_text) - 1) {			\
+		loge("buffer overflow.\n");						\
+	}													\
+	_nbytes;											\
 })
 
 
@@ -210,7 +210,7 @@ int report_error(const char *format, ...) {
 	return nbytes_write;
 }
 
-// can't recover from error
+/* can't recover from error */
 int report_fatal(const char *format, ...) {
 	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
 
@@ -221,7 +221,7 @@ int report_fatal(const char *format, ...) {
 	return nbytes_write;
 }
 
-/*for compatibility*/
+/* for compatibility */
 int yyerror(const char *format, ...) {
 	int nbytes_write;
 	va_list ap;
@@ -232,4 +232,4 @@ int yyerror(const char *format, ...) {
 	return nbytes_write;
 }
 
-int __attribute__((noinline)) set_break(){return 0;}
+int __attribute__((noinline)) set_break() { return 0; }
