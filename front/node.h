@@ -77,8 +77,6 @@ typedef struct exp_flags_t {
 
 typedef struct extra_node_info_t {
 	union {
-		bool anonymous_struct;// CompSpec
-
 		struct {
 			uint32_t block_addr;
 			size_t block_size;
@@ -122,12 +120,13 @@ typedef struct extra_node_info_t {
 
 		struct {
 			struct uos_field_t *uf;
-			                  // corresponding `uos_field_t` pointer
+			                  // corresponding to `uos_field_t` pointer
 			struct uos_field_t *next_uf;
 			                  // bottom-up `uos_field_t` pointer
 			struct type_t *pdt;
 			                  // parent node's dt
 			int pbt;		  // Listor: parent node's bt
+			int nr_array_elements;
 			uint32_t offset;
 			uint32_t size;
 		};
@@ -174,7 +173,7 @@ typedef struct node_t {
 
 	char *id;              // identifier
 	struct type_t *dt;     // data type: exp, initor
-	struct ident_info_t *pii;
+	struct ident_t *pii;
 
 	/* semantic structure */
 	int token;             // syntax value like `Program` `TYPE` `INT`

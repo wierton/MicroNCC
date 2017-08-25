@@ -23,7 +23,7 @@ typedef struct mem_info_t {
 	
 	struct reg_info_t *rega;
 
-	struct ident_info_t *pii;
+	struct ident_t *pii;
 	
 	int addr_type;
 	uint32_t addr;    // in bits

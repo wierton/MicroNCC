@@ -17,7 +17,7 @@ all: $(COMPILER)
 TESTCASE := test/typedef.c
 
 include Makefile.build
-include sample/Makefile.part
+-include sample/Makefile.part
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))
 
 $(foreach part,$(ALL_PARTS),$(eval $(part): $($(part)_PART_OBJ)))

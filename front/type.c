@@ -18,7 +18,8 @@ void check_duplicity_in_anonymous_uos(uos_field_t *uf) {
 		if(!sub_uf->id) {
 			check_duplicity_in_anonymous_uos(sub_uf);
 		} else {
-			push_unique_ident(sub_uf->id, new_ident(0, sub_uf->dt, sub_uf->origin));
+			ident_t *pii = NEW_IDENT(.st_info = 0, .dt = sub_uf->dt, .origin = sub_uf->origin);
+			push_unique_ident(sub_uf->id, pii);
 		}
 		sub_uf = sub_uf->next;
 	}
@@ -230,6 +231,7 @@ static const char *btype_format_string[] = {
 	[BT_FLOAT64] = "double",
 	[BT_VOID]    = "void",
 	[BT_BAD]     = "<TypeBad>",
+	[BT_STRING]  = "const char *",
 	[BT_UNKNOWN] = "<TypeUnknown>",
 };
 
@@ -554,7 +556,7 @@ bool check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
 	} else if(rel & TR_EQUAL_ACCURATE) {
 		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
 	} else if(rel & TR_ASSIGN) {
-		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
+		/* number op pointer */
 		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
 	} else if(dt1 == dt2) {
 		/* do nothing */

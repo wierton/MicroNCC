@@ -9,61 +9,61 @@ typedef union YYSTYPE {
 #endif
 
 
-// preprocess code
+/* preprocess code */
 bool is_only_preprocessor = false;
 
-// onoff
+/* onoff */
 extern int is_report_to_stdout;
 
-// line header
+/* line header */
 extern char *yycurline;
 
-// function to extract a new token from current stream
+/* function to extract a new token from current stream */
 int yylex(), next_token();
 
-// format a given token
+/* format a given token */
 char *node_format(node_t *);
 
-// current node
+/* current node */
 extern YYSTYPE yylval;
 
-// length of current token
+/* length of current token */
 extern size_t yyleng;
 
-// line number and column
+/* line number and column */
 extern int yylineno, yycolumn;
 
-// string pointed to current token
+/* string pointed to current token */
 extern char *yytext;
 
-// store macro
+/* store macro */
 static hash_table_t macro_buffer;
 
-// return current buffer
+/* return current buffer */
 void *yy_current_buffer();
 
-// create a new buffer bound to a string
+/* create a new buffer bound to a string */
 void *yy_scan_string(const char *);
 
-// switch current tokenize progress to a new buffer
+/* switch current tokenize progress to a new buffer */
 void yy_switch_to_buffer(void *);
 
-// delete given buffer
+/* delete given buffer */
 void yy_delete_buffer(void *);
 
-// destroy lex state
+/* destroy lex state */
 void yylex_destroy();
 
-// store cond, which used for nested #if
+/* store cond, which used for nested #if */
 static vec_t cond_buffer;
 
-// function to format macro
+/* function to format macro */
 char *macro_format(macro_t *macro);
 
-// function to parse const expression of #if condition
+/* function to parse const expression of #if condition */
 int match_const_macro_exp();
 
-// extract next token from both queue and text stream
+/* extract next token from both queue and text stream */
 int next_token_from_all();
 
 int swallow_space() {

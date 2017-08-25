@@ -38,20 +38,12 @@ node_t *astnode_join_string(node_t *s1, node_t *s2) {
 void replace_node_by(node_t *dst, node_t *src) {
 	assert(dst->token == src->token);
 
-	node_t *head = HEAD_OF(dst);
-	while(head) {
-		node_t *cur_node = head;
-		head = head->sibling;
-
-		if(cur_node != src) {
-			cur_node->sibling = NULL;
-			free_whole_subtree(cur_node);
-		}
-	}
+	node_t *child = dst->child;
 
 	src->sibling = dst->sibling;
 	memcpy(dst, src, sizeof(node_t));
-	free(src);
+
+	free_all_reachable_nodes_except(child, src);
 }
 
 void free_node(node_t *root) {
@@ -64,6 +56,14 @@ void free_node(node_t *root) {
 	free(root);
 }
 
+void free_all_reachable_nodes_except(node_t *root, node_t *except) {
+	if(root == NULL || root == except) return;
+	free_all_reachable_nodes_except(root->child, except);
+	free_all_reachable_nodes_except(root->sibling, except);
+	/* free root */
+	free_node(root);
+}
+
 void free_all_reachable_nodes(node_t *root) {
 	if(!root) return;
 	free_all_reachable_nodes(root->child);
@@ -72,14 +72,9 @@ void free_all_reachable_nodes(node_t *root) {
 	free_node(root);
 }
 
-void free_whole_subtree(node_t *root) {
-	node_t *sibling = root->sibling;
-	root->sibling = NULL;
-
+void free_ast(node_t *root) {
 	/* free root */
 	free_all_reachable_nodes(root);
-
-	root->sibling = sibling;
 }
 
 void free_all_child_nodes(node_t *root) {
@@ -337,6 +332,10 @@ void print_ast(node_t *root) {
 		printf(" (%s)", value_format(BT_OF(root), VAL_OF(root)));
 	if(root->dt){
 		printf(" {'%s', '%d'}", type_format(root->dt), root->dt->w);
+	}
+
+	if(root->token == Listor || root->token == ListorList) {
+		printf(" <%d:%d>", root->eni.offset, root->eni.size);
 	}
 	/*
 	printf(" (%d, %d, %d, %d)",

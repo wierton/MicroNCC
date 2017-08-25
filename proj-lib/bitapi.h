@@ -32,6 +32,6 @@ uint32_t align_to_nearest_width_by(uint32_t addr, uint32_t size);
 uint32_t align_addr_to_bottom(uint32_t addr);
 
 /* return a integer with all 1 in [st, ed), 0 else. */
-uint32_t get_mask(uint32_t st, uint32_t ed);
+uint32_t get_mask(uint8_t st, uint8_t ed);
 
 #endif

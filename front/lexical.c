@@ -780,7 +780,7 @@ void leave_scope();
 void store_current_line_head(char *);
 
 /* find identifier from scope */
-ident_info_t *find_ident(char *id);
+ident_t *find_ident(char *id);
 
 /* point to current line header */
 char *yycurline;
@@ -2957,10 +2957,10 @@ static int node_reg(int token) {
 	case ID: {
 			pnd->id = copy_string_l(yytext, yyleng);
 
-			ident_info_t *find_identifier(char *id);
+			ident_t *find_identifier(char *id);
 
 			char *redef_id = stradd(".rd.", yytext);
-			ident_info_t *ii = find_ident(redef_id);
+			ident_t *ii = find_ident(redef_id);
 			free(redef_id);
 
 			if(ii && active_node

@@ -10,7 +10,7 @@ void elfio_init(Elf32_IO *this) {
 
 	/* : file stream */
 	stream_init(&this->stream);
-	stream_seek(&this->stream, sizeof(Elf32_Ehdr));
+	stream_zwrite(&this->stream, sizeof(Elf32_Ehdr));
 
 	/* sections */
 	array_init(this->sections);

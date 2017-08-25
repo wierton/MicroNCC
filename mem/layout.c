@@ -36,7 +36,7 @@ void write_data(node_t *root, void *buf) {
 	}
 }
 
-stream_t *copy_image_to_data_listor(node_t *root, void *buf) {
+void copy_image_to_data_listor(node_t *root, void *buf) {
 	assert(root->token == Listor);
 
 	node_t *exp = get_child_node_w(root, Exp);
@@ -53,11 +53,15 @@ stream_t *copy_image_to_data_listor(node_t *root, void *buf) {
 			assert(0);
 		}
 	}
-
-	return NULL;
 }
 
-mem_info_t *new_mem_info(ident_info_t *pii, int addr_type, uint32_t addr, size_t size) {
+uint32_t copy_initor_image_to_data_section(node_t *declr, node_t *initor) {
+	stream_t *stream = elfsec_get_stream(_data);
+	uint32_t pos = stream_tell(stream);
+	stream_zwrite(stream, initor->pii->size);
+}
+
+mem_info_t *new_mem_info(ident_t *pii, int addr_type, uint32_t addr, size_t size) {
 	mem_info_t *mem = zalloc(sizeof(mem_info_t));
 	mem->pii = pii;
 	mem->addr_type = addr_type;
@@ -109,6 +113,7 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	/* .data */
 	sym_t *sym = zalloc(sizeof(sym_t));
 	sym->name = root->id;
+	/* FIXME: the value */
 	sym->st_value = data_append(sym, root->dt->w);
 	sym->st_size = root->dt->w;
 

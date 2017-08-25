@@ -66,7 +66,7 @@ void leave_scope() {
 }
 
 
-void push_ident(char *id, ident_info_t *pii) {
+void push_ident(char *id, ident_t *pii) {
 
 	/* push into scope head */
 	assert(scope_depth < array_size(scope_head_arr));
@@ -118,7 +118,7 @@ ident_element_t *ie_find_ident(char *id) {
 }
 
 /* find ident in hash table */
-ident_info_t *find_ident(char *id) {
+ident_t *find_ident(char *id) {
 	logd2("upper caller tries to find ident @%d'%s'\n", scope_depth, id);
 
 	ident_element_t *pie = ie_find_ident(id);
@@ -147,7 +147,7 @@ bool is_ident_declared(char *id) {
 
 
 /* push ident into scope */
-void push_unique_ident(char *id, ident_info_t *pii) {
+void push_unique_ident(char *id, ident_t *pii) {
 	logd2("push a new ident into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format(pii->dt));
 
 	if(pii->origin) pii->origin->pii = pii;

@@ -167,11 +167,11 @@ struct type_t;
 struct func_arg_t;
 struct uos_field_t;
 
-typedef struct ident_info_t {
+typedef struct ident_t {
 	char *id;
 	struct type_t *dt; // type system
 	vi_t vi;
-} ident_info_t;
+} ident_t;
 
 enum {
 	ImmEleTypeExp,

@@ -151,6 +151,11 @@ typedef struct type_t {
 	};
 } type_t;
 
+#define NEW_TYPE(...) ({					\
+	type_t *_dt = zalloc(sizeof(type_t));	\
+	*_dt = (type_t) { __VA_ARGS__ };		\
+	_dt;									\
+})
 
 /* function alloc a new type descriptor */
 type_t *new_type();

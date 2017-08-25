@@ -162,10 +162,10 @@ typedef struct vi_t {
 	int qulfr;
 } vi_t;
 
-typedef struct ident_info_t {
+typedef struct ident_t {
 	char *id;
 	vi_t vi;
-} ident_info_t;
+} ident_t;
 
 enum {
 	ImmEleTypeExp,

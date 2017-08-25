@@ -1,7 +1,7 @@
 #include "elfio.h"
 
+void init_rodata();
 void init_strtab();
-void init_symtab();
 
 #define SHF_NONE 0
 
