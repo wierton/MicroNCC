@@ -3,7 +3,7 @@ LD := ld
 BRANCH_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
 CFLAGS := -c -I. -std=c11 -O0 -Wall -MMD -include common.h -ggdb # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
-OBJ_DIR := output
+OBJ_DIR := build
 COMPILER := ncc
 ALL_PARTS := front proj-lib entry mips mem elf
 

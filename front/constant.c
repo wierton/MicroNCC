@@ -146,6 +146,11 @@ MAKE_COMPRESS_HANDLER(mod, %,  DIV, CASE_LIST_INT, CASE_LIST_FLOAT_ERROR)
 void compress_constant_cast(node_t *ROOT) {
 	node_t *EXP_1 = get_child_node_w(ROOT, Exp);
 
+	if(FLAG_OF(EXP_1).cont == false)
+		return;
+
+	FLAG_OF(ROOT).cont = true;
+
 	switch(BT_OF(ROOT)) {
 		CAST_CASE_LIST(BT_INT,     i32)
 		CAST_CASE_LIST(BT_INT8,    i8)
@@ -159,6 +164,7 @@ void compress_constant_cast(node_t *ROOT) {
 		CAST_CASE_LIST(BT_FLOAT,   f32)
 		CAST_CASE_LIST(BT_FLOAT32, f32)
 		CAST_CASE_LIST(BT_FLOAT64, f64)
+		default:FLAG_OF(ROOT).cont = false;break;
 	}
 }
 
@@ -213,6 +219,7 @@ node_handler_t compress_handlers[] = {
 	[AST_Exp_is_Exp_OR_Exp] = compress_constant_or,
 	[AST_Exp_is_Exp_LAND_Exp] = compress_constant_land,
 	[AST_Exp_is_Exp_LOR_Exp] = compress_constant_lor,
+	[AST_Exp_is_LP_TypeName_RP_Exp] = compress_constant_cast,
 	[AST_Exp_is_TYPE_CAST] = compress_constant_cast,
 };
 
@@ -231,14 +238,7 @@ void compress_constant(node_t *root) {
 		/* cut child nodes */
 		root->production = AST_Exp_is_NUM;
 
-		node_t *head = HEAD_OF(root);
-		while(head) {
-			node_t *cur_child = head;
-			head = head->sibling;
-			free(cur_child);
-		}
-
-		root->child = NULL;
+		free_all_child_nodes(root);
 	}
 }
 

@@ -29,6 +29,8 @@ void backfill_datatype(node_t *root, type_t *dt) {
 }
 
 void build_cast_node(node_t *exp, type_t *dt) {
+	if(exp->dt == dt) return;
+
 	node_t *child_node = malloc(sizeof(node_t));
 	memcpy(child_node, exp, sizeof(node_t));
 
@@ -227,6 +229,9 @@ void check_listor_with_exp(node_t *listor, node_t *exp) {
 		bool compatible = check_type_assignable(listor->dt, exp->dt, exp);
 		if(compatible) {
 			build_cast_node(exp, listor->dt);
+		} else {
+			/* incompatible */
+			listor->eni.size = 0;
 		}
 	}
 }
@@ -268,6 +273,7 @@ void backward_analyse_listor_is_dot_id_assignop_exp(node_t *root) {
 
 	if(!uf) {
 		error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
+		root->eni.size = 0;
 	} else {
 		/* fix offset */
 		if(root->eni.uf) {
@@ -293,12 +299,15 @@ void backward_analyse_listor_is_lb_exp_rb_assignop_exp(node_t *root) {
 
 	if(pbt != BT_ARRAY) {
 		error_at(index, "array index in non-array initializer");
+		root->eni.size = 0;
 		return;
 	} else if(FLAG_OF(index).cont == false) {
 		error_at(index, "array index is not an integer constant");
+		root->eni.size = 0;
 		return;
 	} else if(BT_OF(index) != BT_INT) {
 		error_at(index, "array index is not an integer");
+		root->eni.size = 0;
 		return;
 	}
 
@@ -342,11 +351,16 @@ void backward_analyse_listorlist_is_listor_with_array(node_t *root) {
 		nr_array_elements = head->eni.nr_array_elements;
 
 		if(nr_array_elements > root->dt->dim && root->dt->dim >= 0) {
+			head->eni.size = 0;
 			/* excess elements in array initializer */
 			warning_at(head, "excess elements in array initializer");
 		}
 
 		head = head->sibling;
+	}
+
+	if(root->dt->dim < 0) {
+		root->eni.size = nr_array_elements * array_element_dt->w * 8;
 	}
 }
 
@@ -411,7 +425,7 @@ void backward_analyse_listorlist_is_listor_with_primary(node_t *root) {
 	node_t *head = HEAD_OF(root);
 
 	head->eni.offset = root->eni.offset;
-	head->eni.size = root->eni.size;
+	head->eni.size = root->dt->w * 8;
 
 	/* parent node is ListorList */
 	/* exp */
@@ -496,7 +510,9 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 	node_t *listorlist = get_child_node(exp, ListorList);
 
 	if(listorlist) {
-		exp->dt = exp->dt;
+		listorlist->eni.size = root->dt->w * 8;
+
+		exp->dt = root->dt;
 		listorlist->dt = root->dt;
 		backward_analysis(listorlist);
 	} else {
@@ -2013,7 +2029,6 @@ void analyse_exp_is_cast_exp(node_t *root) {
 			/* copy the exp_is_listorlist node to root */
 			replace_node_by(root, exp);
 		}
-
 	}
 
 	root->dt = type_name->dt;
