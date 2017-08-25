@@ -121,8 +121,6 @@ typedef struct extra_node_info_t {
 		struct {
 			struct uos_field_t *uf;
 			                  // corresponding to `uos_field_t` pointer
-			struct uos_field_t *next_uf;
-			                  // bottom-up `uos_field_t` pointer
 			struct type_t *pdt;
 			                  // parent node's dt
 			int pbt;		  // Listor: parent node's bt

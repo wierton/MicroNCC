@@ -218,6 +218,9 @@ void check_listor_with_exp(node_t *listor, node_t *exp) {
 	if(listorlist) {
 		exp->dt = listor->dt;
 		listorlist->dt = listor->dt;
+
+		listorlist->eni.offset = listor->eni.offset;
+		listorlist->eni.size = listor->eni.size;
 		backward_analysis(listorlist);
 	} else {
 		/* for explicit type conversion node */
@@ -228,10 +231,6 @@ void check_listor_with_exp(node_t *listor, node_t *exp) {
 	}
 }
 
-void listor_set_offset_and_size(node_t *listor, uint32_t offset, uint32_t size) {
-	listor->eni.offset = offset;
-	listor->eni.size = size;
-}
 
 /* , Exp, both for BT_STRUCT, BT_UNION, BT_ARRAY and BT_xxx */
 void backward_analyse_listor_is_exp(node_t *root) {
@@ -249,8 +248,6 @@ void backward_analyse_listor_is_exp(node_t *root) {
 			warning_at(root, "excess elements in %s initializer", uos_to_string(pbt == BT_UNION));
 		} else {
 			check_listor_with_exp(root, exp);
-			/* bottom-up */
-			root->eni.next_uf = uf->next;
 		}
 	} else {
 		check_listor_with_exp(root, exp);
@@ -272,12 +269,20 @@ void backward_analyse_listor_is_dot_id_assignop_exp(node_t *root) {
 	if(!uf) {
 		error_at(idnode, "unknown field '%s' specified in initializer", idnode->id);
 	} else {
+		/* fix offset */
+		if(root->eni.uf) {
+			root->eni.offset += uf->off - root->eni.uf->off;
+		} else {
+			root->eni.offset += uf->off;
+		}
+		root->eni.size = uf->bw;
+
 		/* top-down */
 		node_t *exp = get_child_node_w(root, Exp);
 		root->dt = uf->dt;
 		check_listor_with_exp(root, exp);
 		/* bottom-up */
-		root->eni.next_uf = uf->next;
+		root->eni.uf = uf;
 	}
 }
 
@@ -297,6 +302,9 @@ void backward_analyse_listor_is_lb_exp_rb_assignop_exp(node_t *root) {
 		return;
 	}
 
+	/* fix offset */
+	root->eni.offset += (VAL_OF(index).i32 - root->eni.nr_array_elements) * root->dt->w * 8;
+
 	root->eni.nr_array_elements = VAL_OF(index).i32 + 1;
 
 	node_t *exp = get_child_node_with_skip_w(root, Exp, 1);
@@ -314,6 +322,8 @@ void warning_at_excess_elements(node_t *head) {
 void backward_analyse_listorlist_is_listor_with_array(node_t *root) {
 	node_t *head = HEAD_OF(root);
 
+	type_t *array_element_dt = root->dt->dt;
+
 	int nr_array_elements = 0;
 	/* parent node is ListorList */
 	while(head) {
@@ -321,9 +331,12 @@ void backward_analyse_listorlist_is_listor_with_array(node_t *root) {
 		head->eni.pbt = BT_ARRAY;
 		head->eni.pdt = root->dt;
 
+		head->eni.offset = root->eni.offset + nr_array_elements * array_element_dt->w * 8;
+		head->eni.size = array_element_dt->w * 8;
+
 		/* ListorList->dt->bt == BT_ARRAY */
 		/* [0] = 3, [1] = 1, 2 */
-		head->dt = root->dt->dt;
+		head->dt = array_element_dt;
 		head->eni.nr_array_elements = nr_array_elements;
 		backward_analysis(head);
 		nr_array_elements = head->eni.nr_array_elements;
@@ -335,8 +348,6 @@ void backward_analyse_listorlist_is_listor_with_array(node_t *root) {
 
 		head = head->sibling;
 	}
-
-	warning_at_excess_elements(head);
 }
 
 void backward_analyse_listorlist_is_listor_with_struct(node_t *root) {
@@ -351,15 +362,27 @@ void backward_analyse_listorlist_is_listor_with_struct(node_t *root) {
 
 		/* .a = 0, .b = 1, 2 */
 		head->eni.uf = uf;
-		head->dt = uf ? uf->dt : NULL;
-		backward_analysis(head);
-		/* let uf = next_uf */
-		uf = head->eni.next_uf;
+
+		if(uf) {
+			head->eni.offset = root->eni.offset + uf->off;
+			head->eni.size = uf->bw;
+
+			head->dt = uf->dt;
+			backward_analysis(head);
+			/* next uf */
+			uf = head->eni.uf;
+
+			uf = uf->next;
+		} else {
+			head->eni.offset = root->eni.offset;
+			backward_analysis(head);
+			uf = head->eni.uf;
+
+			if(uf) uf = uf->next;
+		}
 
 		head = head->sibling;
 	}
-
-	warning_at_excess_elements(head);
 }
 
 void backward_analyse_listorlist_is_listor_with_union(node_t *root) {
@@ -372,6 +395,9 @@ void backward_analyse_listorlist_is_listor_with_union(node_t *root) {
 		head->eni.pbt = BT_UNION;
 		head->eni.pdt = root->dt;
 
+		head->eni.offset = root->eni.offset + uf->off;
+		head->eni.size = uf->bw;
+
 		/* .a = 0, .b = 1, 2 */
 		/* only the first element is checked */
 		head->dt = uf->dt;
@@ -379,12 +405,13 @@ void backward_analyse_listorlist_is_listor_with_union(node_t *root) {
 
 		head = head->sibling;
 	}
-
-	warning_at_excess_elements(head);
 }
 
 void backward_analyse_listorlist_is_listor_with_primary(node_t *root) {
 	node_t *head = HEAD_OF(root);
+
+	head->eni.offset = root->eni.offset;
+	head->eni.size = root->eni.size;
 
 	/* parent node is ListorList */
 	/* exp */
