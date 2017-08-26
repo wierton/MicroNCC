@@ -14,13 +14,9 @@ void substream_write(substream_t *this, off_t off, size_t size, uint64_t data) {
 	} else {
 		assert(!is_split_by_word(off, off + size - 1));
 		uint32_t *buf = this->stream->p + this->pos + ( off >> 3 );
-		write_bits(buf, off & BYTE_MASK, size, data);
+		logd("write at:%ld:%d, size:%lu, data:%ld\n", ((intptr_t)buf - (intptr_t)this->stream->p), off & BYTE_MASK, size, data);
+		write_bits(buf, data, off & BYTE_MASK, size);
 	}
-}
-
-void substream_alignwrite(substream_t *this, off_t off, size_t size, uint64_t data) {
-	stream_align(this->stream, WORD_BYTES);
-	substream_write(this, off, size, data);
 }
 
 

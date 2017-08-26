@@ -157,6 +157,7 @@ void elfio_prepend_filename_into_symtab(section_t *symtab) {
 	sym_t *wsym = zalloc(sizeof(sym_t));
 
 	wsym->name = erase_path(global_current_filename);
+	wsym->st_shndx = SHN_ABS;
 	wsym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_FILE);
 	wsym->sec = NULL;
 

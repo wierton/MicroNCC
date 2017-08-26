@@ -60,11 +60,11 @@ void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 	}
 
 	if(FLAG_OF(exp).cont == true) {
-		substream_alignwrite(substream, root->eni.offset, root->eni.size, VAL_OF(exp).u64);
+		substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).u64);
 	} else if(BT_OF(exp) == BT_STRING) {
 		/* FIXME: relocate it */
 		layout_exp_is_string(exp);
-		substream_alignwrite(substream, root->eni.offset, root->eni.size, VAL_OF(exp).addr);
+		substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).addr);
 	} else {
 		/* FIXME: relocate it */
 		print_ast(root);
@@ -77,6 +77,7 @@ uint32_t copy_ideclr_image_to_data_section(node_t *ideclr) {
 	stream_t *stream = elfsec_get_stream(_data);
 	uint32_t addr = stream_tell(stream);
 
+	stream_align(stream, WORD_BYTES);
 	stream_zwrite(stream, ideclr->dt->w);
 	substream_t *substream = & (substream_t) { stream, addr };
 
@@ -84,6 +85,9 @@ uint32_t copy_ideclr_image_to_data_section(node_t *ideclr) {
 	node_t *fake_listor = & (node_t) { .child = exp, .sibling = NULL, .token = Listor, .eni = { .size = exp->dt->w * 8, .offset = 0 } };
 
 	copy_image_to_data_listor(fake_listor, substream);
+
+	/* test */
+	hexdump(stream->p + addr, ideclr->dt->w);
 
 	return addr;
 }
@@ -144,7 +148,7 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	sym->st_value = copy_ideclr_image_to_data_section(root);
 	sym->st_size = root->dt->w;
 
-	logd("add symbol:%s, value:%d\n", sym->name, sym->st_value);
+	logd("add global symbol:%s, value:%d, size:%d\n", sym->name, sym->st_value, sym->st_size);
 
 	/* inited */
 	/* TODO:memory map of static data */
@@ -158,7 +162,7 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 
 	root->pii->mem = new_mem_info(root->pii, ADDR_TYPE_STATIC, alloc_stack(root->dt->w), root->dt->w);
 
-	sym->sec = _bss;
+	sym->sec = _data;
 
 	/* bind symbol */
 	root->pii->sym = sym;
