@@ -191,19 +191,8 @@ void elfio_prepare_shsymtab(Elf32_IO *this) {
 	size_t nr_section = array_size(this->sections);
 	for(int i = nr_section - 1; i >= 0; i--) {
 		section_t *sec = this->sections[i];
-		if( sec->sh_type != SHT_NOBITS
-		&& sec->sh_type != SHT_PROGBITS ) {
-			continue;
-		}
-
-		/* prepend it into symtab */
-		sym_t *wsym = zalloc(sizeof(sym_t));
-
-		wsym->name    = NULL;
-		wsym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_SECTION);
-		wsym->sec     = sec;
-
-		list_prepend(shsymtab->symbols, wsym);
+		if(sec->sh_sym)
+			list_prepend(shsymtab->symbols, sec->sh_sym);
 	}
 
 	elfio_prepend_filename_into_symtab(shsymtab);
@@ -340,7 +329,7 @@ void elfio_write_relocation_section(section_t *this) {
 
 		Elf32_Rel rel = {0};
 		rel.r_offset = wrel->r_offset;
-		rel.r_info = ELF32_R_INFO(wrel->r_type, idx);
+		rel.r_info = ELF32_R_INFO(idx, wrel->r_type);
 
 		stream_write(stream, &rel, sizeof(Elf32_Rel));
 

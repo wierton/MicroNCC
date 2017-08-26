@@ -1,6 +1,8 @@
 #ifndef FRONT_CONSTANT_H
 #define FRONT_CONSTANT_H
 
+#include "elf/elfio.h"
+
 typedef struct exp_value_t {
 	union {
 		/* width: for copy */
@@ -21,6 +23,7 @@ typedef struct exp_value_t {
 		double    f64;
 		uintptr_t addr;
 		char*	  string;
+		sym_t*    sym;
 	};
 } exp_value_t;
 

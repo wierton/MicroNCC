@@ -1,9 +1,11 @@
+char *s_1 = "s_1";
+
 int g_0 = 0x10101010;
 
 int g_1 = {1, 20};
 int g_2 = {2., 30};
 int g_3 = {3};
-int g_4 = {(const char *)(long long)(int)"789"};
+// int g_4 = {(const char *)(long long)(int)"789"};
 int g_5 = {5.3};
 
 int g_6[] = {6, 20};

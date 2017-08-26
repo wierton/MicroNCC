@@ -43,7 +43,22 @@ section_t all_sections[] ={
 
 void init_elf() {
 	for(int i = 0; i < NR_ELF_SEC; i++) {
-		elfsec_init_content(&all_sections[i]);
+		section_t *sec = &all_sections[i];
+
+		elfsec_init_content(sec);
+
+		if( sec->sh_type != SHT_NOBITS
+		&& sec->sh_type != SHT_PROGBITS ) {
+			continue;
+		}
+
+		sym_t *wsym = zalloc(sizeof(sym_t));
+
+		wsym->name    = NULL;
+		wsym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_SECTION);
+		wsym->sec     = sec;
+
+		sec->sh_sym = wsym;
 	}
 
 	_text		= &all_sections[ELF_SEC_TEXT];

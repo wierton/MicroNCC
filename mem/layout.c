@@ -25,6 +25,8 @@
 extern section_t *_bss;
 extern section_t *_data;
 extern section_t *_text;
+extern section_t *_rodata;
+extern section_t *_rel_data;
 
 void copy_image_to_data_listor(node_t *root, substream_t *substream);
 
@@ -39,9 +41,11 @@ void copy_image_to_data_listorlist(node_t *root, substream_t *substream) {
 	}
 }
 
-void layout_exp(node_t *root, substream_t *substream) {
+void layout_copy_ext_exp(node_t *root, substream_t *substream) {
 	switch(root->production) {
 		case AST_Exp_is_ID:
+			break;
+		case AST_Exp_is_TYPE_CAST:
 			break;
 	}
 }
@@ -69,11 +73,19 @@ void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 	if(FLAG_OF(exp).cont == true) {
 		substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).u64);
 	} else if(BT_OF(exp) == BT_STRING) {
-		/* FIXME: relocate it */
-		layout_exp_is_string(exp);
+		/* append string into .data section */
+		VAL_OF(exp).addr = append_string_to_rodata(VAL_OF(exp).string);
 		substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).addr);
+
+		/* relocate this string */
+		rel_t *rel = zalloc(sizeof(rel_t));
+		rel->r_offset = substream->pos + (root->eni.offset >> 3);
+		rel->r_type = R_MIPS_32;
+		rel->symbol = _rodata->sh_sym;
+		elfsec_write_relocation_data(_rel_data, rel);
 	} else {
 		/* FIXME: relocate it */
+		layout_copy_ext_exp(exp, substream);
 		print_ast(root);
 		ASSERT(0, "flag.cont is false, not string\n");
 	}
@@ -105,7 +117,6 @@ mem_info_t *new_mem_info(ident_t *pii, int addr_type, uint32_t addr, size_t size
 	mem->addr_type = addr_type;
 	mem->addr = addr;
 	mem->size = size;
-
 	return mem;
 }
 
@@ -152,6 +163,9 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	logd("add global symbol:%s\n", root->id);
 	/* .data */
 	sym_t *sym = zalloc(sizeof(sym_t));
+	/* bind symbol */
+	root->pii->sym = sym;
+
 	sym->name = root->id;
 	/* FIXME: the value */
 	sym->st_value = copy_ideclr_image_to_data_section(root);
@@ -160,7 +174,6 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	logd("conclusion: value:%d, size:%d\n", sym->st_value, sym->st_size);
 
 	/* inited */
-	/* TODO:memory map of static data */
 	if(QNC_OF(root).class == ClassStatic) {
 		sym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_OBJECT);
 	} else if(QNC_OF(root).class == ClassExtern) {
@@ -174,7 +187,6 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	sym->sec = _data;
 
 	/* bind symbol */
-	root->pii->sym = sym;
 	symtab_append(sym);
 }
 
@@ -235,9 +247,4 @@ void layout_funcdef(node_t *root) {
 	declr->pii->sym = sym;
 	symtab_append(sym);
 }
-
-void layout_exp_is_string(node_t *root) {
-	VAL_OF(root).addr = append_string_to_rodata(VAL_OF(root).string);
-}
-
 

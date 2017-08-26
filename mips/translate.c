@@ -42,8 +42,8 @@ void mips_write_back_register(reg_info_t *reg) {
 	assert(mem && mem->size > 0 && mem->size <= BIT_LENGTH);
 
 	uint32_t start_addr = mem->addr;
-	uint32_t align_addr = align_to_word(start_addr);
-	uint32_t end_addr = start_addr + mem->size;
+	// uint32_t align_addr = align_to_word(start_addr);
+	// uint32_t end_addr = start_addr + mem->size;
 
 	/* fetch the addr of  */
 

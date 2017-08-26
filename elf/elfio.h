@@ -55,6 +55,8 @@ struct section_t {
 	/* SHT_NOBITS, .bss */
 	Elf32_Word sh_size;
 
+	sym_t *sh_sym;              // bind to sym
+
 	section_t* sh_link;			// SHT_REL: section header index of
 								//	 associated symbol table
 								// SHT_SYMTAB: section header index
