@@ -11,6 +11,9 @@
 #define HWORD_BITS  (1 << HWORD_POWER)
 #define BYTE_BITS   (1 << BYTE_POWER)
 
+#define WORD_BYTES  (WORD_BITS  / 2)
+#define HWORD_BYTES (HWORD_BITS / 2)
+#define BYTE_BYTES  (BYTE_BITS  / 2)
 
 #define WORD_MASK   (WORD_BITS - 1)
 #define HWORD_MASK  (HWORD_BITS - 1)

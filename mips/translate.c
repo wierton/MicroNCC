@@ -70,7 +70,7 @@ void mips_write_back_register(reg_info_t *reg) {
 }
 
 void mips_translate(node_t *root);
-void mips_translate_node(node_t *root);
+void mips_translate_single_node(node_t *root);
 
 
 void mips_translate_declnspec(node_t *root) {
@@ -88,7 +88,7 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 
 	root->eni.block_addr = getpc();
 
-	mips_translate_node(compst);
+	mips_translate_single_node(compst);
 
 	root->eni.block_size = getpc() - root->eni.block_addr;
 
@@ -116,8 +116,8 @@ void mips_translate_exp_is_exp_assignop_exp(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
-	mips_translate_node(exp1);
-	mips_translate_node(exp2);
+	mips_translate_single_node(exp1);
+	mips_translate_single_node(exp2);
 }
 
 
@@ -144,6 +144,7 @@ void mips_translate_stmt_is_exp(node_t *root) {
 
 /* handlers */
 static node_handler_t mips_translate_handler[] = {
+	[AST_ExtDecln_is_Decln] = mips_translate_extdecln_is_decln,
 	[AST_FuncDef_is_DeclnSpec_Declr_CompSt] = mips_translate_funcdef_is_declnspec_declr,
 	/* Stmt */
 	[AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI] = mips_translate_stmt_is_asm_stringlist,
@@ -155,7 +156,7 @@ static node_handler_t mips_translate_handler[] = {
 
 #define NR_HANDLER ( sizeof(mips_translate_handler) / sizeof(mips_translate_handler[0]) )
 
-void mips_translate_node(node_t *root) {
+void mips_translate_single_node(node_t *root) {
 	int prod = root->production;
 	if(prod < NR_HANDLER && mips_translate_handler[prod]) {
 		mips_translate_handler[prod](root);
@@ -171,7 +172,8 @@ void mips_translate(node_t *root) {
 		mips_translate_handler[prod](root);
 	} else {
 		mips_translate(root->child);
-		mips_translate(root->sibling);
 	}
+
+	mips_translate(root->sibling);
 }
 

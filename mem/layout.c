@@ -44,21 +44,31 @@ void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 
 	if(root->eni.size == 0) return;
 
-	node_t *exp = get_child_node_w(root, Exp);
+	node_t *exp = NULL;
+
+	if(root->production == AST_Listor_is_LB_Exp_RB_ASSIGNOP_Exp) {
+		exp = get_child_node_with_skip_w(root, Exp, 1);
+	} else {
+		exp = get_child_node_w(root, Exp);
+	}
 
 	node_t *listorlist = get_child_node(exp, ListorList);
 
 	if(listorlist) {
 		copy_image_to_data_listorlist(listorlist, substream);
+		return;
+	}
+
+	if(FLAG_OF(exp).cont == true) {
+		substream_alignwrite(substream, root->eni.offset, root->eni.size, VAL_OF(exp).u64);
+	} else if(BT_OF(exp) == BT_STRING) {
+		/* FIXME: relocate it */
+		layout_exp_is_string(exp);
+		substream_alignwrite(substream, root->eni.offset, root->eni.size, VAL_OF(exp).addr);
 	} else {
-		if(FLAG_OF(exp).cont == true) {
-			substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).u64);
-		} else if(BT_OF(exp) == BT_STRING) {
-			layout_exp_is_string(exp);
-			substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).addr);
-		} else {
-			assert(0);
-		}
+		/* FIXME: relocate it */
+		print_ast(root);
+		ASSERT(0, ERROR_PREFIX "flag.cont is false, not string, check it\n");
 	}
 }
 
@@ -67,12 +77,11 @@ uint32_t copy_ideclr_image_to_data_section(node_t *ideclr) {
 	stream_t *stream = elfsec_get_stream(_data);
 	uint32_t addr = stream_tell(stream);
 
+	stream_zwrite(stream, ideclr->dt->w);
 	substream_t *substream = & (substream_t) { stream, addr };
 
-	stream_zwrite(stream, ideclr->dt->w);
-
 	node_t *exp = get_child_node_w(ideclr, Exp);
-	node_t *fake_listor = & (node_t) { .child = exp, .sibling = NULL, .eni = { .size = exp->dt->w * 8, .offset = 0 } };
+	node_t *fake_listor = & (node_t) { .child = exp, .sibling = NULL, .token = Listor, .eni = { .size = exp->dt->w * 8, .offset = 0 } };
 
 	copy_image_to_data_listor(fake_listor, substream);
 
@@ -135,6 +144,8 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	sym->st_value = copy_ideclr_image_to_data_section(root);
 	sym->st_size = root->dt->w;
 
+	logd("add symbol:%s, value:%d\n", sym->name, sym->st_value);
+
 	/* inited */
 	/* TODO:memory map of static data */
 	if(QNC_OF(root).class == ClassStatic) {
@@ -155,17 +166,24 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 }
 
 void layout_extdecln_is_decln(node_t *root) {
+
 	/* static, stored in .data or .bss */
 	node_t *decln = get_child_node_w(root, Decln);
+
+	/* no action for declaration specifier */
+	if(decln->production == AST_Decln_is_DeclnSpec_SEMI)
+		return;
+
+	/* get Initor Declarator child node */
 	node_t *idlist = get_child_node_w(decln, InitorDeclrList);
 
 	node_t *head = HEAD_OF(idlist);
 	while(head) {
 		/* initordeclr */
 		if(head->production == AST_InitorDeclr_is_Declr) {
-			layout_ex_initordeclr_is_declr(root);
+			layout_ex_initordeclr_is_declr(head);
 		} else {
-			layout_ex_initordeclr_is_declr_assign_exp(root);
+			layout_ex_initordeclr_is_declr_assign_exp(head);
 		}
 
 		head = head->sibling;

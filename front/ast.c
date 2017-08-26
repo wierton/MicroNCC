@@ -176,21 +176,21 @@ node_t *get_child_node(node_t *root, int token) {
 }
 
 node_t *get_child_node_with_skip_w(node_t *root, int token, int skip) {
-	ASSERT(root, ERROR_PREFIX "meet invalid parameter in get_child_node_with_skip_w: 'root'=(nil)\n");
+	ASSERT(root,  "meet invalid parameter in get_child_node_with_skip_w: 'root'=(nil)\n");
 
 	node_t *ret = get_child_node_with_skip(root, token, skip);
 
-	ASSERT(ret, ERROR_PREFIX "get child node with skip fails: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", node_format_string[root->token], node_format_string[token], syntax_rules[root->production].str_rule);
+	ASSERT(ret,  "get child node with skip fails: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", node_format_string[root->token], node_format_string[token], syntax_rules[root->production].str_rule);
 
 	return ret;
 }
 
 node_t *get_child_node_w(node_t *root, int token) {
-	ASSERT(root, ERROR_PREFIX "meet invalid parameter in get_child_node_w: 'root'=(nil)\n");
+	ASSERT(root,  "meet invalid parameter in get_child_node_w: 'root'=(nil)\n");
 
 	node_t *ret = get_child_node(root, token);
 
-	ASSERT(ret, ERROR_PREFIX "fail to get child node: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", node_format_string[root->token], node_format_string[token], syntax_rules[root->production].str_rule);
+	ASSERT(ret,  "fail to get child node: {'root':'%s', 'child':'%s', 'rule':'%s'}\n", node_format_string[root->token], node_format_string[token], syntax_rules[root->production].str_rule);
 
 	return ret;
 }
@@ -199,7 +199,7 @@ node_t *__attribute__((noinline))get_child_node_dw(node_t *root, int depth, ...)
 	va_list vlist;
 	va_start(vlist, depth);
 
-	ASSERT(root, ERROR_PREFIX "meet invalid parameter in get_child_node_dw: 'root'=(nil)\n");
+	ASSERT(root,  "meet invalid parameter in get_child_node_dw: 'root'=(nil)\n");
 
 	for(int i = 0; root && i < depth; i++) {
 		int token = va_arg(vlist, int);
@@ -222,7 +222,7 @@ node_t *find_child_node(node_t *root, int token) {
 
 node_t *find_child_node_w(node_t *root, int token) {
 	node_t *ret = find_child_node(root, token);
-	ASSERT(ret, ERROR_PREFIX "search child node fails: {root:%s, target:%s}\n", node_format_string[root->token], node_format_string[token]);
+	ASSERT(ret,  "search child node fails: {root:%s, target:%s}\n", node_format_string[root->token], node_format_string[token]);
 	return ret;
 }
 

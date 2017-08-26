@@ -20,6 +20,8 @@ void substream_init(substream_t *this, stream_t *stream, size_t pos);
 
 void substream_write(substream_t *this, off_t off, size_t size, uint64_t data);
 
+void substream_alignwrite(substream_t *this, off_t off, size_t size, uint64_t data);
+
 /* stream */
 void stream_init(stream_t *this);
 

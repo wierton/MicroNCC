@@ -226,6 +226,7 @@ void compile(const char *file) {
 	yycurline = yytext;
 
 	if(is_only_preprocessor) {
+		logd("start preprocessor only...\n");
 		preprocessor();
 	}else{
 		/*lalr*/

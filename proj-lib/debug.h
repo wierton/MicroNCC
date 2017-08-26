@@ -34,11 +34,11 @@ extern void *watchpoint;
 #define veprintf(fmt...) vfprintf (stderr, fmt)
 #define eprintf(fmt...) fprintf (stderr, fmt)
 
-#define ASSERT(cond, ...) do {		    \
-	if(!(cond)) {						\
-		eprintf(__VA_ARGS__);	        \
-		assert(0);						\
-	}									\
+#define ASSERT(cond, ...) do {						\
+	if(!(cond)) {									\
+		eprintf(ERROR_PREFIX __VA_ARGS__);	        \
+		abort();									\
+	}												\
 } while(0)
 
 

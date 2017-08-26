@@ -8,17 +8,23 @@ void substream_init(substream_t *this, stream_t *stream, size_t pos) {
 
 void substream_write(substream_t *this, off_t off, size_t size, uint64_t data) {
 	if(size > WORD_BITS) {
-		assert(size == DWORD_BITS && is_aligned_to_word(off));
+		ASSERT(size == DWORD_BITS && is_aligned_to_word(off), "dump info: size:%lu, off:%d\n", size, off);
 		uint64_t *buf = this->stream->p + this->pos + ( off >> 3 );
 		*buf = data;
 	} else {
-		assert(!is_split_by_word(off, off + size));
+		assert(!is_split_by_word(off, off + size - 1));
 		uint32_t *buf = this->stream->p + this->pos + ( off >> 3 );
 		write_bits(buf, off & BYTE_MASK, size, data);
 	}
 }
 
+void substream_alignwrite(substream_t *this, off_t off, size_t size, uint64_t data) {
+	stream_align(this->stream, WORD_BYTES);
+	substream_write(this, off, size, data);
+}
 
+
+/* stream */
 void stream_init(stream_t *this) {
 	this->size = 0;
 	this->capacity = 128;

@@ -381,6 +381,7 @@ void elfio_write_symtab_section(section_t *this) {
 		memset(&sym, 0, sizeof(Elf32_Sym));
 
 		sym.st_name   = name ? elfsec_write_binary_data(strtab, name, strlen(name) + 1) : 0;
+		sym.st_value  = wsym->st_value;
 		sym.st_size   = wsym->st_size;
 		sym.st_info   = wsym->st_info;
 

@@ -14,7 +14,8 @@ all: $(COMPILER)
 # use your own testcase
 # TESTCASE := test/cast.c
 # TESTCASE := test/constant.c
-TESTCASE := test/typedef.c
+# TESTCASE := test/typedef.c
+TESTCASE := test/initor.c
 
 include Makefile.build
 -include sample/Makefile.part
@@ -27,10 +28,10 @@ $(COMPILER): $(foreach part,$(ALL_PARTS),$($(part)_PART_OBJ))
 	@$(CC) $^ -o $(COMPILER)
 
 gdb: $(COMPILER)
-	@gdb --args $(COMPILER) $(TESTCASE)
+	@gdb --args $(COMPILER) $(TESTCASE) -o $(OBJ_DIR)/a.o
 
 run: $(COMPILER)
-	@./$(COMPILER) $(TESTCASE) -o output/a.o
+	@./$(COMPILER) $(TESTCASE) -o $(OBJ_DIR)/a.o
 
 run-preprocessor: $(COMPILER)
 	@./$(COMPILER) -E $(TESTCASE)
