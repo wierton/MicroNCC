@@ -57,4 +57,19 @@ struct {
 	int b;
 } g_13 = {.a = 7, .b = 8};
 
-int main() {}
+int main() {
+	sizeof(g_1);
+	sizeof(g_2);
+	sizeof(g_3);
+	sizeof(g_4);
+	sizeof(g_5);
+	sizeof(g_6);
+	sizeof(g_7);
+	sizeof(g_8);
+	sizeof(g_9);
+	sizeof(g_10);
+	sizeof(g_11);
+	sizeof(g_12);
+
+	return 0;
+}

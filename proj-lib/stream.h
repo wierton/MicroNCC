@@ -3,15 +3,27 @@
 
 
 typedef struct {
-	uint32_t ptr;
-	uint32_t size;
-	uint32_t capacity;
-	uint32_t offset;
+	size_t size;
+	size_t capacity;
 	void *p;
 } stream_t;
 
+typedef struct {
+	stream_t *stream;
+	size_t pos;
+} substream_t;
 
+
+
+/* substream */
+void substream_init(substream_t *this, stream_t *stream, size_t pos);
+
+void substream_write(substream_t *this, off_t off, size_t size, uint64_t data);
+
+/* stream */
 void stream_init(stream_t *this);
+
+void stream_zwrite(stream_t *this, size_t size);
 
 void stream_write(stream_t *this, void *buf, size_t size);
 
@@ -24,10 +36,6 @@ void stream_align(stream_t *this, size_t align);
 void stream_clear(stream_t *this);
 
 void stream_seek(stream_t *this, size_t pos);
-
-void stream_seek_end(stream_t *this);
-
-void stream_zwrite(stream_t *this, size_t size);
 
 void *stream_ptr(stream_t *this);
 

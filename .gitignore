@@ -10,6 +10,7 @@ MicroNCC
 *.[oO]
 obj/*
 output/*
+build/*
 *.output
 *.pyc
 test/case*

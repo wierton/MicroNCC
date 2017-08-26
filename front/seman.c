@@ -360,6 +360,8 @@ void backward_analyse_listorlist_is_listor_with_array(node_t *root) {
 	}
 
 	if(root->dt->dim < 0) {
+		root->dt->edim = nr_array_elements;
+		root->dt->w = nr_array_elements * array_element_dt->w;
 		root->eni.size = nr_array_elements * array_element_dt->w * 8;
 	}
 }
@@ -505,6 +507,11 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	node_t *declr = get_child_node_w(root, Declr);
 
+	ident_t *pii = NEW_IDENT(.st_info = 0, .dt = root->dt, .origin = root);
+	pii->qnc = QNC_OF(root);
+	pii->e_flags.lrv = EF_LEFT_VALUE;
+	root->pii = pii;
+
 	declr->dt = root->dt;
 
 	node_t *listorlist = get_child_node(exp, ListorList);
@@ -519,10 +526,6 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 		check_type_assignable(root->dt, exp->dt, exp);
 	}
 
-	ident_t *pii = NEW_IDENT(.st_info = 0, .dt = root->dt, .origin = root);
-	pii->qnc = QNC_OF(root);
-	pii->e_flags.lrv = EF_LEFT_VALUE;
-	root->pii = pii;
 	push_unique_ident(root->id, pii);
 }
 
@@ -1984,8 +1987,10 @@ void analyse_exp_is_logic_not(node_t *root) {
 void analyse_exp_is_sizeof_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 
-	root->dt = convert_btype_to_pointer(BT_UINT32);
-	VAL_OF(root).u32 = exp->dt->w;
+	root->dt = convert_btype_to_pointer(BT_INT32);
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
+	FLAG_OF(root).cont = true;
+	VAL_OF(root).i32 = exp->dt->w;
 }
 
 
@@ -1994,6 +1999,8 @@ void analyse_exp_is_sizeof_typename(node_t *root) {
 	node_t *type_name = get_child_node_w(root, TypeName);
 
 	root->dt = convert_btype_to_pointer(BT_INT32);
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
+	FLAG_OF(root).cont = true;
 	VAL_OF(root).i32 = type_name->dt->w;
 }
 
@@ -2452,32 +2459,32 @@ void test_type_system() {
 		{InitorDeclr, "long long b;", "long long", 8},
 		{InitorDeclr, "signed long b;", "int", 4},
 
-		{TypeName, "int main(){sizeof(int);}", "int", 4},
-		{TypeName, "int main(){sizeof(int * );}", "*->int", 4},
-		{TypeName, "int main(){sizeof(int (* ));}", "*->int", 4},
-		{TypeName, "int main(){sizeof(int ** );}", "*->*->int", 4},
-		{TypeName, "int main(){sizeof(int *(* ));}", "*->*->int", 4},
-		{TypeName, "int main(){sizeof(int ** []);}", "array(-1, *->*->int)", 4},
-		{TypeName, "int main(){sizeof(int *(* []));}", "array(-1, *->*->int)", 4},
-		{TypeName, "int main(){sizeof(int ** [2]);}", "array(2, *->*->int)", 8},
-		{TypeName, "int main(){sizeof(int *(* [2]));}", "array(2, *->*->int)", 8},
-		{TypeName, "int main(){sizeof(int ** [][2]);}", "array(-1, array(2, *->*->int))", 4},
-		{TypeName, "int main(){sizeof(int ** [1][2]);}", "array(1, array(2, *->*->int))", 8},
-		{TypeName, "int main(){sizeof(int ** [][2][3]);}", "array(-1, array(2, array(3, *->*->int)))", 4},
-		{TypeName, "int main(){sizeof(int []);}", "array(-1, int)", 4},
-		{TypeName, "int main(){sizeof(int *[]);}", "array(-1, *->int)", 4},
-		{TypeName, "int main(){sizeof(int *[][2]);}", "array(-1, array(2, *->int))", 4},
-		{TypeName, "int main(){sizeof(int [2]);}", "array(2, int)", 8},
+		{TypeName, "int main(){(int)main;}", "int", 4},
+		{TypeName, "int main(){(int * )main;}", "*->int", 4},
+		{TypeName, "int main(){(int (* ))main;}", "*->int", 4},
+		{TypeName, "int main(){(int ** )main;}", "*->*->int", 4},
+		{TypeName, "int main(){(int *(* ))main;}", "*->*->int", 4},
+		{TypeName, "int main(){(int ** [])main;}", "array(-1, *->*->int)", 4},
+		{TypeName, "int main(){(int *(* []))main;}", "array(-1, *->*->int)", 4},
+		{TypeName, "int main(){(int ** [2])main;}", "array(2, *->*->int)", 8},
+		{TypeName, "int main(){(int *(* [2]))main;}", "array(2, *->*->int)", 8},
+		{TypeName, "int main(){(int ** [][2])main;}", "array(-1, array(2, *->*->int))", 4},
+		{TypeName, "int main(){(int ** [1][2])main;}", "array(1, array(2, *->*->int))", 8},
+		{TypeName, "int main(){(int ** [][2][3])main;}", "array(-1, array(2, array(3, *->*->int)))", 4},
+		{TypeName, "int main(){(int [])main;}", "array(-1, int)", 4},
+		{TypeName, "int main(){(int *[])main;}", "array(-1, *->int)", 4},
+		{TypeName, "int main(){(int *[][2])main;}", "array(-1, array(2, *->int))", 4},
+		{TypeName, "int main(){(int [2])main;}", "array(2, int)", 8},
 
-		{TypeName, "int main(){sizeof(int (*)[2]);}", "*->array(2, int)", 4},
-		{TypeName, "int main(){sizeof(int (**)[2]);}", "*->*->array(2, int)", 4},
-		{TypeName, "int main(){sizeof(int (*)[2][3]);}", "*->array(2, array(3, int))", 4},
+		{TypeName, "int main(){(int (*)[2])main;}", "*->array(2, int)", 4},
+		{TypeName, "int main(){(int (**)[2])main;}", "*->*->array(2, int)", 4},
+		{TypeName, "int main(){(int (*)[2][3])main;}", "*->array(2, array(3, int))", 4},
 
-		{TypeName, "int main(){sizeof(int * extern *const *);}", "*->*->*->int", 4},
-		{TypeName, "int main(){sizeof(int (int, int));}", "int (int, int)"},
-		{TypeName, "int main(){sizeof(int (*)(int, float));}", "*->@ int (int, float)", 4},
-		{TypeName, "int main(){sizeof(int (*)(int(*p)(float,short), char));}", "*->@ int (*->@ int (float, short), char)", 4},
-		{TypeName, "int main(){sizeof(int (**[2])(int, float));}", "array(2, *->*->@ int (int, float))", 8},
+		{TypeName, "int main(){(int * extern *const *)main;}", "*->*->*->int", 4},
+		{TypeName, "int main(){(int (int, int))main;}", "int (int, int)"},
+		{TypeName, "int main(){(int (*)(int, float))main;}", "*->@ int (int, float)", 4},
+		{TypeName, "int main(){(int (*)(int(*p)(float,short), char))main;}", "*->@ int (*->@ int (float, short), char)", 4},
+		{TypeName, "int main(){(int (**[2])(int, float))main;}", "array(2, *->*->@ int (int, float))", 8},
 
 		{Exp, "int * b;int main(){b;}", "*->int", 4},
 		{Declr, "int * b;", "*->int", 4},
@@ -2548,6 +2555,7 @@ void test_type_system() {
 		UNIT_TEST_STR_EQUAL(test_case[i].format_string, sol);
 		if(test_case[i].width != 0)
 			UNIT_TEST_EQUAL(test_case[i].width, target->dt->w);
+
 
 		reset_action_scope();
 		free_ast(astroot);
@@ -2682,9 +2690,13 @@ void test_implicit_type_conversion() {
 }
 
 int init_seman() {
+	extern int is_report_to_stdout;
+
 	enter_scope();
 #ifdef DEBUG
 	UNIT_TEST_START;
+
+	is_report_to_stdout = false;
 
 	test_type_system();
 
@@ -2694,6 +2706,8 @@ int init_seman() {
 
 	UNIT_TEST_END;
 #endif
+
+	is_report_to_stdout = true;
 
 	is_syntax_error = false;
 

@@ -60,4 +60,15 @@ void free_reg(reg_info_t *reg);
 
 reg_info_t *select_used_register();
 
+/* layout */
+
+uint32_t copy_ideclr_image_to_data_section(node_t *ideclr);
+
+void layout_exp_is_string(node_t *root);
+
+void layout_extdecln_is_decln(node_t *root);
+
+void layout_funcdef(node_t *root);
+
+
 #endif

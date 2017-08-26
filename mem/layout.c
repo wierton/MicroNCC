@@ -26,39 +26,57 @@ extern section_t *_bss;
 extern section_t *_data;
 extern section_t *_text;
 
-void write_data(node_t *root, void *buf) {
-	assert(root->token == Listor);
+void copy_image_to_data_listor(node_t *root, substream_t *substream);
 
-	node_t *exp = get_child_node_w(root, Exp);
+void copy_image_to_data_listorlist(node_t *root, substream_t *substream) {
+	if(root->eni.size == 0) return;
 
-	if(root->eni.size < root->dt->w * 8) {
-		/* unaligned data */
+	node_t *head = HEAD_OF(root);
+
+	while(head) {
+		copy_image_to_data_listor(head, substream);
+		head = head->sibling;
 	}
 }
 
-void copy_image_to_data_listor(node_t *root, void *buf) {
+void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 	assert(root->token == Listor);
+
+	if(root->eni.size == 0) return;
 
 	node_t *exp = get_child_node_w(root, Exp);
 
 	node_t *listorlist = get_child_node(exp, ListorList);
 
 	if(listorlist) {
-		// copy_image_to_data_listorlist(listorlist, stream);
+		copy_image_to_data_listorlist(listorlist, substream);
 	} else {
 		if(FLAG_OF(exp).cont == true) {
+			substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).u64);
 		} else if(BT_OF(exp) == BT_STRING) {
 			layout_exp_is_string(exp);
+			substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).addr);
 		} else {
 			assert(0);
 		}
 	}
 }
 
-uint32_t copy_initor_image_to_data_section(node_t *declr, node_t *initor) {
+/* ideclr: initor declarator */
+uint32_t copy_ideclr_image_to_data_section(node_t *ideclr) {
 	stream_t *stream = elfsec_get_stream(_data);
-	uint32_t pos = stream_tell(stream);
-	stream_zwrite(stream, initor->pii->size);
+	uint32_t addr = stream_tell(stream);
+
+	substream_t *substream = & (substream_t) { stream, addr };
+
+	stream_zwrite(stream, ideclr->dt->w);
+
+	node_t *exp = get_child_node_w(ideclr, Exp);
+	node_t *fake_listor = & (node_t) { .child = exp, .sibling = NULL, .eni = { .size = exp->dt->w * 8, .offset = 0 } };
+
+	copy_image_to_data_listor(fake_listor, substream);
+
+	return addr;
 }
 
 mem_info_t *new_mem_info(ident_t *pii, int addr_type, uint32_t addr, size_t size) {
@@ -114,7 +132,7 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	sym_t *sym = zalloc(sizeof(sym_t));
 	sym->name = root->id;
 	/* FIXME: the value */
-	sym->st_value = data_append(sym, root->dt->w);
+	sym->st_value = copy_ideclr_image_to_data_section(root);
 	sym->st_size = root->dt->w;
 
 	/* inited */

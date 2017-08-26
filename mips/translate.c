@@ -12,6 +12,8 @@ extern section_t *_text;
 
 extern node_t *active_node;
 
+void mips_write_back_register(reg_info_t *reg);
+
 reg_info_t *mips_new_reg_s() {
 	extern reg_info_t *reg_at;
 
@@ -40,20 +42,20 @@ void mips_write_back_register(reg_info_t *reg) {
 	assert(mem && mem->size > 0 && mem->size <= BIT_LENGTH);
 
 	uint32_t start_addr = mem->addr;
-	uint32_t align_addr = align_to_dword(start_addr);
+	uint32_t align_addr = align_to_word(start_addr);
 	uint32_t end_addr = start_addr + mem->size;
 
 	/* fetch the addr of  */
 
-	if(is_aligned_to_dword(start_addr)) {
+	if(is_aligned_to_word(start_addr)) {
 		if(mem->addr_type == ADDR_TYPE_STATIC) {
 			/* for static data */
 			reg_info_t *s_reg = mips_new_reg_s();
 			/* need to be relocated */
 			mips_lui(s_reg, 0);
-			if(mem->size == DWORD_BITS) {
+			if(mem->size == WORD_BITS) {
 				mips_sw(reg, s_reg, 0);
-			} else if(mem->size == WORD_BITS) {
+			} else if(mem->size == HWORD_BITS) {
 				mips_sh(reg, s_reg, 0);
 			} else if(mem->size == BYTE_BITS) {
 				mips_sb(reg, s_reg, 0);

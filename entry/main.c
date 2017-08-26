@@ -233,14 +233,19 @@ void compile(const char *file) {
 
 		reset_yylines();
 
+		logd("parse the source code...\n");
 		yyparse();
 
 		/*print ast structure*/
-		if(is_print_ast)
+		if(is_print_ast) {
+			logd("print the syntax tree...\n");
 			print_ast(astroot);
+		}
 
+		logd("mips-translate start...\n");
 		mips_translate(astroot);
 
+		logd("generate target object file...\n");
 		generate_object_file();
 	}
 

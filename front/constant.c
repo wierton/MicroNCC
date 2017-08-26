@@ -199,6 +199,7 @@ void compress_constant_relop(node_t *root) {
 	}
 }
 
+
 node_handler_t compress_handlers[] = {
 	[AST_Exp_is_ADD_Exp] = compress_constant_plus,
 	[AST_Exp_is_SUB_Exp] = compress_constant_minus,
@@ -241,6 +242,3 @@ void compress_constant(node_t *root) {
 		free_all_child_nodes(root);
 	}
 }
-
-
-

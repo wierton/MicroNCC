@@ -9,7 +9,6 @@
 
 static type_t *basic_type_array = NULL;
 
-
 void check_duplicity_in_anonymous_uos(uos_field_t *uf) {
 	assert(uf->dt->bt == BT_STRUCT || uf->dt->bt == BT_UNION);
 
@@ -72,8 +71,8 @@ void backfill_uos_offset(type_t *dt) {
 		while(uf) {
 			if(uf->bw > 0) {
 				/* is bit-field */
-				if(is_split_by_dword(offset, offset + uf->bw - 1))
-					offset = align_to_dword(offset);
+				if(is_split_by_word(offset, offset + uf->bw - 1))
+					offset = align_to_word(offset);
 			} else {
 				/* normal field */
 				uf->bw = uf->dt->w * 8;
