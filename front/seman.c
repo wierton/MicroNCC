@@ -1630,6 +1630,11 @@ int __attribute__((always_inline)) getbits_32 (void *p, off_t off, size_t size) 
 /*********
  *  Exp  *
  *********/
+void set_exp_to_error_node(node_t *exp) {
+	free_all_child_nodes(exp);
+	exp->production = AST_Exp_is_BAD_NODE;
+	exp->dt = convert_btype_to_pointer(BT_BAD);
+}
 
 void analyse_exp_is_id(node_t *root) {
 	node_t *idnode = get_child_node_w(root, ID);
@@ -1637,7 +1642,7 @@ void analyse_exp_is_id(node_t *root) {
 	ident_t *pii = find_ident(id);
 	if(!pii) {
 		error_at(idnode, "undeclared identifier '%s'", id);
-		root->dt = convert_btype_to_pointer(BT_BAD);
+		set_exp_to_error_node(root);
 		push_unique_ident(id, NEW_IDENT(.st_info = 0, .dt = root->dt, .origin = root));
 		return;
 	}
@@ -1666,7 +1671,8 @@ void analyse_exp_is_string_list(node_t *root) {
 
 	root->dt = convert_btype_to_pointer(BT_STRING);
 
-	FLAG_OF(root).lrv = EF_LEFT_VALUE;
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
+	FLAG_OF(root).rel_addr = true;
 
 	VAL_OF(root).string = VAL_OF(strnode).string;
 }
@@ -1695,7 +1701,7 @@ void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
 
 	if(BT_OF(exp) != BT_ARRAY && BT_OF(exp) != BT_POINTER) {
 		error_at(exp, "expression subscripted is not an array or a pointer");
-		root->dt = convert_btype_to_pointer(BT_BAD);
+		set_exp_to_error_node(root);
 		return;
 	}
 
@@ -1737,7 +1743,7 @@ void analyse_exp_is_exp_lp_rp(node_t *root) {
 		return;
 	} else if(dt == NULL) {
 		error_at(exp, "called object is not a function or function pointer");
-		root->dt = convert_btype_to_pointer(BT_BAD);
+		set_exp_to_error_node(root);
 		return;
 	}
 
@@ -1761,11 +1767,11 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	}
 
 	if(BT_OF(exp) == BT_BAD) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
+		set_exp_to_error_node(root);
 		return;
 	} else if(dt == NULL) {
 		error_at(exp, "called object is not a function or function pointer");
-		root->dt = convert_btype_to_pointer(BT_BAD);
+		set_exp_to_error_node(root);
 		return;
 	}
 
@@ -1799,16 +1805,16 @@ void analyse_exp_is_dot_member(node_t *root) {
 
 	if(BT_OF(exp) != BT_STRUCT
 	&& BT_OF(exp) != BT_UNION) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(exp, "request for member '%s' in something not a structure or union", idnode->id);
+		set_exp_to_error_node(root);
 		return;
 	}
 
 	uos_field_t *uf = find_member(exp->dt, idnode->id);
 
 	if(!uf) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(idnode, "no member named '%s' in target expression", idnode->id);
+		set_exp_to_error_node(root);
 	} else {
 		root->dt = uf->dt;
 	}
@@ -1823,8 +1829,8 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	}
 
 	if(BT_OF(exp) != BT_POINTER) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(exp, "member reference target type is not a pointer");
+		set_exp_to_error_node(root);
 		return;
 	}
 
@@ -1832,8 +1838,8 @@ void analyse_exp_is_ptr_member(node_t *root) {
 
 	if(dt->bt != BT_STRUCT
 	&& dt->bt != BT_UNION) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(exp, "member reference to pointer which doesn't point to union or struct");
+		set_exp_to_error_node(root);
 		return;
 	}
 
@@ -1842,8 +1848,8 @@ void analyse_exp_is_ptr_member(node_t *root) {
 	uos_field_t *uf = find_member(dt, idnode->id);
 
 	if(!uf) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(idnode, "no member named '%s' in target expression", idnode->id);
+		set_exp_to_error_node(root);
 	} else {
 		root->dt = uf->dt;
 	}
@@ -1861,10 +1867,12 @@ void analyse_exp_is_take_addr(node_t *root) {
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
 	if(FLAG_OF(exp).lrv == EF_RIGHT_VALUE) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(exp, "cannot take the address of an rvalue of target type");
+		set_exp_to_error_node(root);
 		return;
 	}
+
+	FLAG_OF(root).rel_addr = true;
 
 	root->dt = NEW_TYPE(.bt = BT_POINTER, .dt = exp->dt);
 
@@ -1886,8 +1894,8 @@ void analyse_exp_is_indirection(node_t *root) {
 	FLAG_OF(root).lrv = EF_LEFT_VALUE;
 
 	if(BT_OF(exp) != BT_POINTER) {
-		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(exp, "indirection requires pointer operand");
+		set_exp_to_error_node(root);
 		return;
 	}
 
@@ -1915,7 +1923,7 @@ void analyse_inc_or_dec(node_t *root, int lrv) {
 
 	if(FLAG_OF(exp).lrv == EF_RIGHT_VALUE) {
 		error_at(exp, "rvalue can't be assignable");
-		root->dt = convert_btype_to_pointer(BT_BAD);
+		set_exp_to_error_node(root);
 		return;
 	}
 
@@ -1923,7 +1931,7 @@ void analyse_inc_or_dec(node_t *root, int lrv) {
 		root->dt = exp->dt;
 	} else {
 		error_at(root, "illegal operand to increment or decrement");
-		root->dt = convert_btype_to_pointer(BT_BAD);
+		set_exp_to_error_node(root);
 	}
 }
 
@@ -1956,7 +1964,7 @@ int analyse_unary_operator(node_t *root, int vrel) {
 		return 0;
 	} else {
 		error_at(root, "wrong value type to unary operator");
-		root->dt = convert_btype_to_pointer(BT_BAD);
+		set_exp_to_error_node(root);
 		return -1;
 	}
 
@@ -2029,8 +2037,7 @@ void analyse_exp_is_cast_exp(node_t *root) {
 		/* incompatible struct conversion */
 		if(exp->dt != type_name->dt) {
 			error_at(type_name, "conversion to non-scalar type requested");
-			free_all_child_nodes(root);
-			root->dt = convert_btype_to_pointer(BT_BAD);
+			set_exp_to_error_node(root);
 			return;
 		} else if(listorlist) {
 			/* copy the exp_is_listorlist node to root */
@@ -2113,8 +2120,8 @@ int analyse_binary_operator(node_t *root, int vrel, type_t *dt) {
 		assert(root->dt);
 		return 0;
 	} else {
-		root->dt = convert_btype_to_pointer(BT_BAD);
 		error_at(root, "invalid operands to binary expression");
+		set_exp_to_error_node(root);
 		return -1;
 	}
 }

@@ -3,7 +3,7 @@ int g_0 = 0x10101010;
 int g_1 = {1, 20};
 int g_2 = {2., 30};
 int g_3 = {3};
-// int g_4 = {"789"};
+int g_4 = {(const char *)(long long)(int)"789"};
 int g_5 = {5.3};
 
 int g_6[] = {6, 20};
@@ -18,7 +18,7 @@ struct A {
 static struct A g_9 = {.a = 45, .b = 7, .c = 5, 456, .a = 456, 4, [1] = 7},
 		 g_10[] = {
 	[0.1] = {0}, [1] = {.a = 45, .b = 7, .c = 5, 456, .a = 456, 4, [1] = 7},
-	[1024] = {1, 2, 3, .c = 0, .a = 9, 0},
+	[10] = {1, 2, 3, .c = 0, .a = 9, 0x3333},
 };
 
 struct  {
@@ -56,6 +56,28 @@ struct {
 	};
 	int b;
 } g_13 = {.a = 7, .b = 8};
+
+/* unaligned struct */
+struct {
+	int a:1;
+} g_13 = { 0xff };
+
+struct {
+	int a:1, b:2, c:3, d:4, e:5;
+	int _a:1, _b:2, _c:3, _d:4, _e:5;
+	int x:2;
+} g_14 = {
+	0xff, 0x3, 0x6, 0xa, 0x21,
+	0xff, 0x3, 0x6, 0xa, 0x21,
+	0x1,
+	/* 0x435b86b7 */
+};
+
+union {
+	int a:1, b:2, c:3, d:4, e:5;
+	/* 0x1 */
+} g_15 = { .a = 0xff, .b = 0x3, .c = 0x6, .d = 0xa, .e = 0x21 };
+
 
 int main() {
 	sizeof(g_1);

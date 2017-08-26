@@ -39,6 +39,13 @@ void copy_image_to_data_listorlist(node_t *root, substream_t *substream) {
 	}
 }
 
+void layout_exp(node_t *root, substream_t *substream) {
+	switch(root->production) {
+		case AST_Exp_is_ID:
+			break;
+	}
+}
+
 void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 	assert(root->token == Listor);
 
@@ -68,7 +75,7 @@ void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 	} else {
 		/* FIXME: relocate it */
 		print_ast(root);
-		ASSERT(0, ERROR_PREFIX "flag.cont is false, not string, check it\n");
+		ASSERT(0, "flag.cont is false, not string\n");
 	}
 }
 
@@ -141,6 +148,8 @@ void layout_ex_initordeclr_is_declr(node_t *root) {
 }
 
 void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
+	logd("==================================\n");
+	logd("add global symbol:%s\n", root->id);
 	/* .data */
 	sym_t *sym = zalloc(sizeof(sym_t));
 	sym->name = root->id;
@@ -148,7 +157,7 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	sym->st_value = copy_ideclr_image_to_data_section(root);
 	sym->st_size = root->dt->w;
 
-	logd("add global symbol:%s, value:%d, size:%d\n", sym->name, sym->st_value, sym->st_size);
+	logd("conclusion: value:%d, size:%d\n", sym->st_value, sym->st_size);
 
 	/* inited */
 	/* TODO:memory map of static data */

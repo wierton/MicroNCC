@@ -65,8 +65,8 @@ typedef struct exp_flags_t {
 		struct {
 			uint32_t lrv  :1;  // left or right value
 			uint32_t cont :2;  // constant value
+			uint32_t rel_addr      :1;  // is addr
 			uint32_t side_effect   :1;
-			uint32_t rel_addr      :1;
 			uint32_t readonly      :1;
 			uint32_t pure_function :1;
 		};
