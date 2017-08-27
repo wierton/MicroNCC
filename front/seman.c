@@ -46,12 +46,37 @@ void build_cast_node(node_t *exp, type_t *dt) {
 }
 
 
+void check_function_arguments(node_t *declr) {
+	func_arg_t *fa = declr->dt->fa;
+
+	if(fa && fa->id == NULL && fa->next == NULL) {
+		/* void arguments */
+		declr->dt->fa = NULL;
+		free(fa);
+		return;
+	}
+
+	while(fa) {
+		if(fa->dt->bt == BT_VOID) {
+			if(fa->id != NULL) {
+				error_at(fa->origin, "'%s' has incompleted type", fa->id);
+			} else if(fa != declr->dt->fa || fa->next != NULL) {
+				error_at(fa->origin, "'void' must be the only parameter");
+			}
+		} else if(fa->id == NULL) {
+			error_at(fa->origin, "parameter name omitted");
+		}
+
+		fa = fa->next;
+	}
+}
+
 /* push function arguments into scope */
 void push_function_arguments(node_t *declr) {
 	func_arg_t *fa = declr->dt->fa;
 	while(fa) {
 		ident_t *pii = NEW_IDENT(.st_info = 0, .dt = fa->dt, .origin = declr);
-		push_unique_ident(fa->id, pii);
+		if(fa->id) push_unique_ident(fa->id, pii);
 		fa = fa->next;
 	}
 }
@@ -152,6 +177,9 @@ void push_function_parameters(node_t *declnspec, node_t *declr) {
 	*(declr->eni.bkt) = declnspec->dt;
 
 	push_function_symbol(declr, SYMBOL_BIND_GLOBAL);
+
+	/* check if void name */
+	check_function_arguments(declr);
 
 	push_function_arguments(declr);
 
@@ -1175,6 +1203,7 @@ void backward_analyse_funcarglist(node_t *root) {
 		func_arg_t *fa = zalloc(sizeof(func_arg_t));
 		fa->dt = head->dt;
 		fa->id = head->id;
+		fa->origin = head;
 
 		*pfa = fa;
 		pfa = &(fa->next);
@@ -1690,8 +1719,7 @@ void analyse_exp_is_literal(node_t *root) {
 
 void analyse_exp_is_lp_exp_rp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
-	root->dt = exp->dt;
-	root->eni = exp->eni;
+	replace_node_by(root, exp);
 }
 
 /*  Exp [ Exp ] */

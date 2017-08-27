@@ -30,3 +30,4 @@
 30. Initor image:
 	id, num, function call, take addr, indirection
 	unary, binary, listor, type conversion
+31. void func(void)  -->  segmentation fault (void arguments)

@@ -159,7 +159,9 @@ extern int yydebug;
     DEFINED = 369,
     NONTERMINAL_SYMBOL_END = 370,
     BAD_NODE = 371,
-    LOWWEST = 372
+    LOWWEST = 372,
+    TAKE_ADDR = 373,
+    INDIRECTION = 374
   };
 #endif
 
@@ -172,7 +174,7 @@ union YYSTYPE
 
 	node_t *pnd;
 
-#line 176 "front/syntax.h" /* yacc.c:1909  */
+#line 178 "front/syntax.h" /* yacc.c:1909  */
 };
 
 typedef union YYSTYPE YYSTYPE;
