@@ -1718,10 +1718,10 @@ void analyse_exp_is_exp_lb_exp_rb(node_t *root) {
 /*  function pointer or function */
 /*  return function type or NULL */
 type_t *get_callable_object(type_t *dt) {
-	if(BT_OF(dt) == BT_FUNCTION) {
+	if(dt->bt == BT_FUNCTION) {
 		return dt;
-	} else if(BT_OF(dt) == BT_POINTER) {
-		if(BT_OF(dt->dt) == BT_FUNCTION) {
+	} else if(dt->bt == BT_POINTER) {
+		if(dt->dt->bt == BT_FUNCTION) {
 			return dt->dt;
 		} else {
 			return NULL;
@@ -2045,7 +2045,17 @@ void analyse_exp_is_cast_exp(node_t *root) {
 		}
 	}
 
+	root->production = AST_Exp_is_TYPE_CAST;
 	root->dt = type_name->dt;
+
+	free_all_reachable_nodes_except(root->child, exp);
+
+	if(exp->production == AST_Exp_is_TYPE_CAST) {
+		root->child = exp->child;
+		free_node(exp);
+	} else {
+		root->child = exp;
+	}
 }
 
 
@@ -2139,6 +2149,11 @@ void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 	// a + b, a - b
 	analyse_binary_operator(root, TR_ADD_SUB, NULL);
+
+	node_t *exp1 = get_child_node_w(root, Exp);
+	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
+
+	FLAG_OF(root).rel_addr = FLAG_OF(exp1).rel_addr || FLAG_OF(exp2).rel_addr;
 }
 
 /*  a << b, a >> b */
@@ -2466,32 +2481,32 @@ void test_type_system() {
 		{InitorDeclr, "long long b;", "long long", 8},
 		{InitorDeclr, "signed long b;", "int", 4},
 
-		{TypeName, "int main(){(int)main;}", "int", 4},
-		{TypeName, "int main(){(int * )main;}", "*->int", 4},
-		{TypeName, "int main(){(int (* ))main;}", "*->int", 4},
-		{TypeName, "int main(){(int ** )main;}", "*->*->int", 4},
-		{TypeName, "int main(){(int *(* ))main;}", "*->*->int", 4},
-		{TypeName, "int main(){(int ** [])main;}", "array(-1, *->*->int)", 4},
-		{TypeName, "int main(){(int *(* []))main;}", "array(-1, *->*->int)", 4},
-		{TypeName, "int main(){(int ** [2])main;}", "array(2, *->*->int)", 8},
-		{TypeName, "int main(){(int *(* [2]))main;}", "array(2, *->*->int)", 8},
-		{TypeName, "int main(){(int ** [][2])main;}", "array(-1, array(2, *->*->int))", 4},
-		{TypeName, "int main(){(int ** [1][2])main;}", "array(1, array(2, *->*->int))", 8},
-		{TypeName, "int main(){(int ** [][2][3])main;}", "array(-1, array(2, array(3, *->*->int)))", 4},
-		{TypeName, "int main(){(int [])main;}", "array(-1, int)", 4},
-		{TypeName, "int main(){(int *[])main;}", "array(-1, *->int)", 4},
-		{TypeName, "int main(){(int *[][2])main;}", "array(-1, array(2, *->int))", 4},
-		{TypeName, "int main(){(int [2])main;}", "array(2, int)", 8},
+		{Exp, "int main(){(int)main;}", "int", 4},
+		{Exp, "int main(){(int * )main;}", "*->int", 4},
+		{Exp, "int main(){(int (* ))main;}", "*->int", 4},
+		{Exp, "int main(){(int ** )main;}", "*->*->int", 4},
+		{Exp, "int main(){(int *(* ))main;}", "*->*->int", 4},
+		{Exp, "int main(){(int ** [])main;}", "array(-1, *->*->int)", 4},
+		{Exp, "int main(){(int *(* []))main;}", "array(-1, *->*->int)", 4},
+		{Exp, "int main(){(int ** [2])main;}", "array(2, *->*->int)", 8},
+		{Exp, "int main(){(int *(* [2]))main;}", "array(2, *->*->int)", 8},
+		{Exp, "int main(){(int ** [][2])main;}", "array(-1, array(2, *->*->int))", 4},
+		{Exp, "int main(){(int ** [1][2])main;}", "array(1, array(2, *->*->int))", 8},
+		{Exp, "int main(){(int ** [][2][3])main;}", "array(-1, array(2, array(3, *->*->int)))", 4},
+		{Exp, "int main(){(int [])main;}", "array(-1, int)", 4},
+		{Exp, "int main(){(int *[])main;}", "array(-1, *->int)", 4},
+		{Exp, "int main(){(int *[][2])main;}", "array(-1, array(2, *->int))", 4},
+		{Exp, "int main(){(int [2])main;}", "array(2, int)", 8},
 
-		{TypeName, "int main(){(int (*)[2])main;}", "*->array(2, int)", 4},
-		{TypeName, "int main(){(int (**)[2])main;}", "*->*->array(2, int)", 4},
-		{TypeName, "int main(){(int (*)[2][3])main;}", "*->array(2, array(3, int))", 4},
+		{Exp, "int main(){(int (*)[2])main;}", "*->array(2, int)", 4},
+		{Exp, "int main(){(int (**)[2])main;}", "*->*->array(2, int)", 4},
+		{Exp, "int main(){(int (*)[2][3])main;}", "*->array(2, array(3, int))", 4},
 
-		{TypeName, "int main(){(int * extern *const *)main;}", "*->*->*->int", 4},
-		{TypeName, "int main(){(int (int, int))main;}", "int (int, int)"},
-		{TypeName, "int main(){(int (*)(int, float))main;}", "*->@ int (int, float)", 4},
-		{TypeName, "int main(){(int (*)(int(*p)(float,short), char))main;}", "*->@ int (*->@ int (float, short), char)", 4},
-		{TypeName, "int main(){(int (**[2])(int, float))main;}", "array(2, *->*->@ int (int, float))", 8},
+		{Exp, "int main(){(int * extern *const *)main;}", "*->*->*->int", 4},
+		{Exp, "int main(){(int (int, int))main;}", "int (int, int)"},
+		{Exp, "int main(){(int (*)(int, float))main;}", "*->@ int (int, float)", 4},
+		{Exp, "int main(){(int (*)(int(*p)(float,short), char))main;}", "*->@ int (*->@ int (float, short), char)", 4},
+		{Exp, "int main(){(int (**[2])(int, float))main;}", "array(2, *->*->@ int (int, float))", 8},
 
 		{Exp, "int * b;int main(){b;}", "*->int", 4},
 		{Declr, "int * b;", "*->int", 4},

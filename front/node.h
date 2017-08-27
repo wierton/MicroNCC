@@ -191,7 +191,7 @@ typedef struct node_t {
 
 #define ID_OF(a) ((a)->id ? (a)->id : "<anonymous>")
 
-#define BT_OF(a)        a->dt->bt
+#define BT_OF(a)        ((node_t *)a)->dt->bt
 
 #define QNC_OF(a)       a->eni.qnc
 #define REG_OF(a)       a->eni.addr.reg
