@@ -152,7 +152,7 @@ void reset_stack() {
 
 void layout_ex_initordeclr_is_declr(node_t *root) {
 	/* .bss,  */
-	sym_t *sym = zalloc(sizeof(sym_t));
+	symbol_t *sym = zalloc(sizeof(symbol_t));
 	sym->name = root->id;
 	sym->st_value = bss_append(sym, root->dt->w);
 	sym->st_size = root->dt->w;
@@ -180,7 +180,7 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	logd("==================================\n");
 	logd("add global symbol:%s\n", root->id);
 	/* .data */
-	sym_t *sym = zalloc(sizeof(sym_t));
+	symbol_t *sym = zalloc(sizeof(symbol_t));
 	/* bind symbol */
 	root->pii->sym = sym;
 
@@ -249,7 +249,7 @@ void layout_inner_decln(node_t *root) {
 void layout_funcdef(node_t *root) {
 	node_t *declr = get_child_node_w(root, Declr);
 
-	sym_t *sym = zalloc(sizeof(sym_t));
+	symbol_t *sym = zalloc(sizeof(symbol_t));
 	sym->name = declr->id;
 	sym->st_value = root->eni.block_addr;
 	sym->st_size  = root->eni.block_size;

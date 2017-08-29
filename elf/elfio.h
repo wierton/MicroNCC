@@ -10,7 +10,7 @@
 struct Elf32_IO;
 typedef struct section_t section_t;
 
-typedef struct sym_t {
+typedef struct symbol_t {
 	uint32_t idx;
 
 	char*         name;
@@ -26,8 +26,8 @@ typedef struct sym_t {
 	struct section_t* sec;
 
 	/* for list */
-	struct sym_t *next;
-} sym_t;
+	struct symbol_t *next;
+} symbol_t;
 
 /* relocation */
 typedef struct rel_t {
@@ -35,10 +35,11 @@ typedef struct rel_t {
 	Elf32_Addr r_offset;		// offset in target section
 	uint8_t    r_type;          // relocation type
 
-	sym_t *symbol;
+	symbol_t *symbol;
 	/* for list */
 	struct rel_t *next;
 } rel_t;
+
 
 struct section_t {
 	uint16_t idx;
@@ -56,7 +57,7 @@ struct section_t {
 
 	Elf32_Word sh_padsize;      // padding
 
-	sym_t *sh_sym;              // bind to sym
+	symbol_t *sh_sym;              // bind to sym
 
 	section_t* sh_link;			// SHT_REL: section header index of
 								//	 associated symbol table
@@ -98,7 +99,7 @@ struct section_t {
 	 *  |     ...    |
 	 *  +------------+
 	 */
-	list(sym_t) symbols;        // for symtab
+	list(symbol_t) symbols;        // for symtab
 
 	/* SHT_REL */
 	list(rel_t) rels;	        // for relocate table
@@ -147,7 +148,7 @@ size_t elfsec_write_binary_data(section_t *sec, void *p, size_t size);
 
 void elfsec_write_relocation_data(section_t *sec, rel_t *rel);
 
-void elfsec_write_symbol_data(section_t *sec, sym_t *sym);
+void elfsec_write_symbol_data(section_t *sec, symbol_t *sym);
 
 /* elfio */
 

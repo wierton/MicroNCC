@@ -29,7 +29,7 @@ void elfsec_write_relocation_data(section_t *this, rel_t *rel) {
 	list_append(this->rels, rel);
 }
 
-void elfsec_write_symbol_data(section_t *this, sym_t *sym) {
+void elfsec_write_symbol_data(section_t *this, symbol_t *sym) {
 	list_append(this->symbols, sym);
 }
 

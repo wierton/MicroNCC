@@ -62,6 +62,6 @@ uint32_t getpc();
 void emit_instruction(void *p, size_t size);
 
 /* symtab */
-void symtab_append(sym_t *sym);
+void symtab_append(symbol_t *sym);
 
 #endif

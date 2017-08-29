@@ -32,7 +32,7 @@ typedef struct ident_t {
 	struct mem_info_t *mem;
 	struct reg_info_t *rega;
 
-	struct sym_t *sym;
+	struct symbol_t *sym;
 
 	struct node_t *origin;    // where is the identifier defined
 } ident_t;

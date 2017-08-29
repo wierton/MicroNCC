@@ -52,7 +52,7 @@ void init_elf() {
 			continue;
 		}
 
-		sym_t *wsym = zalloc(sizeof(sym_t));
+		symbol_t *wsym = zalloc(sizeof(symbol_t));
 
 		wsym->name    = NULL;
 		wsym->st_info = ELF32_ST_INFO(STB_LOCAL, STT_SECTION);

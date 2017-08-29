@@ -10,12 +10,15 @@ void elfio_init(Elf32_IO *this) {
 
 	/* : file stream */
 	stream_init(&this->stream);
-	stream_zwrite(&this->stream, sizeof(Elf32_Ehdr));
 
 	/* sections */
 	array_init(this->sections);
 
+	/* ph table */
+	array_init(this->ph_table);
+
 	/* clear the memory of elf header */
+	stream_zwrite(&this->stream, sizeof(Elf32_Ehdr));
 	Elf32_Ehdr *elf = stream_ptr(&this->stream);
 	memset(elf, 0, sizeof(Elf32_Ehdr));
 }
@@ -25,6 +28,8 @@ void elfio_init(Elf32_IO *this) {
 //
 void elfio_free(Elf32_IO *this) {
 	stream_free(&this->stream);
+	array_free(this->sections);
+	array_free(this->ph_table);
 }
 
 //
@@ -221,7 +226,7 @@ void elfio_locate_symtabs(Elf32_IO *this) {
 
 		/* locate symbols */
 		size_t idx = 1;
-		sym_t *wsym = list_head(sec->symbols);
+		symbol_t *wsym = list_head(sec->symbols);
 
 		while(wsym) {
 			wsym->idx = idx ++;
@@ -235,7 +240,7 @@ void elfio_locate_symtabs(Elf32_IO *this) {
 //
 void elfio_prepend_filename_into_symtab(section_t *symtab) {
 	extern char *global_current_filename;
-	sym_t *wsym = zalloc(sizeof(sym_t));
+	symbol_t *wsym = zalloc(sizeof(symbol_t));
 
 	wsym->name = erase_path(global_current_filename);
 	wsym->st_shndx = SHN_ABS;
@@ -423,7 +428,7 @@ void elfio_write_symtab_section(section_t *this) {
 	stream_write(stream, &sym, sizeof(Elf32_Sym));
 
 	/* write common symbols */
-	sym_t *wsym = list_head(this->symbols);
+	symbol_t *wsym = list_head(this->symbols);
 	while(wsym) {
 		char *name = wsym->name;
 
@@ -471,6 +476,74 @@ void elfio_write_sections(Elf32_IO *this) {
 	}
 }
 
+void elfio_generate_program_headers(Elf32_IO *this) {
+	int idx = 0;
+	size_t nr_section = array_size(this->sections);
+	section_t *sec = NULL;
+
+	/* readonly section */
+	Elf32_Phdr roph = { .p_type = PT_LOAD, .p_flags = PF_X | PF_R, .p_filesz = 0, .p_memsz = 0, .p_align = 4096 };
+	sec = this->sections[idx];
+
+	if( (sec->sh_flags & SHF_ALLOC)
+	&& !(sec->sh_flags & SHF_WRITE) ) {
+		roph.p_offset = sec->sh_offset;
+		roph.p_vaddr = roph.p_paddr = sec->sh_addr;
+	}
+
+	for(; idx < nr_section; idx++) {
+		sec = this->sections[idx];
+		if(!(sec->sh_flags & SHF_ALLOC)  /* not alloc */
+		|| (sec->sh_flags & SHF_WRITE) /* writable */)
+			break;
+		roph.p_filesz += sec->sh_size;
+	}
+	roph.p_memsz = align_to(roph.p_filesz, roph.p_align);
+
+	if(roph.p_filesz > 0)
+		array_push(this->ph_table, roph);
+
+
+	/* writable section */
+	Elf32_Phdr wtph = { .p_type = PT_LOAD, .p_flags = PF_W | PF_R, .p_filesz = 0, .p_memsz = 0, .p_align = 4096 };
+	sec = this->sections[idx];
+
+	if(sec->sh_flags & SHF_ALLOC) {
+		wtph.p_offset = sec->sh_offset;
+		wtph.p_vaddr = wtph.p_paddr = sec->sh_addr;
+	}
+
+	for(; idx < nr_section; idx++) {
+		section_t *sec = this->sections[idx];
+		if(!(sec->sh_flags & SHF_ALLOC))
+			break;
+		if(sec->sh_type != SHT_NOBITS)
+			wtph.p_filesz += sec->sh_size;
+	}
+
+	wtph.p_memsz = align_to(wtph.p_filesz, wtph.p_align);
+
+	if(wtph.p_filesz > 0)
+		array_push(this->ph_table, wtph);
+}
+
+void elfio_write_program_header_table(Elf32_IO *this) {
+	stream_t *stream = elfio_get_stream(this);
+
+	/* generate elf program header firstly */
+	elfio_generate_program_headers(this);
+
+	/* init data in elf header */
+	Elf32_Ehdr *elf = elfio_get_header(this);
+	elf->e_phnum = array_size(this->ph_table);
+	elf->e_phentsize = sizeof(Elf32_Phdr);
+	elf->e_phoff = stream_tell(stream);
+
+	/* write program header table */
+	size_t ph_size = array_size(this->ph_table) * sizeof(Elf32_Phdr);
+	stream_write(stream, this->ph_table, ph_size);
+}
+
 void elfio_calculate_address(Elf32_IO *this) {
 	int idx = 0;
 	uint32_t addr = 0x400000;
@@ -510,7 +583,29 @@ void elfio_calculate_address(Elf32_IO *this) {
 }
 
 
+void elfsec_relocate_section(section_t *sec) {
+	Elf32_IO *elfio = sec->elfio;
+	stream_t *stream = elfio_get_stream(elfio);
+	void *sp = stream_ptr(stream);
+
+	rel_t *rel = list_head(sec->rels);
+	while(rel) {
+		if(rel->r_type == R_MIPS_32) {
+			symbol_t *sym = rel->symbol;
+			section_t *sec = sym->sec;
+			uint32_t offset = sym->st_value + sec->sh_offset;
+			*(uint32_t *)(sp + offset) += sec->sh_addr;
+		}
+		rel = rel->next;
+	}
+}
+
 void elfio_relocate_sections(Elf32_IO *this) {
+	size_t nr_section = array_size(this->sections);
+	for(int i = 0; i < nr_section; i++) {
+		if(this->sections[i]->sh_type == SHT_REL)
+			elfsec_relocate_section(this->sections[i]);
+	}
 }
 
 
@@ -534,6 +629,8 @@ void elfio_write_to_file(Elf32_IO *this, const char *file) {
 	elfio_write_section_header_table(this);
 
 	elfio_set_header(this);
+
+	elfio_write_program_header_table(this);
 
 	stream_to_file(&this->stream, file);
 }

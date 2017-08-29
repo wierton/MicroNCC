@@ -23,7 +23,7 @@ typedef struct exp_value_t {
 		double    f64;
 		uintptr_t addr;
 		char*	  string;
-		sym_t*    sym;
+		symbol_t*    sym;
 	};
 } exp_value_t;
 
