@@ -1,5 +1,6 @@
 #include "instruction.h"
 #include "front/error.h"
+#include "front/ast.h"
 #include "elf/secapi.h"
 
 
@@ -23,6 +24,7 @@ typedef struct {
 static vec_t asm_code;
 
 static char *ins_p;
+static array(node_t *) operands;
 
 void erase_blank() {
 	while(*ins_p == ' ' || *ins_p == '\t' || *ins_p == '\f') {
@@ -223,6 +225,18 @@ vec_t *mips_assembler(const char *string) {
 
 
 	return &asm_code;
+}
+
+void mips_assemble_node(node_t *asmstmt) {
+	node_t *stmtlist = get_child_node_w(asmstmt, STRING_LIST);
+	node_t *head = HEAD_OF(stmtlist);
+
+	operands = asmstmt->eni.operands;
+
+	while(head) {
+		mips_assembler(VAL_OF(head).string);
+		head = head->sibling;
+	}
 }
 
 void register_regs() {
