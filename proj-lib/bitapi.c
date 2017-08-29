@@ -1,6 +1,14 @@
 #include "bitapi.h"
 
 
+uint32_t align_to(uint32_t addr, uint32_t align) {
+	if(align == 0) return addr;
+
+	ASSERT(((align - 1) & align) == 0, "should be aligned to the power of 2\n");
+
+	uint32_t new_addr = (addr + align - 1) & (~(align - 1));
+	return new_addr;
+}
 
 bool is_split_by_word(uint32_t st, uint32_t ed) {
 	return (st & ~WORD_MASK) != (ed & ~WORD_MASK);

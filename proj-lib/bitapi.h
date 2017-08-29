@@ -21,6 +21,8 @@
 
 #define BIT_LENGTH DWORD_BITS
 
+uint32_t align_to(uint32_t addr, uint32_t align);
+
 bool is_split_by_word(uint32_t st, uint32_t ed); 
 
 bool is_aligned_to_word(uint32_t addr); 

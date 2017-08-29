@@ -43,6 +43,7 @@ void copy_image_to_data_listorlist(node_t *root, substream_t *substream) {
 
 /* must be address */
 void layout_calculate_ext_exp(node_t *root) {
+	/* TODO: */
 	switch(root->production) {
 		case AST_Exp_is_ID:
 			if(BT_OF(root->dt) == BT_FUNCTION) {
@@ -99,6 +100,7 @@ void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 		elfsec_write_relocation_data(_rel_data, rel);
 	} else if(exp->production == AST_Exp_is_ID) {
 		ASSERT(0);
+		print_ast(root);
 	} else {
 		/* FIXME: relocate it */
 		layout_copy_ext_exp(exp, substream);

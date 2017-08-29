@@ -43,17 +43,18 @@ typedef struct rel_t {
 struct section_t {
 	uint16_t idx;
 	bool important;
-	bool is_root;
 
 	char *name;
 
 	Elf32_Word sh_name;
 	Elf32_Word sh_type;
 	Elf32_Word sh_flags;
-	Elf32_Addr sh_addr;
+	Elf32_Addr sh_addr;         // base address
 	Elf32_Off  sh_offset;
 	/* SHT_NOBITS, .bss */
 	Elf32_Word sh_size;
+
+	Elf32_Word sh_padsize;      // padding
 
 	sym_t *sh_sym;              // bind to sym
 
@@ -109,8 +110,8 @@ struct section_t {
 
 enum {
 	ELF_SEC_TEXT,
-	ELF_SEC_DATA,
 	ELF_SEC_BSS,
+	ELF_SEC_DATA,
 	ELF_SEC_RODATA,
 	ELF_SEC_REL_DATA,
 	ELF_SEC_REL_TEXT,
@@ -153,6 +154,8 @@ void elfsec_write_symbol_data(section_t *sec, sym_t *sym);
 void elfio_init(Elf32_IO *this);
 
 void elfio_free(Elf32_IO *this);
+
+void elfio_set_etype(Elf32_IO *this, int e_type);
 
 void elfio_append_section(Elf32_IO *this, section_t *sec);
 

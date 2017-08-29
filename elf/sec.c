@@ -41,7 +41,7 @@ stream_t *elfsec_get_stream(section_t *this) {
 size_t elfsec_get_size(section_t *this) {
 	switch(this->sh_type) {
 		case SHT_REL:    return list_size(this->rels) * sizeof(Elf32_Rel);
-		case SHT_SYMTAB: return list_size(this->symbols) * sizeof(Elf32_Rel);
+		case SHT_SYMTAB: return list_size(this->symbols) * sizeof(Elf32_Sym) + sizeof(Elf32_Sym);
 		default:         return stream_tell(&( this->content ));
 	}
 	return 0;

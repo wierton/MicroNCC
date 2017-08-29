@@ -58,9 +58,7 @@ void stream_write(stream_t *this, void *buf, size_t size) {
 void stream_align(stream_t *this, size_t align) {
 	if(align == 0) return;
 
-	ASSERT(((align - 1) & align) == 0, "should be aligned to the power of 2\n");
-
-	size_t new_size = (this->size + align - 1) & (~(align - 1));
+	size_t new_size = align_to(this->size, align);
 
 	stream_open_space_to(this, new_size);
 

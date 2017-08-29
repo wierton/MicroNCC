@@ -14,7 +14,6 @@ extern char *output_filename;
 extern section_t all_sections[];
 
 void append_sections() {
-	// FIXME:
 	for(int i = 0; i < NR_ELF_SEC; i++) {
 		if(elfsec_get_size(&all_sections[i]) > 0
 		|| all_sections[i].important)
@@ -27,6 +26,8 @@ void generate_object_file() {
 	elfio_init(&elfio);
 
 	append_sections();
+
+	elfio_set_etype(&elfio, ET_REL);
 
 	elfio_set_shstrtab(&elfio, _shstrtab);
 	elfio_set_shsymtab(&elfio, _symtab);

@@ -1,4 +1,4 @@
-char *s_1 = "s_1";
+char *s_1 = "1234567890";
 
 int g_0 = 0x10101010;
 
@@ -62,13 +62,13 @@ struct {
 /* unaligned struct */
 struct {
 	int a:1;
-} g_13 = { 0xff };
+} g_14 = { 0xff };
 
 struct {
 	int a:1, b:2, c:3, d:4, e:5;
 	int _a:1, _b:2, _c:3, _d:4, _e:5;
 	int x:2;
-} g_14 = {
+} g_15 = {
 	0xff, 0x3, 0x6, 0xa, 0x21,
 	0xff, 0x3, 0x6, 0xa, 0x21,
 	0x1,
@@ -78,8 +78,9 @@ struct {
 union {
 	int a:1, b:2, c:3, d:4, e:5;
 	/* 0x1 */
-} g_15 = { .a = 0xff, .b = 0x3, .c = 0x6, .d = 0xa, .e = 0x21 };
+} g_16 = { .a = 0xff, .b = 0x3, .c = 0x6, .d = 0xa, .e = 0x21 };
 
+int g_17; // SHN_COM
 
 int main() {
 	sizeof(g_1);
@@ -94,6 +95,8 @@ int main() {
 	sizeof(g_10);
 	sizeof(g_11);
 	sizeof(g_12);
+
+	asm("jr $ra");
 
 	return 0;
 }
