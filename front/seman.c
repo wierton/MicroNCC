@@ -1568,7 +1568,46 @@ void analyse_compdeclr_is_declr_colon_exp(node_t *root) {
 	root->eni.bkt = declr->eni.bkt;
 }
 
+/**********
+ *  Stmt  *
+ **********/
+void analyse_asmoutput_is_string_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+	if(FLAG_OF(root).lrv == EF_RIGHT_VALUE) {
+		error_at(exp, "expected lvalue here\n");
+	}
+}
 
+void asmstmt_push_operands(node_t *root, int operand, int list) {
+	node_t *operand_node = get_child_node_w(root, operand);
+	node_t *list_node = get_child_node(operand_node, list);
+
+	if(list_node == NULL) return;
+
+	node_t *head = HEAD_OF(list_node);
+	while(head) {
+		array_push(root->eni.operands, head);
+		head = head->sibling;
+	}
+}
+
+void analyse_asmstmt_is_output(node_t *root) {
+	array_init(root->eni.operands);
+	asmstmt_push_operands(root, AsmOutputOperands, AsmOutputList);
+}
+
+void analyse_asmstmt_is_output_input(node_t *root) {
+	array_init(root->eni.operands);
+	asmstmt_push_operands(root, AsmOutputOperands, AsmOutputList);
+	asmstmt_push_operands(root, AsmInputOperands, AsmInputList);
+}
+
+void analyse_asmstmt_is_output_input_clobber(node_t *root) {
+	array_init(root->eni.operands);
+	asmstmt_push_operands(root, AsmOutputOperands, AsmOutputList);
+	asmstmt_push_operands(root, AsmInputOperands, AsmInputList);
+	asmstmt_push_operands(root, AsmClobberOperands, AsmClobberList);
+}
 
 /**********
  *  Stmt  *
@@ -2360,10 +2399,15 @@ static node_handler_t analyse_function[] = {
 	[AST_CompDeclr_is_COLON_Exp] = analyse_compdeclr_is_colon_exp,
 	[AST_CompDeclr_is_Declr_COLON_Exp] = analyse_compdeclr_is_declr_colon_exp,
 
+	/* asm statement */
+	[AST_AsmOutput_is_STRING_LIST_LP_Exp_RP] = analyse_asmoutput_is_string_exp,
+	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_RP_SEMI] = analyse_asmstmt_is_output,
+	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_RP_SEMI] = analyse_asmstmt_is_output_input,
+	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_AsmClobberOperands_RP_SEMI] = analyse_asmstmt_is_output_input_clobber,
+
 	/* Stmt */
 	[AST_Stmt_is_RETURN_SEMI] = analyse_stmt_is_return,
 	[AST_Stmt_is_RETURN_Exp_SEMI] = analyse_stmt_is_return_exp,
-
 
 	/* Exp */
 	[AST_Exp_is_ID] = analyse_exp_is_id,
@@ -2411,6 +2455,7 @@ static node_handler_t analyse_function[] = {
 	[AST_Exp_is_LC_ListorList_RC] = analyse_exp_is_listorlist,
 	[AST_Exp_is_LC_ListorList_COMMA_RC] = analyse_exp_is_listorlist,
 	[AST_Exp_is_BAD_NODE] = analyse_exp_is_badnode,
+
 	/* lab requirements */
 };
 

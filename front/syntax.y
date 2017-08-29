@@ -101,6 +101,16 @@ void push_function_parameters(node_t *declnspec, node_t *declr);
 	STRING_LIST
 	Stmt
 	Exp
+	AsmStmt
+	AsmOutput
+	AsmOutputList
+	AsmOutputOperands
+	AsmInput
+	AsmInputList
+	AsmInputOperands
+	AsmClobber
+	AsmClobberList
+	AsmClobberOperands
 
 %start Program
 %%
@@ -307,11 +317,59 @@ CompSt
 	|LC StmtList RC {$$ = build_subast(AST_CompSt_is_LC_StmtList_RC, &@$, $1, $2, $3);}
 ;
 
+AsmOutput
+	:STRING_LIST LP Exp RP {$$ = build_subast(AST_AsmOutput_is_STRING_LIST_LP_Exp_RP, &@$, $1, $2, $3,$4);}
+;
+
+AsmOutputList
+	:AsmOutput {$$ = build_nodelist_is_node(AST_AsmOutputList_is_AsmOutput, &@$, $1);}
+	|AsmOutputList COMMA AsmOutput {$$ = build_nodelist_is_nodelist_node(AST_AsmOutputList_is_AsmOutputList_COMMA_AsmOutput, &@$, $1, $2);}
+;
+
+AsmOutputOperands
+	:COLON AsmOutputList {$$ = build_subast(AST_AsmOutputOperands_is_COLON_AsmOutputList, &@$, $1, $2);}
+	|COLON {$$ = build_subast(AST_AsmOutputOperands_is_COLON, &@$, $1);}
+;
+
+AsmInput
+	:STRING_LIST LP Exp RP {$$ = build_subast(AST_AsmInput_is_STRING_LIST_LP_Exp_RP, &@$, $1, $2, $3,$4);}
+;
+
+AsmInputList
+	:AsmInput {$$ = build_nodelist_is_node(AST_AsmInputList_is_AsmInput, &@$, $1);}
+	|AsmInputList COMMA AsmInput {$$ = build_nodelist_is_nodelist_node(AST_AsmInputList_is_AsmInputList_COMMA_AsmInput, &@$, $1, $2);}
+;
+
+AsmInputOperands
+	:COLON AsmInputList {$$ = build_subast(AST_AsmInputOperands_is_COLON_AsmInputList, &@$, $1, $2);}
+	|COLON {$$ = build_subast(AST_AsmInputOperands_is_COLON, &@$, $1);}
+;
+
+AsmClobber
+	:STRING_LIST LP Exp RP {$$ = build_subast(AST_AsmClobber_is_STRING_LIST_LP_Exp_RP, &@$, $1, $2, $3,$4);}
+;
+
+AsmClobberList
+	:AsmClobber {$$ = build_nodelist_is_node(AST_AsmClobberList_is_AsmClobber, &@$, $1);}
+	|AsmClobberList COMMA AsmClobber {$$ = build_nodelist_is_nodelist_node(AST_AsmClobberList_is_AsmClobberList_COMMA_AsmClobber, &@$, $1, $2);}
+;
+
+AsmClobberOperands
+	:COLON AsmClobberList {$$ = build_subast(AST_AsmClobberOperands_is_COLON_AsmClobberList, &@$, $1, $2);}
+	|COLON {$$ = build_subast(AST_AsmClobberOperands_is_COLON, &@$, $1);}
+;
+
+AsmStmt
+	:ASM LP STRING_LIST AsmOutputOperands RP SEMI {$$ = build_subast(AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6);}
+	|ASM LP STRING_LIST AsmOutputOperands AsmInputOperands RP SEMI {$$ = build_subast(AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6, $7);}
+	|ASM LP STRING_LIST AsmOutputOperands AsmInputOperands AsmClobberOperands RP SEMI {$$ = build_subast(AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_AsmClobberOperands_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6, $7, $8);}
+;
+
 Stmt
 	:SEMI {$$ = build_subast(AST_Stmt_is_SEMI, &@$, $1);}
 	|Decln {$$ = build_subast(AST_Stmt_is_Decln, &@$, $1);}
 	|Exp SEMI {$$ = build_subast(AST_Stmt_is_Exp_SEMI, &@$, $1, $2);}
-	|ASM LP STRING_LIST RP SEMI {$$ = build_subast(AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI, &@$, $1, $2, $3, $4, $5);}
+	|AsmStmt {$$ = build_subast(AST_Stmt_is_AsmStmt, &@$, $1);}
 	|CompSt {$$ = build_subast(AST_Stmt_is_CompSt, &@$, $1);}
 	|GOTO ID SEMI {$$ = build_subast(AST_Stmt_is_GOTO_ID_SEMI, &@$, $1, $2, $3);}
 	|ID COLON {$$ = build_subast(AST_Stmt_is_ID_COLON, &@$, $1, $2);}

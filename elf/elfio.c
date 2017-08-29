@@ -594,10 +594,11 @@ void elfsec_relocate_section(section_t *sec) {
 	while(rel) {
 		if(rel->r_type == R_MIPS_32) {
 			symbol_t *sym = rel->symbol;
+			section_t *sec = sym->sec;
 			uint32_t offset = rel->r_offset + target_sec->sh_offset;
-			logd("target_sec.name:%s, sym.st_value:%x, target_target_sec.sh_offset:%x\n", target_sec->name, sym->st_value, target_sec->sh_offset);
-			*(uint32_t *)(sp + offset) += target_sec->sh_addr;
-			logd("relocate at %x, to %x\n", offset, target_sec->sh_addr);
+			// logd("target_sec.name:%s, sym.st_value:%x, target_target_sec.sh_offset:%x\n", target_sec->name, sym->st_value, target_sec->sh_offset);
+			*(uint32_t *)(sp + offset) += sec->sh_addr;
+			// logd("relocate at %x, to %x\n", offset, *(uint32_t *)(sp + offset));
 		}
 		rel = rel->next;
 	}

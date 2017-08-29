@@ -139,9 +139,14 @@ typedef struct extra_node_info_t {
 			// struct mem_info_t *e_mem;
 			struct exp_flags_t e_flags;
 			struct exp_value_t e_val;
-			                       // for compress_constant
+			                  // for compress_constant
 
-		};                         // Exp
+		};                    // Exp
+
+		struct {
+			array(struct node_t *) operands;
+			                  // asm stmt operands
+		};
 	};
 
 } extra_node_info_t;

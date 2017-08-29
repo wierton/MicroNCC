@@ -147,7 +147,7 @@ static node_handler_t mips_translate_handler[] = {
 	[AST_ExtDecln_is_Decln] = mips_translate_extdecln_is_decln,
 	[AST_FuncDef_is_DeclnSpec_Declr_CompSt] = mips_translate_funcdef_is_declnspec_declr,
 	/* Stmt */
-	[AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI] = mips_translate_stmt_is_asm_stringlist,
+	// [AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI] = mips_translate_stmt_is_asm_stringlist,
 	/* Exp */
 	[AST_Stmt_is_Exp_SEMI] = mips_translate_stmt_is_exp,
 	[AST_Exp_is_Exp_ADD_Exp] = NULL,
