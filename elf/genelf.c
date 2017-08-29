@@ -27,7 +27,8 @@ void generate_object_file() {
 
 	append_sections();
 
-	elfio_set_etype(&elfio, ET_REL);
+	// elfio_set_etype(&elfio, ET_REL);
+	elfio_set_etype(&elfio, ET_EXEC);
 
 	elfio_set_shstrtab(&elfio, _shstrtab);
 	elfio_set_shsymtab(&elfio, _symtab);

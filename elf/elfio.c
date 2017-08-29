@@ -588,13 +588,16 @@ void elfsec_relocate_section(section_t *sec) {
 	stream_t *stream = elfio_get_stream(elfio);
 	void *sp = stream_ptr(stream);
 
+	section_t *target_sec = sec->sh_info;
+
 	rel_t *rel = list_head(sec->rels);
 	while(rel) {
 		if(rel->r_type == R_MIPS_32) {
 			symbol_t *sym = rel->symbol;
-			section_t *sec = sym->sec;
-			uint32_t offset = sym->st_value + sec->sh_offset;
-			*(uint32_t *)(sp + offset) += sec->sh_addr;
+			uint32_t offset = rel->r_offset + target_sec->sh_offset;
+			logd("target_sec.name:%s, sym.st_value:%x, target_target_sec.sh_offset:%x\n", target_sec->name, sym->st_value, target_sec->sh_offset);
+			*(uint32_t *)(sp + offset) += target_sec->sh_addr;
+			logd("relocate at %x, to %x\n", offset, target_sec->sh_addr);
 		}
 		rel = rel->next;
 	}
@@ -613,6 +616,8 @@ void elfio_relocate_sections(Elf32_IO *this) {
 //----------------------------------------------------------------
 //
 void elfio_write_to_file(Elf32_IO *this, const char *file) {
+	Elf32_Ehdr *elf = elfio_get_header(this);
+
 	elfio_adjust_section_priority(this);
 
 	elfio_prepare_shstrtab(this);
@@ -630,7 +635,10 @@ void elfio_write_to_file(Elf32_IO *this, const char *file) {
 
 	elfio_set_header(this);
 
-	elfio_write_program_header_table(this);
+	if(elf->e_type == ET_EXEC) {
+		elfio_relocate_sections(this);
+		elfio_write_program_header_table(this);
+	}
 
 	stream_to_file(&this->stream, file);
 }
