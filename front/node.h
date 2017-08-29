@@ -44,6 +44,26 @@ enum {
 	SYMBOL_TYPE_SECTION = 3,
 };
 
+/* constraint */
+
+typedef struct constraint_t {
+	int type;
+	reg_info_t *reg;
+} constraint_t;
+
+/* exp --> .. _exp_ .. */
+#define COND_WRITE_TO_REG   0
+/* id = exp, id's value `write from` exp's value */
+#define COND_WRITE_FROM_REG 1
+
+
+typedef struct operand_t {
+	uint32_t static_addr;
+	uint32_t stack_addr;
+} operand_t;
+
+#define OPERAND_TYPE_VALUE   0
+#define OPERAND_TYPE_COMPLEX 1
 
 /* =========================================================== */
 
@@ -139,6 +159,7 @@ typedef struct extra_node_info_t {
 			// struct mem_info_t *e_mem;
 			struct exp_flags_t e_flags;
 			struct exp_value_t e_val;
+			struct constraint_t e_cond;
 			                  // for compress_constant
 
 		};                    // Exp
@@ -170,7 +191,7 @@ typedef struct location_t {
 
 
 /* define a node */
-typedef struct node_t {
+struct node_t {
 	struct node_t *sibling;
 	struct node_t *child;
 
@@ -188,7 +209,7 @@ typedef struct node_t {
 
 	/*=========================================================*/
 	location_t location;   // position of this token 
-} node_t;
+};
 
 
 /* define some macros for convenience */

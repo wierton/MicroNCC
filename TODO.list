@@ -31,3 +31,4 @@
 	id, num, function call, take addr, indirection
 	unary, binary, listor, type conversion
 31. void func(void)  -->  segmentation fault (void arguments)
+32. BT_STRING == array(n, char) <> pointer(char)

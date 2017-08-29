@@ -3,11 +3,12 @@
 
 #include "front/scope.h"
 
+
 /* model memory */
 #define ADDR_TYPE_STACK   0
 #define ADDR_TYPE_STATIC  1
 
-typedef struct addr_t {
+typedef struct {
 	int addr_type;
 
 	union {
@@ -15,8 +16,6 @@ typedef struct addr_t {
 		off_t relative_addr;
 	};
 } addr_t;
-
-struct reg_info_t;
 
 typedef struct mem_info_t {
 	struct reg_info_t *reg;
@@ -32,7 +31,7 @@ typedef struct mem_info_t {
 } mem_info_t;
 
 /* model register */
-typedef struct reg_info_t {
+struct reg_info_t {
 	uint16_t idx;
 	uint8_t locked;           // for some reason, register must be locked to avoid freeing by `getreg`
 	uint8_t status;           // free or used
@@ -48,10 +47,11 @@ typedef struct reg_info_t {
 	char *name;               // name of this register in asm format 
 	struct reg_info_t *prev;
 	struct reg_info_t *next;
-} reg_info_t;
+};
 
 
 
+/* some function declaration */
 void init_register(size_t nr_reg, reg_info_t *reg_name);
 
 reg_info_t *new_reg();

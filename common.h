@@ -27,6 +27,10 @@ typedef unsigned char bool;
 #define INT_MAX 2147483647
 #define UINT_MAX 0xFFFFFFFF 
 
+/* some struct */
+typedef struct node_t node_t;
+typedef struct type_t type_t;
+typedef struct reg_info_t reg_info_t;
 
 /*common header files*/
 #include "proj-lib/debug.h"
@@ -43,6 +47,7 @@ typedef unsigned char bool;
 #include "front/scope.h"
 #include "front/node.h"
 #include "entry/opt.h"
+#include "mem/mem.h"
 
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

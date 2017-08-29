@@ -227,6 +227,31 @@ vec_t *mips_assembler(const char *string) {
 	return &asm_code;
 }
 
+void mips_assemble_output_constraint(node_t *root) {
+	node_t *string = get_child_node_w(root, STRING_LIST);
+	if(VAL_OF(string).string[0] != '=') {
+		error_at(string, "output operand constraint lacks '='");
+		return;
+	}
+
+	char *name = VAL_OF(string).string + 1;
+	uint32_t *pidx = trie_search(&kvi_set, name);
+
+	/* FIXME */
+	node_t *exp = get_child_node_w(root, Exp);
+	// exp->eni.constraint = *pidx;
+}
+
+void mips_assemble_output_operands(node_t *root) {
+	node_t *output_list = get_child_node_w(root, AsmOutputList);
+	node_t *head = HEAD_OF(output_list);
+
+	while(head) {
+		mips_assemble_output_constraint(head);
+		head = head->sibling;
+	}
+}
+
 void mips_assemble_node(node_t *asmstmt) {
 	node_t *stmtlist = get_child_node_w(asmstmt, STRING_LIST);
 	node_t *head = HEAD_OF(stmtlist);
@@ -278,6 +303,7 @@ void register_regs() {
 	REGISTER_REG("$sp", 29);
 	REGISTER_REG("$fp", 30);
 	REGISTER_REG("$ra", 31);
+#undef REGISTER_REG
 }
 
 void register_opcode() {
@@ -347,6 +373,15 @@ void register_opcode() {
 	REGISTER_OPCODE_ADDR(jal);
 
 	REGISTER_OPCODE_NONE(syscall);
+
+#undef REGISTER_OPCODE_DST
+#undef REGISTER_OPCODE_DT_SHAMT
+#undef REGISTER_OPCODE_TS_IMM
+#undef REGISTER_OPCODE_T_IMM
+#undef REGISTER_OPCODE_ST
+#undef REGISTER_OPCODE_ADDR
+#undef REGISTER_OPCODE_NONE
+#undef REGISTER_OPCODE
 }
 
 void mips_single_instruction_test() {

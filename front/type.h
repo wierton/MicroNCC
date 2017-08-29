@@ -121,7 +121,7 @@ typedef struct func_arg_t {
 
 
 /* how to describe a type */
-typedef struct type_t {
+struct type_t {
 	int bt;
 	uint32_t w;							   // width
 	char *format_string;                   // format_string
@@ -149,7 +149,7 @@ typedef struct type_t {
 			size_t edim;
 		};
 	};
-} type_t;
+};
 
 #define NEW_TYPE(...) ({					\
 	type_t *_dt = zalloc(sizeof(type_t));	\

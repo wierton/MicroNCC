@@ -95,22 +95,10 @@ void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
 	layout_funcdef(root);
 }
 
-void mips_translate_exp_is_string(node_t *root) {
-	/*
-	char *string = VAL_OF(root).string;
-	uint32_t addr = append_rodata(string, strlen(string) + 1);
-
-	uint32_t rodata_st = strtab_search(".rodata");
-
-	reg_info_t *reg = getreg();
-
-	append_reltext_curpc(rodata_st, R_MIPS_HI16);
-	mips_lui(reg, 0);
-
-	append_reltext_curpc(rodata_st, R_MIPS_LO16);
-	mips_addiu(reg, reg, addr);
-	*/
+void mips_translate_aststmt(node_t *root) {
+	mips_assemble_node(root);
 }
+
 
 void mips_translate_exp_is_exp_assignop_exp(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
@@ -125,18 +113,6 @@ void mips_translate_exp_is_exp_add_exp(node_t *root) {
 }
 
 
-void mips_translate_stmt_is_asm_stringlist(node_t *root) {
-	node_t *string_list = get_child_node_w(root, STRING_LIST);
-	node_t *head = HEAD_OF(string_list);
-
-	while(head) {
-		active_node = head;
-		mips_assembler(VAL_OF(head).string);
-		head = head->sibling;
-	}
-}
-
-
 void mips_translate_stmt_is_exp(node_t *root) {
 	node_t *exp = get_child_node_w(root, Exp);
 	mips_translate(exp);
@@ -147,7 +123,9 @@ static node_handler_t mips_translate_handler[] = {
 	[AST_ExtDecln_is_Decln] = mips_translate_extdecln_is_decln,
 	[AST_FuncDef_is_DeclnSpec_Declr_CompSt] = mips_translate_funcdef_is_declnspec_declr,
 	/* Stmt */
-	// [AST_Stmt_is_ASM_LP_STRING_LIST_RP_SEMI] = mips_translate_stmt_is_asm_stringlist,
+	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_RP_SEMI] = mips_translate_aststmt,
+	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_RP_SEMI] = mips_translate_aststmt,
+	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_AsmClobberOperands_RP_SEMI] = mips_translate_aststmt,
 	/* Exp */
 	[AST_Stmt_is_Exp_SEMI] = mips_translate_stmt_is_exp,
 	[AST_Exp_is_Exp_ADD_Exp] = NULL,
