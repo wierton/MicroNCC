@@ -9,8 +9,13 @@ void init_mips();
 void init_elf();
 void generate_object_file();
 
-void yyparse(), print_ast(node_t *), yyrestart(FILE *), preprocessor();
+void yyparse();
+void print_ast(node_t *);
+void yyrestart(FILE *);
+void preprocessor();
 void mips_translate();
+
+void load_exec_file(const char *filename);
 
 /* global onoff */
 bool is_print_ast = false;
@@ -62,6 +67,7 @@ static struct {
 	[CmdPreprocessOnly]     = {"E", NULL},
 	[CmdNoSemanticAnalysis] = {NULL, "no-semantic-analysis"},
 	[CmdOutput]             = {"o:", NULL},
+	[CmdMipsEmulator]       = {NULL, "mips-emulator"},
 
 	/*----------*/
 	[CmdHelp] = {"h", "help"},
@@ -203,6 +209,13 @@ void init_global_onoff() {
 	SET_ONOFF(CmdPrintReduceStep,    is_print_reduce_step);
 	SET_ONOFF(CmdPreprocessOnly,     is_only_preprocessor);
 	SET_ONOFF(CmdNoSemanticAnalysis, is_no_semantic_analysis);
+
+	if(get_cmd_onoff(CmdMipsEmulator)) {
+		char **files = vector_ptr(&cmd_files);
+		logd("run mips emulator ...\n");
+		load_exec_file(files[0]);
+		exit(0);
+	}
 }
 
 void load_file() {
