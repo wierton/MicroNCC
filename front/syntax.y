@@ -323,7 +323,7 @@ AsmOutput
 
 AsmOutputList
 	:AsmOutput {$$ = build_nodelist_is_node(AST_AsmOutputList_is_AsmOutput, &@$, $1);}
-	|AsmOutputList COMMA AsmOutput {$$ = build_nodelist_is_nodelist_node(AST_AsmOutputList_is_AsmOutputList_COMMA_AsmOutput, &@$, $1, $2);}
+	|AsmOutputList COMMA AsmOutput {$$ = build_nodelist_is_nodelist_node(AST_AsmOutputList_is_AsmOutputList_COMMA_AsmOutput, &@$, $1, $3);}
 ;
 
 AsmOutputOperands
@@ -337,7 +337,7 @@ AsmInput
 
 AsmInputList
 	:AsmInput {$$ = build_nodelist_is_node(AST_AsmInputList_is_AsmInput, &@$, $1);}
-	|AsmInputList COMMA AsmInput {$$ = build_nodelist_is_nodelist_node(AST_AsmInputList_is_AsmInputList_COMMA_AsmInput, &@$, $1, $2);}
+	|AsmInputList COMMA AsmInput {$$ = build_nodelist_is_nodelist_node(AST_AsmInputList_is_AsmInputList_COMMA_AsmInput, &@$, $1, $3);}
 ;
 
 AsmInputOperands
@@ -351,7 +351,7 @@ AsmClobber
 
 AsmClobberList
 	:AsmClobber {$$ = build_nodelist_is_node(AST_AsmClobberList_is_AsmClobber, &@$, $1);}
-	|AsmClobberList COMMA AsmClobber {$$ = build_nodelist_is_nodelist_node(AST_AsmClobberList_is_AsmClobberList_COMMA_AsmClobber, &@$, $1, $2);}
+	|AsmClobberList COMMA AsmClobber {$$ = build_nodelist_is_nodelist_node(AST_AsmClobberList_is_AsmClobberList_COMMA_AsmClobber, &@$, $1, $3);}
 ;
 
 AsmClobberOperands

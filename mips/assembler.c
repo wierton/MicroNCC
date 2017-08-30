@@ -36,14 +36,33 @@ void erase_blank() {
 	}
 }
 
-void mips_match(char ch) {
+void mips_error(const char *reason, ...) {
+	va_list ap;
+	va_start(ap, reason);
+	yytag_write_text(reason, ap);
+	va_end(ap);
+
+
+	int offset = (intptr_t)ins_p - (intptr_t)(VAL_OF(active_node).string) + 1;
+
+	location_t loc;
+	loc.first_line = active_node->location.first_line;
+	loc.last_line = active_node->location.last_line;
+	loc.first_column = active_node->location.first_column + offset;
+	loc.last_column = loc.first_column;
+
+	report_at(&loc, "\033[1;31merror\033[0m");
+}
+
+bool mips_match(char ch) {
 	erase_blank();
 	if(*ins_p != ch) {
-		report_error("expected '%c' here", ch);
-		assert(0);
+		mips_error("expected '%c' here", ch);
+		return false;
 	}
 
 	ins_p ++;
+	return true;
 }
 
 uint32_t mips_decode_operand() {
@@ -69,11 +88,12 @@ uint32_t mips_decode_operand() {
 		}
 
 		if(idx >= 32) {
-			report_error("unknown register");
+			mips_error("unknown register");
 			idx = ~0;
 		}
 		return idx;
 	} else if(*ins_p == '%') {
+		struint(&ins_p);
 		report_sorry("hasn't been completed");
 		exit(-1);
 		// uint32_t idx = struint(&ins_p);
@@ -203,7 +223,7 @@ ins_t mips_single_instruction() {
 	opcode_value_t *opv = mips_opcode();
 
 	if(!opv) {
-		report_error("undocumented opcode");
+		mips_error("unknown opcode");
 		exit(0);
 	}
 
@@ -239,7 +259,7 @@ void mips_assemble_input_constraint(node_t *root) {
 	uint32_t *pidx = trie_search(&kvi_set, name);
 
 	if(pidx == NULL) {
-		error_at(string, "no such register\n");
+		error_at(string, "no such register");
 		return;
 	}
 
@@ -261,7 +281,7 @@ void mips_assemble_output_constraint(node_t *root) {
 	uint32_t *pidx = trie_search(&kvi_set, name);
 
 	if(pidx == NULL) {
-		error_at(string, "no such register\n");
+		error_at(string, "no such register");
 		return;
 	}
 

@@ -19,8 +19,6 @@ extern int yylineno, yycolumn, yyleng;
 extern char *yytext;
 /* current line */
 extern char *yycurline;
-/* last syntax error detected */
-extern int last_error;
 /* active node */
 node_t *active_node;
 /* filename */
@@ -140,6 +138,12 @@ int report_at_active_node(char *tag) {
 	return 0;
 }
 
+int yytag_write_text(const char *fmt, va_list ap) {
+	int nbytes = vsprintf(yy_error_text, fmt, ap);
+	ASSERT(nbytes < sizeof(yy_error_text) - 1, "buffer overflow.\n");
+	return nbytes;
+}
+
 #define ERROR_TAG   "\033[1;31merror\033[0m"
 #define WARNING_TAG "\033[1;35mwarning\033[0m"
 #define NOTE_TAG    "\033[1;34mnote\033[0m"
@@ -149,7 +153,7 @@ int report_at_active_node(char *tag) {
 	int _nbytes = 0;									\
 	va_list _ap;										\
 	va_start(_ap, _fmt);								\
-	_nbytes = vsprintf(yy_error_text, _fmt, _ap);		\
+	_nbytes = yytag_write_text(_fmt, _ap);				\
 	va_end(_ap);										\
 														\
 	ASSERT(_nbytes < sizeof(yy_error_text) - 1, "buffer overflow.\n"); \

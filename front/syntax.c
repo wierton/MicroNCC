@@ -3151,7 +3151,7 @@ yyreduce:
 
   case 102:
 #line 326 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_nodelist_is_nodelist_node(AST_AsmOutputList_is_AsmOutputList_COMMA_AsmOutput, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd));}
+    {(yyval.pnd) = build_nodelist_is_nodelist_node(AST_AsmOutputList_is_AsmOutputList_COMMA_AsmOutput, &(yyloc), (yyvsp[-2].pnd), (yyvsp[0].pnd));}
 #line 3156 "front/syntax.c" /* yacc.c:1646  */
     break;
 
@@ -3181,7 +3181,7 @@ yyreduce:
 
   case 107:
 #line 340 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_nodelist_is_nodelist_node(AST_AsmInputList_is_AsmInputList_COMMA_AsmInput, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd));}
+    {(yyval.pnd) = build_nodelist_is_nodelist_node(AST_AsmInputList_is_AsmInputList_COMMA_AsmInput, &(yyloc), (yyvsp[-2].pnd), (yyvsp[0].pnd));}
 #line 3186 "front/syntax.c" /* yacc.c:1646  */
     break;
 
@@ -3211,7 +3211,7 @@ yyreduce:
 
   case 112:
 #line 354 "front/syntax.y" /* yacc.c:1646  */
-    {(yyval.pnd) = build_nodelist_is_nodelist_node(AST_AsmClobberList_is_AsmClobberList_COMMA_AsmClobber, &(yyloc), (yyvsp[-2].pnd), (yyvsp[-1].pnd));}
+    {(yyval.pnd) = build_nodelist_is_nodelist_node(AST_AsmClobberList_is_AsmClobberList_COMMA_AsmClobber, &(yyloc), (yyvsp[-2].pnd), (yyvsp[0].pnd));}
 #line 3216 "front/syntax.c" /* yacc.c:1646  */
     break;
 

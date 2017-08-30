@@ -3,13 +3,15 @@
 
 #include "node.h"
 
+int yytag_write_text(const char *fmt, va_list ap);
+
+int report_at(location_t *location, char *report_tag);
+
 int report_sorry(const char *format, ...);
 
 int report_warning(const char *format, ...);
 
 int report_error(const char *format, ...);
-
-int report_fatal(const char *format, ...);
 
 int error_at(node_t *root, const char *format, ...);
 
