@@ -3,12 +3,14 @@
 #include "front/ast.h"
 #include "elf/secapi.h"
 #include "mips/mips.h"
+#include <setjmp.h>
 
 /* declare active_node */
 extern node_t *active_node;
 
 /* key-value-info set */
 static trie_tree_t kvi_set;
+
 
 typedef struct {
 	uint32_t opc;
@@ -30,13 +32,17 @@ static vec_t asm_code;
 static char *ins_p;
 static array(node_t *) operands;
 
-void erase_blank() {
-	while(*ins_p == ' ' || *ins_p == '\t' || *ins_p == '\f') {
-		ins_p ++;
-	}
-}
+/* exception */
+static jmp_buf decode_error_target_position;
+/* reason: MDET short for MIPS_DECODE_ERROR_TYPE */
+#define MDET_MISMATCH_CHAR                  1
+#define MDET_UNKNOWN_REGISTER               2
+#define MDET_UNKNOWN_OPERAND                3
+#define MDET_UNKNOWN_OPCODE                 4
+#define MDET_OPERAND_REFERENCE_OUT_OF_RANGE 5
+#define MDET_EXPECTED_IMMEDIATE_NUMBER      6
 
-void mips_error(const char *reason, ...) {
+void mips_report_error(const char *reason, ...) {
 	va_list ap;
 	va_start(ap, reason);
 	yytag_write_text(reason, ap);
@@ -54,13 +60,50 @@ void mips_error(const char *reason, ...) {
 	report_at(&loc, "\033[1;31merror\033[0m");
 }
 
+void raise_decode_error(int error_code) {
+	longjmp(decode_error_target_position, error_code);
+}
+
+void handle_decode_error(int error_code) {
+	switch(error_code & 0xFF) {
+		case MDET_MISMATCH_CHAR:
+			mips_report_error("expected '%c' here", error_code >> 8);
+			break;
+		case MDET_UNKNOWN_REGISTER:
+			mips_report_error("unknown register");
+			break;
+		case MDET_UNKNOWN_OPERAND:
+			mips_report_error("unknown operand");
+			break;
+		case MDET_UNKNOWN_OPCODE:
+			mips_report_error("unknown opcode");
+			break;
+		case MDET_OPERAND_REFERENCE_OUT_OF_RANGE:
+			mips_report_error("referenced operand number out of range");
+			break;
+		case MDET_EXPECTED_IMMEDIATE_NUMBER:
+			mips_report_error("expected immediate number here");
+			break;
+		default:
+			loge("unhandled error");
+			break;
+	}
+}
+
+
+/*==========================================================*/
+void erase_blank() {
+	while(*ins_p == ' ' || *ins_p == '\t' || *ins_p == '\f') {
+		ins_p ++;
+	}
+}
+
 bool mips_match(char ch) {
 	erase_blank();
 	if(*ins_p != ch) {
-		mips_error("expected '%c' here", ch);
+		raise_decode_error(ch << 8 | MDET_MISMATCH_CHAR);
 		return false;
 	}
-
 	ins_p ++;
 	return true;
 }
@@ -88,22 +131,36 @@ uint32_t mips_decode_operand() {
 		}
 
 		if(idx >= 32) {
-			mips_error("unknown register");
-			idx = ~0;
+			raise_decode_error(MDET_UNKNOWN_REGISTER);
 		}
 		return idx;
-	} else if(*ins_p == '%') {
-		struint(&ins_p);
-		report_sorry("hasn't been completed");
-		exit(-1);
-		// uint32_t idx = struint(&ins_p);
 	} else {
-		/* load the variable if hasn't been loaded into register */
-		char *id = strcwl(&ins_p);
-		// FIXME:
-		assert(0 && id);
+		raise_decode_error(MDET_UNKNOWN_OPERAND);
 	}
 	return ~0;
+}
+
+uint32_t mips_decode_immediate() {
+	erase_blank();
+	if(*ins_p == '%') {
+		ins_p ++;
+		uint32_t idx = struint(&ins_p);
+		if(idx >= array_size(operands)) {
+			raise_decode_error(MDET_OPERAND_REFERENCE_OUT_OF_RANGE);
+		}
+
+		node_t *exp = get_child_node_w(operands[idx], Exp);
+		/* FIXME */
+		if(FLAG_OF(exp).cont == true) {
+		} else {
+		}
+	} else if( ('0' <= *ins_p && *ins_p <= '9')
+			|| *ins_p == '-' || *ins_p == '+') {
+		return strint(&ins_p, NULL);
+	} else {
+		raise_decode_error(MDET_EXPECTED_IMMEDIATE_NUMBER);
+	}
+	return 0;
 }
 
 uint32_t mips_decode_dst(opcode_value_t *opv) {
@@ -217,14 +274,14 @@ opcode_value_t *mips_opcode() {
 	return opv;
 }
 
-ins_t mips_single_instruction() {
-	ins_t ins;
+ins_t *mips_single_instruction() {
+	static ins_t ins;
 
 	opcode_value_t *opv = mips_opcode();
 
 	if(!opv) {
-		mips_error("unknown opcode");
-		exit(0);
+		raise_decode_error(MDET_UNKNOWN_OPCODE);
+		return NULL;
 	}
 
 	assert(mips_decode_handler[opv->it_type]);
@@ -235,7 +292,7 @@ ins_t mips_single_instruction() {
 		ins_p ++;
 	}
 
-	return ins;
+	return &ins;
 }
 
 
@@ -245,8 +302,17 @@ vec_t *mips_assembler(const char *string) {
 	ins_p = (char *)string;
 
 	while(*ins_p) {
-		ins_t ins = mips_single_instruction();
-		vector_push(&asm_code, &ins);
+		/* handle exception */
+		int error_code = setjmp(decode_error_target_position);
+		if(error_code != 0) {
+			handle_decode_error(error_code);
+			ins_p ++;
+			continue;
+		}
+
+		/* decode single instruction */
+		ins_t *ins = mips_single_instruction();
+		vector_push(&asm_code, ins);
 	}
 
 	return &asm_code;
@@ -294,7 +360,10 @@ void mips_assemble_output_constraint(node_t *root) {
 }
 
 void mips_assemble_operands(node_t *root, int list_token, void (*handler)(node_t *)) {
-	node_t *input_list = get_child_node_w(root, list_token);
+	node_t *input_list = get_child_node(root, list_token);
+
+	if(input_list == NULL) return;
+
 	node_t *head = HEAD_OF(input_list);
 
 	while(head) {

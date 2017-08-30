@@ -52,9 +52,10 @@ typedef struct constraint_t {
 } constraint_t;
 
 /* exp --> .. _exp_ .. */
-#define COND_WRITE_TO_REG   0
+#define COND_NONE           0
+#define COND_WRITE_TO_REG   1
 /* id = exp, id's value `write from` exp's value */
-#define COND_WRITE_FROM_REG 1
+#define COND_WRITE_FROM_REG 2
 
 
 typedef struct operand_t {
@@ -62,8 +63,9 @@ typedef struct operand_t {
 	uint32_t stack_addr;
 } operand_t;
 
-#define OPERAND_TYPE_VALUE   0
-#define OPERAND_TYPE_COMPLEX 1
+#define OPERAND_TYPE_NONE    0
+#define OPERAND_TYPE_VALUE   1
+#define OPERAND_TYPE_COMPLEX 2
 
 /* =========================================================== */
 
@@ -223,6 +225,7 @@ struct node_t {
 #define REG_OF(a)       a->eni.addr.reg
 #define VAL_OF(a)       a->eni.e_val
 #define FLAG_OF(a)      a->eni.e_flags
+#define COND_OF(a)      a->eni.e_cond
 
 typedef void (*node_handler_t)(node_t *);
 

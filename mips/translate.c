@@ -13,6 +13,8 @@ extern section_t *_text;
 
 extern node_t *active_node;
 
+extern reg_info_t *reg_zero, *reg_at;
+
 
 /* declare some functions */
 void mips_translate_subtree(node_t *root);
@@ -92,6 +94,25 @@ void mips_translate_stmt_is_exp(node_t *root) {
 }
 
 /* Exp */
+void translate_exp_is_num(node_t *root) {
+	reg_info_t *reg = NULL;
+	if(COND_OF(root).type == COND_WRITE_TO_REG) {
+		reg = COND_OF(root).reg;
+	} else {
+		assert(COND_OF(root).type == COND_NONE);
+		COND_OF(root).type = COND_WRITE_TO_REG;
+		reg = getreg();
+		COND_OF(root).reg =	reg;
+	}
+
+	if(VAL_OF(root).i32 > 0xFFFF) {
+		mips_lui(reg, VAL_OF(root).i32 >> 16);
+		mips_ori(reg, reg_zero, VAL_OF(root).i32);
+	} else {
+		mips_ori(reg, reg_zero, VAL_OF(root).i32);
+	}
+}
+
 void mips_translate_exp_is_exp_assignop_exp(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
