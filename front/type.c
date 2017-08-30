@@ -133,6 +133,19 @@ int backfill_typesize(type_t *dt) {
 	return dt->w;
 }
 
+
+//
+//----------------------------------------------------------------
+//
+type_t *convert_string_type_to_pointer(char *string) {
+	type_t *dt = new_type();
+	dt->bt = BT_ARRAY;
+	dt->dim = strlen(string) + 1;
+	dt->dt = convert_btype_to_pointer(BT_INT8);
+	return dt;
+}
+
+
 //
 //----------------------------------------------------------------
 //
@@ -204,7 +217,6 @@ static size_t btype_width[NR_BT] = {
 	[BT_FLOAT64]  = 8,
 	[BT_INT]      = 4,
 	[BT_FLOAT]    = 4,
-	[BT_STRING]   = 4,
 	[BT_VOID]     = 4,
 	[BT_BAD]      = 1,
 	[BT_UNKNOWN]  = 1,
@@ -215,7 +227,7 @@ static size_t btype_width[NR_BT] = {
 //
 //----------------------------------------------------------------
 //
-static const char *btype_format_string[] = {
+static const char *btype_format_d_string[] = {
 	[BT_INT]     = "int",
 	[BT_FLOAT]   = "float",
 	[BT_INT8]    = "char",
@@ -230,7 +242,6 @@ static const char *btype_format_string[] = {
 	[BT_FLOAT64] = "double",
 	[BT_VOID]    = "void",
 	[BT_BAD]     = "<TypeBad>",
-	[BT_STRING]  = "const char *",
 	[BT_UNKNOWN] = "<TypeUnknown>",
 };
 
@@ -271,9 +282,7 @@ void construct_type_relations() {
 		type_relations[i][BT_POINTER] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		type_relations[BT_POINTER][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		type_relations[i][BT_FUNCTION] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
-		type_relations[BT_FUNCTION][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
-		type_relations[i][BT_STRING] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
-		type_relations[BT_STRING][i] |= TR_ASSIGN | TR_ADD_SUB | TR_RELOP | TR_LOGIC;
+		type_relations[BT_FUNCTION][i] |= TR_ADD_SUB | TR_RELOP | TR_LOGIC;
 		/* integer constant op int */
 		type_relations[BT_INT][i] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 		type_relations[i][BT_INT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_BITOP | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
@@ -297,15 +306,8 @@ void construct_type_relations() {
 	type_relations[BT_INT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE;
 	type_relations[BT_FLOAT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 
-	int ptr[] = {BT_POINTER, BT_FUNCTION, BT_STRING};
-	for(int i = 0; i < sizeof(ptr) / sizeof(int); i++) {
-		type_relations[ptr[i]][BT_POINTER] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
-		type_relations[BT_POINTER][ptr[i]] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
-		type_relations[ptr[i]][BT_FUNCTION] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
-		type_relations[BT_FUNCTION][ptr[i]] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
-		type_relations[ptr[i]][BT_STRING] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
-		type_relations[BT_STRING][ptr[i]] |= TR_ASSIGN | TR_RELOP | TR_LOGIC;
-	}
+	type_relations[BT_POINTER][BT_FUNCTION] = TR_ASSIGN | TR_RELOP | TR_LOGIC;
+	type_relations[BT_FUNCTION][BT_POINTER] = TR_RELOP | TR_LOGIC;
 }
 
 //
@@ -344,7 +346,7 @@ uos_field_t *find_member(type_t *dt, char *id) {
 	assert(dt->bt == BT_STRUCT || dt->bt == BT_UNION);
 
 	uos_field_t *uf = dt->uf;
-	logd2("upper caller tries to find member identifier '%s' in data type:\n %s\n", id, uos_format(dt));
+	logd2("upper caller tries to find member identifier '%s' in data type:\n %s\n", id, uos_format_d(dt));
 
 	while(uf) {
 		if(uf->id == NULL) {
@@ -425,14 +427,8 @@ int compare_type(type_t *dtA, type_t *dtB) {
 	}
 }
 
-/* IN[0]: struct tagtype_t *
- *   type pointer
- * OUT[0]:char *
- *   string pointer
- * function:
- *   format given type to string
- */
-char *type_format(type_t *type) {
+/* only for debugging */
+char *type_format_d(type_t *type) {
 	if(!type) return "<NullType>";
 #ifndef DEBUG
 	if(type->format_string) return type->format_string;
@@ -444,7 +440,7 @@ char *type_format(type_t *type) {
 		type->format_string = sformat("union %s", type->uos_name);
 		return type->format_string;
 	}else if(type->bt < BT_SEPARATOR) {
-		type->format_string = (char*)btype_format_string[type->bt];
+		type->format_string = (char*)btype_format_d_string[type->bt];
 		return type->format_string;
 	}
 
@@ -453,14 +449,14 @@ char *type_format(type_t *type) {
 
 	if(type->bt == BT_FUNCTION)	{
 		push_bstream_state(fs_len + 1);
-		char *ret_format = type_format(type->ret);
+		char *ret_format = type_format_d(type->ret);
 		pop_bstream_state();
 		fs_len += sprintf(format_string + fs_len, "%s (", ret_format);
 
 		func_arg_t *fa = type->fa;
 		while(fa) {
 			push_bstream_state(fs_len);
-			char *arg_format = type_format(fa->dt);
+			char *arg_format = type_format_d(fa->dt);
 			pop_bstream_state();
 
 
@@ -473,7 +469,7 @@ char *type_format(type_t *type) {
 		fs_len += sprintf(format_string + fs_len, ")");
 	} else if(type->bt == BT_POINTER) {
 		push_bstream_state(fs_len + 1);
-		char *dt_format = type_format(type->dt);
+		char *dt_format = type_format_d(type->dt);
 		pop_bstream_state();
 
 		if(type->dt && type->dt->bt == BT_FUNCTION) {
@@ -483,7 +479,7 @@ char *type_format(type_t *type) {
 		}
 	} else if(type->bt == BT_ARRAY) {
 		push_bstream_state(fs_len + 1);
-		char *dt_format = type_format(type->dt);
+		char *dt_format = type_format_d(type->dt);
 		pop_bstream_state();
 
 		fs_len += sprintf(format_string + fs_len, "array(%d, %s)", type->dim, dt_format);
@@ -494,7 +490,8 @@ char *type_format(type_t *type) {
 	return type->format_string;
 }
 
-char *uos_format(type_t *type) {
+/* only for debugging */
+char *uos_format_d(type_t *type) {
 	static int call_depth = 0;
 	char *tab = strmul(" ", 2 * call_depth);
 	if(!type) return "<NullType>";
@@ -511,7 +508,7 @@ char *uos_format(type_t *type) {
 		while(uf) {
 			if(uf->dt != old_type) {
 				push_bstream_state(strlen(buf) + 1);
-				char *uos_type = uos_format(uf->dt);
+				char *uos_type = uos_format_d(uf->dt);
 				pop_bstream_state();
 
 				if(uf == type->uf)
@@ -534,7 +531,7 @@ char *uos_format(type_t *type) {
 		buf_len += sprintf(buf + buf_len, ";\n%s}", tab);
 		return require_memory(buf_len + 1);
 	}else{
-		char *type_s = type_format(type);
+		char *type_s = type_format_d(type);
 		return sformat("%s%s", tab, type_s);
 	}
 	free(tab);
@@ -543,25 +540,66 @@ char *uos_format(type_t *type) {
 }
 
 
+bool check_type_if_equivalent(type_t *dt1, type_t *dt2) {
+	if(dt1 == dt2) return true;
+
+	if(dt1->bt != dt2->bt) return false;
+
+	if(dt1->bt == BT_POINTER) {
+		return check_type_if_equivalent(dt1->dt, dt2->dt);
+	} else if(dt1->bt == BT_ARRAY) {
+		if(dt1->dim != dt2->dim)
+			return false;
+		return check_type_if_equivalent(dt1->dt, dt2->dt);
+	} else if(dt1->bt == BT_FUNCTION) {
+		ASSERT(0, "should not appear, check it!\n");
+	}
+
+	return false;
+}
+
 //
 //----------------------------------------------------------------
 /* node1 assignop node2 */
-bool check_type_assignable(type_t *dt1, type_t *dt2, node_t *location) {
+bool check_type_if_assignable(type_t *dt1, type_t *dt2, node_t *location) {
 	int rel = get_type_relation(dt1->bt, dt2->bt);
-	// printf("%s, %s\n", type_format(dt), type_format(node->dt));
 	
+	/* basic value type */
 	if((rel & TR_EQUAL_ACCURATE) == TR_EQUAL_ACCURATE) {
-		// do nothing
+		/* do nothing */
+		return true;
 	} else if(rel & TR_EQUAL_ACCURATE) {
-		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
+		warning_at(location, "implicit conversion from '%s' to '%s'", type_format_d(dt2), type_format_d(dt1));
+		return true;
 	} else if(rel & TR_ASSIGN) {
 		/* number op pointer */
-		warning_at(location, "implicit conversion from '%s' to '%s'", type_format(dt2), type_format(dt1));
-	} else if(dt1 == dt2) {
-		/* do nothing */
+		warning_at(location, "implicit conversion from '%s' to '%s'", type_format_d(dt2), type_format_d(dt1));
+		return true;
 	} else if(dt2->bt == BT_BAD) {
 		/* do nothing */
 		return false;
+	}
+	
+	/* pointer */
+	if(dt1->bt == BT_POINTER && dt2->bt == BT_FUNCTION) {
+		if(check_type_if_equivalent(dt1->dt, dt2)) {
+			/* do nothing */
+		} else {
+			warning_at(location, "initialization from incompatible pointer type");
+		}
+	} else if(dt1->bt == BT_POINTER && dt2->bt == BT_ARRAY) {
+		if(check_type_if_equivalent(dt1->dt, dt2->dt)) {
+			/* do nothing */
+		} else {
+			warning_at(location, "initialization from incompatible pointer type");
+		}
+	} else if(dt1->bt == BT_ARRAY) {
+		error_at(location, "assignment to expression with array type");
+		return false;
+	} else if(dt1->bt == BT_FUNCTION) {
+		error_at(location, "lvalue required as left operand of assignment");
+		return false;
+	} else if(check_type_if_equivalent(dt1, dt2)) {
 	} else {
 		error_at(location, "type mismatched for assignment");
 		return false;

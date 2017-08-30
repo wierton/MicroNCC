@@ -254,7 +254,7 @@ void check_listor_with_exp(node_t *listor, node_t *exp) {
 		backward_analysis(listorlist);
 	} else {
 		/* for explicit type conversion node */
-		bool compatible = check_type_assignable(listor->dt, exp->dt, exp);
+		bool compatible = check_type_if_assignable(listor->dt, exp->dt, exp);
 		if(compatible) {
 			build_cast_node(exp, listor->dt);
 		} else {
@@ -515,7 +515,7 @@ void backward_analyse_initordeclr_is_declr(node_t *root) {
 
 	if(BT_OF(root) == BT_FUNCTION) {
 		logd2("parsing a function declaration in InitorDeclr_is_Declr, '%s':%s\n",
-				root->id, type_format(root->dt));
+				root->id, type_format_d(root->dt));
 		push_function_symbol(root, SYMBOL_BIND_DECL);
 	} else {
 		ident_t *pii = NEW_IDENT(.st_info = 0, .dt = root->dt, .origin = root);
@@ -551,7 +551,7 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 		listorlist->dt = root->dt;
 		backward_analysis(listorlist);
 	} else {
-		check_type_assignable(root->dt, exp->dt, exp);
+		check_type_if_assignable(root->dt, exp->dt, exp);
 	}
 
 	push_unique_ident(root->id, pii);
@@ -1493,7 +1493,7 @@ void backward_analyse_compdeclr_is_declr(node_t *root) {
 	root->eni.bw = 0;
 	root->eni.puf = &(uf->next);
 
-	// logd("PSH ID:%d in %d:%s'%s'\n", root->location.first_line, scope_depth, root->id, uos_format(root->dt));
+	// logd("PSH ID:%d in %d:%s'%s'\n", root->location.first_line, scope_depth, root->id, uos_format_d(root->dt));
 	push_unique_ident(uf->id, NEW_IDENT(.st_info = 0, .dt = uf->dt, .origin = root));
 }
 
@@ -1665,7 +1665,7 @@ void analyse_stmt_is_return_exp(node_t *root) {
 		return;
 	}
 	
-	check_type_assignable(active_function.ret_node->dt, exp->dt, exp);
+	check_type_if_assignable(active_function.ret_node->dt, exp->dt, exp);
 }
 
 
@@ -1676,13 +1676,13 @@ void check_type_compatility_between(node_t *node1, node_t *node2) {
 	if((rel & TR_EQUAL_ACCURATE) == TR_EQUAL_ACCURATE) {
 		// do nothing
 	} else if(rel & TR_MORE_ACCURATE) {
-		warning_at(node2, "implicit type conversion from '%s' to '%s'", type_format(node2->dt), type_format(node1->dt));
+		warning_at(node2, "implicit type conversion from '%s' to '%s'", type_format_d(node2->dt), type_format_d(node1->dt));
 	} else if(rel & TR_LESS_ACCURATE) {
-		warning_at(node1, "implicit type conversion from '%s' to '%s'", type_format(node1->dt), type_format(node2->dt));
+		warning_at(node1, "implicit type conversion from '%s' to '%s'", type_format_d(node1->dt), type_format_d(node2->dt));
 	} else if(rel & TR_ASSIGN) {
 		logC(VT_COLOR_WHITE, "%s:%d: check it, may be a bug\n", __func__, __LINE__);
 	} else {
-		error_at(node2, "type mismatched: no known conversion from '%s' to '%s'", type_format(node1->dt), type_format(node2->dt));
+		error_at(node2, "type mismatched: no known conversion from '%s' to '%s'", type_format_d(node1->dt), type_format_d(node2->dt));
 	}
 }
 
@@ -1741,7 +1741,8 @@ void analyse_exp_is_string_list(node_t *root) {
 	// FIXME:
 	node_t *strnode = get_child_node_w(root, STRING_LIST);
 
-	root->dt = convert_btype_to_pointer(BT_STRING);
+	root->dt = strnode->dt;
+	assert(root->dt);
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 	FLAG_OF(root).rel_addr = true;
@@ -1850,7 +1851,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 	node_t *elp = HEAD_OF( get_child_node_w(root, ExpList) );
 	while(fa && elp) {
 		// FIXME:
-		check_type_assignable(fa->dt, elp->dt, elp);
+		check_type_if_assignable(fa->dt, elp->dt, elp);
 
 		fa = fa->next;
 		elp = elp->sibling;
@@ -2267,7 +2268,7 @@ void analyse_exp_is_assignop(node_t *root) {
 	if(FLAG_OF(exp1).lrv == EF_RIGHT_VALUE)
 		error_at(exp1, "expression is not assignable");
 
-	check_type_assignable(exp1->dt, exp2->dt, exp2);
+	check_type_if_assignable(exp1->dt, exp2->dt, exp2);
 }
 
 void analyse_exp_is_equop(node_t *root) {
@@ -2650,7 +2651,7 @@ void test_type_system() {
 		logd2("test case #%d:%s\n", i, test_case[i].sample);
 		scan_from_string(test_case[i].sample);
 		node_t *target = find_child_node_w(astroot, test_case[i].token);
-		char *sol = uos_format(target->dt);
+		char *sol = uos_format_d(target->dt);
 
 		UNIT_TEST_STR_EQUAL(test_case[i].format_string, sol);
 		if(test_case[i].width != 0)

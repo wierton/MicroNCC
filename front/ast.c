@@ -22,19 +22,6 @@ node_t *new_sym_node(int lexval, YYLTYPE *yyinfo) {
 	return pnd;
 }
 
-node_t *astnode_join_string(node_t *s1, node_t *s2) {
-	char *join_string = stradd(VAL_OF(s1).string, VAL_OF(s2).string);
-
-	free(VAL_OF(s1).string);
-	free(VAL_OF(s2).string);
-
-	free(s2);
-
-	VAL_OF(s1).string = join_string;
-
-	return s1;
-}
-
 void replace_node_by(node_t *dst, node_t *src) {
 	assert(dst->token == src->token);
 
@@ -331,7 +318,7 @@ void print_ast(node_t *root) {
 	if(FLAG_OF(root).cont == true)
 		printf(" (%s)", value_format(BT_OF(root), VAL_OF(root)));
 	if(root->dt){
-		printf(" {'%s', '%d'}", type_format(root->dt), root->dt->w);
+		printf(" {'%s', '%d'}", type_format_d(root->dt), root->dt->w);
 	}
 
 	if(root->token == Listor || root->token == ListorList) {

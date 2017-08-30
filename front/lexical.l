@@ -460,9 +460,9 @@ static int node_reg(int token) {
 		VAL_OF(pnd).i32 = register_literal(yytext);
 		break;
 	case STRING:
-		pnd->dt = convert_btype_to_pointer(BT_STRING);
 		FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 		VAL_OF(pnd).string = register_string(yytext);
+		pnd->dt = convert_string_type_to_pointer(VAL_OF(pnd).string);
 		break;
 	case ID: {
 			pnd->id = copy_string_l(yytext, yyleng);

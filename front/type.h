@@ -164,9 +164,9 @@ type_t *new_type();
 type_t *new_btype(int bt);
 
 /* function return a string formating the type descriptor*/
-char *type_format(type_t *type);
-/* similar to `type_format`, plus the function format struct */
-char *uos_format(type_t *type);
+char *type_format_d(type_t *type);
+/* similar to `type_format_d`, plus the function format struct */
+char *uos_format_d(type_t *type);
 
 /* find member id in structure or union */
 uos_field_t *find_member(type_t *dt, char *id);
@@ -186,6 +186,9 @@ int get_type_relation(int btA, int btB);
 /* return preset size of `bt` */
 size_t get_width_of_btype(uint32_t bt);
 
+/* return a type descriptor: array(n, char) */
+type_t *convert_string_type_to_pointer(char *string);
+
 /* return a pointer point to a type decriptor with bt `btype` */
 type_t *convert_btype_to_pointer(uint32_t btype);
 
@@ -199,7 +202,7 @@ void backfill_uos_offset(type_t *dt);
 int convert_ctype2type(int ct);
 
 /* check type assignable */
-bool check_type_assignable(type_t *dt1, type_t *dt2, struct node_t *location);
+bool check_type_if_assignable(type_t *dt1, type_t *dt2, struct node_t *location);
 
 /* calculate type compatibility */
 int type_compatibility_between(type_t *dt1, type_t *dt2);

@@ -738,7 +738,6 @@ static char* node_format_string[] = {
 
 node_t *new_node();
 node_t *new_sym_node(int lexval, YYLTYPE *yyinfo);
-node_t *astnode_join_string(node_t *s1, node_t *s2);
 void replace_node_by(node_t *dst, node_t *src);
 void free_node(node_t *root);
 void free_all_reachable_nodes_except(node_t *root, node_t *except);

@@ -148,7 +148,7 @@ bool is_ident_declared(char *id) {
 
 /* push ident into scope */
 void push_unique_ident(char *id, ident_t *pii) {
-	logd2("push a new ident into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format(pii->dt));
+	logd2("push a new ident into hash_table: @%d'%s':%s\n", scope_depth, id, uos_format_d(pii->dt));
 
 	if(pii->origin) pii->origin->pii = pii;
 
