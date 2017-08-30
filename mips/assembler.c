@@ -158,11 +158,11 @@ uint32_t mips_decode_immediate() {
 
 		if(FLAG_OF(exp).cont == true) {
 			switch(BT_OF(exp)) {
-				case BT_INT8:case BT_UINT8:
+				case BT_INT8:  case BT_UINT8:
 					return VAL_OF(exp).u8;
-				case BT_INT16:case BT_UINT16:
+				case BT_INT16: case BT_UINT16:
 					return VAL_OF(exp).u16;
-				case BT_INT32:case BT_UINT32:
+				case BT_INT32: case BT_UINT32: case BT_INT:
 					return VAL_OF(exp).u32;
 				default:
 					assert(0);

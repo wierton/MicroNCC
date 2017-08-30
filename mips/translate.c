@@ -15,6 +15,12 @@ extern node_t *active_node;
 
 extern reg_info_t *reg_zero, *reg_at;
 
+extern section_t *_text;
+extern section_t *_data;
+extern section_t *_rodata;
+extern section_t *_rel_text;
+extern section_t *_rel_data;
+
 
 /* declare some functions */
 void mips_translate_subtree(node_t *root);
@@ -93,8 +99,11 @@ void mips_translate_stmt_is_exp(node_t *root) {
 	mips_translate(exp);
 }
 
-/* Exp */
-void translate_exp_is_num(node_t *root) {
+
+/*********
+ *  Exp  *
+ *********/
+reg_info_t *mips_translate_exp_getreg(node_t *root) {
 	reg_info_t *reg = NULL;
 	if(COND_OF(root).type == COND_WRITE_TO_REG) {
 		reg = COND_OF(root).reg;
@@ -104,6 +113,14 @@ void translate_exp_is_num(node_t *root) {
 		reg = getreg();
 		COND_OF(root).reg =	reg;
 	}
+	return reg;
+}
+
+void mips_translate_exp_is_id(node_t *root) {
+}
+
+void mips_translate_exp_is_num(node_t *root) {
+	reg_info_t *reg = mips_translate_exp_getreg(root);
 
 	if(VAL_OF(root).i32 > 0xFFFF) {
 		mips_lui(reg, VAL_OF(root).i32 >> 16);
@@ -111,6 +128,28 @@ void translate_exp_is_num(node_t *root) {
 	} else {
 		mips_ori(reg, reg_zero, VAL_OF(root).i32);
 	}
+}
+
+void mips_translate_exp_is_string(node_t *root) {
+	reg_info_t *reg = mips_translate_exp_getreg(root);
+	rel_t *rel = NULL;
+	/* relocate high 16 bits */
+	rel = zalloc(sizeof(rel_t));
+	rel->r_offset = getpc() / 4;
+	rel->r_type = R_MIPS_HI16;
+	rel->symbol = _rodata->sh_sym;
+	elfsec_write_relocation_data(_rel_data, rel);
+
+	mips_lui(reg, 0);
+
+	/* relocate low 16 bits */
+	rel = zalloc(sizeof(rel_t));
+	rel->r_offset = getpc() / 4;
+	rel->r_type = R_MIPS_LO16;
+	rel->symbol = _rodata->sh_sym;
+	elfsec_write_relocation_data(_rel_data, rel);
+
+	mips_ori(reg, reg_zero, 0);
 }
 
 void mips_translate_exp_is_exp_assignop_exp(node_t *root) {
@@ -146,8 +185,11 @@ static node_handler_t mips_translate_handler[] = {
 	[AST_CompSt_is_LC_StmtList_RC] = mips_translate_compst,
 	/* Stmt */
 	[AST_Stmt_is_AsmStmt] = mips_translate_stmt_is_asmstmt,
-	/* Exp */
 	[AST_Stmt_is_Exp_SEMI] = mips_translate_stmt_is_exp,
+	/* Exp */
+	[AST_Exp_is_ID] = mips_translate_exp_is_id,
+	[AST_Exp_is_NUM] = mips_translate_exp_is_num,
+	[AST_Exp_is_STRING_LIST] = mips_translate_exp_is_string,
 	[AST_Exp_is_Exp_ADD_Exp] = NULL,
 	[AST_Exp_is_BAD_NODE] = NULL,
 };
