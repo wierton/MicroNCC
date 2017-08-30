@@ -143,7 +143,7 @@ int backfill_typesize(type_t *dt) {
 type_t *convert_string_type_to_pointer(char *string) {
 	type_t *dt = new_type();
 	dt->bt = BT_ARRAY;
-	dt->dim = strlen(string) + 1;
+	dt->w = dt->dim = strlen(string) + 1;
 	dt->dt = convert_btype_to_pointer(BT_INT8);
 	return dt;
 }

@@ -6,6 +6,10 @@ void substream_init(substream_t *this, stream_t *stream, size_t pos) {
 	this->pos = pos;
 }
 
+void *substream_get_pointer(substream_t *this, off_t off) {
+	return this->stream->p + this->pos + ( off >> 3 );
+}
+
 void substream_write(substream_t *this, off_t off, size_t size, uint64_t data) {
 	if(size > WORD_BITS) {
 		ASSERT(size == DWORD_BITS && is_aligned_to_word(off), "dump info: size:%lu, off:%d\n", size, off);

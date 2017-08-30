@@ -131,8 +131,6 @@ void mips_translate_exp_is_num(node_t *root) {
 }
 
 void mips_translate_exp_is_string(node_t *root) {
-	VAL_OF(root).addr = append_string_to_rodata(VAL_OF(root).string);
-
 	reg_info_t *reg = mips_translate_exp_getreg(root);
 	rel_t *rel = NULL;
 	/* relocate high 16 bits */
@@ -143,6 +141,9 @@ void mips_translate_exp_is_string(node_t *root) {
 	elfsec_write_relocation_data(_rel_text, rel);
 
 	mips_lui(reg, 0);
+
+	/* address */
+	VAL_OF(root).addr = append_string_to_rodata(VAL_OF(root).string);
 
 	/* relocate low 16 bits */
 	rel = zalloc(sizeof(rel_t));

@@ -65,6 +65,7 @@ void layout_calculate_ext_exp(node_t *root) {
 void layout_copy_ext_exp(node_t *root, substream_t *substream) {
 }
 
+/* listor is exp */
 void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 	assert(root->token == Listor);
 
@@ -87,17 +88,27 @@ void copy_image_to_data_listor(node_t *root, substream_t *substream) {
 
 	if(FLAG_OF(exp).cont == true) {
 		substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).u64);
-	} else if(BT_OF(exp) == BT_STRING) {
+	} else if(BT_OF(exp) == BT_ARRAY) {
 		/* append string into .data section */
-		VAL_OF(exp).addr = append_string_to_rodata(VAL_OF(exp).string);
-		substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).addr);
+		assert(exp->dt->dt->bt == BT_INT8);
+		if(BT_OF(root) == BT_POINTER && root->dt->dt->bt == BT_INT8) {
+			VAL_OF(exp).addr = append_string_to_rodata(VAL_OF(exp).string);
+			substream_write(substream, root->eni.offset, root->eni.size, VAL_OF(exp).addr);
 
-		/* relocate this string */
-		rel_t *rel = zalloc(sizeof(rel_t));
-		rel->r_offset = substream->pos + (root->eni.offset >> 3);
-		rel->r_type = R_MIPS_32;
-		rel->symbol = _rodata->sh_sym;
-		elfsec_write_relocation_data(_rel_data, rel);
+			/* relocate this string */
+			rel_t *rel = zalloc(sizeof(rel_t));
+			rel->r_offset = substream->pos + (root->eni.offset >> 3);
+			rel->r_type = R_MIPS_32;
+			rel->symbol = _rodata->sh_sym;
+			elfsec_write_relocation_data(_rel_data, rel);
+		} else {
+			assert(BT_OF(root) == BT_ARRAY && root->dt->dt->bt == BT_INT8);
+			char *string = VAL_OF(exp).string;
+			int string_length = strlen(string) + 1;
+			assert(root->dt->dim == string_length);
+			void *dp = substream_get_pointer(substream, root->eni.offset);
+			memcpy(dp, string, string_length);
+		}
 	} else if(exp->production == AST_Exp_is_ID) {
 		ASSERT(0);
 		print_ast(root);
@@ -119,7 +130,8 @@ uint32_t copy_ideclr_image_to_data_section(node_t *ideclr) {
 	substream_t *substream = & (substream_t) { stream, addr };
 
 	node_t *exp = get_child_node_w(ideclr, Exp);
-	node_t *fake_listor = & (node_t) { .child = exp, .sibling = NULL, .token = Listor, .eni = { .size = exp->dt->w * 8, .offset = 0 } };
+	node_t *declr = get_child_node_w(ideclr, Declr);
+	node_t *fake_listor = & (node_t) { .child = exp, .sibling = NULL, .token = Listor, .dt = declr->dt, .eni = { .size = declr->dt->w * 8, .offset = 0 } };
 
 	copy_image_to_data_listor(fake_listor, substream);
 
@@ -188,6 +200,8 @@ void layout_ex_initordeclr_is_declr_assign_exp(node_t *root) {
 	/* FIXME: the value */
 	sym->st_value = copy_ideclr_image_to_data_section(root);
 	sym->st_size = root->dt->w;
+
+	logd("type:%s\n", type_format_d(root->dt));
 
 	logd("conclusion: value:%d, size:%d\n", sym->st_value, sym->st_size);
 

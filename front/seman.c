@@ -556,6 +556,7 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 		if(BT_OF(root) == BT_ARRAY && root->dt->dim == -1 && BT_OF(exp) == BT_ARRAY) {
 			check_type_if_assignable(root->dt->dt, exp->dt->dt, exp);
 			root->dt->dim = exp->dt->dim;
+			root->dt->w = root->dt->dt->w * root->dt->dim;
 		} else {
 			check_type_if_assignable(root->dt, exp->dt, exp);
 		}
