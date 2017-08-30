@@ -135,21 +135,21 @@ void mips_translate_exp_is_string(node_t *root) {
 	rel_t *rel = NULL;
 	/* relocate high 16 bits */
 	rel = zalloc(sizeof(rel_t));
-	rel->r_offset = getpc() / 4;
+	rel->r_offset = getpc();
 	rel->r_type = R_MIPS_HI16;
-	rel->symbol = _rodata->sh_sym;
+	rel->symbol = _text->sh_sym;
 	elfsec_write_relocation_data(_rel_data, rel);
 
 	mips_lui(reg, 0);
 
 	/* relocate low 16 bits */
 	rel = zalloc(sizeof(rel_t));
-	rel->r_offset = getpc() / 4;
+	rel->r_offset = getpc();
 	rel->r_type = R_MIPS_LO16;
-	rel->symbol = _rodata->sh_sym;
+	rel->symbol = _text->sh_sym;
 	elfsec_write_relocation_data(_rel_data, rel);
 
-	mips_ori(reg, reg_zero, 0);
+	mips_ori(reg, reg_zero, VAL_OF(root).addr);
 }
 
 void mips_translate_exp_is_exp_assignop_exp(node_t *root) {

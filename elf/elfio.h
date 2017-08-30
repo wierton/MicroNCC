@@ -14,7 +14,7 @@ typedef struct symbol_t {
 	uint32_t idx;
 
 	char*         name;
-	Elf32_Addr    st_value;
+	Elf32_Addr    st_value;  // offset in section
 	Elf32_Word    st_size;
 	uint8_t       st_info;
 	uint8_t       st_other;

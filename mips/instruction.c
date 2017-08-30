@@ -40,17 +40,17 @@ void mips_emit_j(uint32_t opcode, uint32_t addr) {
 
 
 #define MAKE_FUNC_DST(name)								\
-	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, reg_info_t *rd) { \
+	void mips_ ## name (reg_info_t *rd, reg_info_t *rs, reg_info_t *rt) { \
 		mips_emit_r(IT_ ## name, rs, rt, rd, 0);		\
 	}
 
 #define MAKE_FUNC_DT_SHAMT(name)						\
-	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t shamt) { \
-		mips_emit_r(IT_ ## name, rs, rt, reg_zero, shamt);		\
+	void mips_ ## name (reg_info_t *rd, reg_info_t *rt, uint32_t shamt) { \
+		mips_emit_r(IT_ ## name, reg_zero, rd, rt, shamt);		\
 	}
 
 #define MAKE_FUNC_TS_IMM(name)							\
-	void mips_ ## name (reg_info_t *rs, reg_info_t *rt, uint32_t imm) { \
+	void mips_ ## name (reg_info_t *rt, reg_info_t *rs, uint32_t imm) { \
 		mips_emit_i(IT_ ## name, rs, rt, imm);			\
 	}
 

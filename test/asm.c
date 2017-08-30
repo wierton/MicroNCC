@@ -8,7 +8,7 @@ int main() {
 	asm("ori $a0, $zero, %0"
 		"ori $a3, $zero, %1"
 		"syscall"
-		::"i"(SYS_write), "i"(sizeof(string)), "a1"(FD_stdout), "a2"("hello world!\n"));
+		::"i"(SYS_write), "i"(sizeof("hello world\n")), "a1"(FD_stdout), "a2"("hello world!\n"));
 	return 0;
 }
 
