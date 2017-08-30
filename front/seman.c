@@ -2102,6 +2102,7 @@ void analyse_exp_is_cast_exp(node_t *root) {
 
 		/* cast Listor: (struct A) {.a = 0} */
 		if(listorlist) {
+			listorlist->eni.is_top_level = true;
 			/* copy the exp_is_listorlist node to root */
 			/* root: {..., ...} */
 			replace_node_by(root, exp);
@@ -2126,6 +2127,8 @@ void analyse_exp_is_cast_exp(node_t *root) {
 			return;
 		}
 	}
+
+	/* if hasn't return to caller */
 
 	/* (int) CAST */
 	root->production = AST_Exp_is_TYPE_CAST;
