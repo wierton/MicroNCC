@@ -31,6 +31,7 @@ void replace_node_by(node_t *dst, node_t *src) {
 	memcpy(dst, src, sizeof(node_t));
 
 	free_all_reachable_nodes_except(child, src);
+	free_node(src);
 }
 
 void free_node(node_t *root) {
@@ -45,6 +46,7 @@ void free_node(node_t *root) {
 
 void free_all_reachable_nodes_except(node_t *root, node_t *except) {
 	if(root == NULL || root == except) return;
+	// logd("free %p\n", root);
 	free_all_reachable_nodes_except(root->child, except);
 	free_all_reachable_nodes_except(root->sibling, except);
 	/* free root */
@@ -239,6 +241,7 @@ char *production_format(int production) {
 char *token_format(int token) {
 	if(token <= 0)
 		return "<<0>>";
+	assert(token <= NONTERMINAL_END);
 	return node_format_string[token];
 }
 

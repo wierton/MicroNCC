@@ -2103,12 +2103,14 @@ void analyse_exp_is_cast_exp(node_t *root) {
 		/* cast Listor: (struct A) {.a = 0} */
 		if(listorlist) {
 			/* copy the exp_is_listorlist node to root */
+			/* root: {..., ...} */
 			replace_node_by(root, exp);
 
 			/* backward analysis */
 			listorlist->dt = type_name->dt;
 			backward_analysis(listorlist);
 		}
+		return;
 	} else if(BT_OF(type_name) == BT_STRUCT
 			|| BT_OF(type_name) == BT_UNION
 			|| BT_OF(exp) == BT_STRUCT
@@ -2121,9 +2123,11 @@ void analyse_exp_is_cast_exp(node_t *root) {
 		} else if(listorlist) {
 			/* copy the exp_is_listorlist node to root */
 			replace_node_by(root, exp);
+			return;
 		}
 	}
 
+	/* (int) CAST */
 	root->production = AST_Exp_is_TYPE_CAST;
 	root->dt = type_name->dt;
 

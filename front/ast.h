@@ -8,7 +8,7 @@
 
 
 enum {
-	NONTERMINALBEGIN = 512,
+	NONTERMINAL_BEGIN = 512,
 	Program,
 	ExtDecln,
 	ExtDeclnList,
@@ -56,11 +56,11 @@ enum {
 	AsmInputOperands,
 	AsmClobber,
 	AsmClobberList,
-	AsmClobberOperands
+	AsmClobberOperands, NONTERMINAL_END
 };
 
 enum {
-	AST_NONTERMINALBEGIN,
+	AST_NONTERMINAL_BEGIN,
 	AST_Program_is_ExtDeclnList,
 	AST_ExtDeclnList_is_ExtDecln,
 	AST_ExtDeclnList_is_ExtDeclnList_ExtDecln,
@@ -320,7 +320,7 @@ typedef struct tagReduceRules {
 #ifdef __AST_C__
 
 static ReduceRules syntax_rules[] = {
-	[AST_NONTERMINALBEGIN] = {0, NONTERMINALBEGIN, "AST_NONTERMINALBEGIN", "NONTERMINALBEGIN"},
+	[AST_NONTERMINAL_BEGIN] = {0, NONTERMINAL_BEGIN, "AST_NONTERMINAL_BEGIN", "NONTERMINAL_BEGIN"},
 	[AST_Program_is_ExtDeclnList] = {1, Program, "AST_Program_is_ExtDeclnList", "Program"},
 	[AST_ExtDeclnList_is_ExtDecln] = {1, ExtDeclnList, "AST_ExtDeclnList_is_ExtDecln", "ExtDeclnList"},
 	[AST_ExtDeclnList_is_ExtDeclnList_ExtDecln] = {2, ExtDeclnList, "AST_ExtDeclnList_is_ExtDeclnList_ExtDecln", "ExtDeclnList"},

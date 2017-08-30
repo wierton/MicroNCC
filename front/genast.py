@@ -35,7 +35,7 @@ def get_nonterminal(stream):
     token=[re.sub('/\*.*?\*/', '', i[1]) for i in result]
     xxxx = token
     token=re.findall('\w+', ' '.join(token))
-    return 'enum {{\n\tNONTERMINALBEGIN = 512,\n{}\n}};'.format(',\n'.join(['\t{0}'.format(i) for i in token]))
+    return 'enum {{\n\tNONTERMINAL_BEGIN = 512,\n{}, NONTERMINAL_END\n}};'.format(',\n'.join(['\t{0}'.format(i) for i in token]))
 
 def get_symbol(stream):
     global xxxx
@@ -60,7 +60,7 @@ def delcompst(stream):
     return rets
 
 def get_rules(stream):
-    collection=[(0, "AST_NONTERMINALBEGIN", "NONTERMINALBEGIN")]
+    collection=[(0, "AST_NONTERMINAL_BEGIN", "NONTERMINAL_BEGIN")]
     stream = re.sub('(\s+(%[^\n]*?)?{[^}]*}\s*\n)|(^\s+)', '', delcompst(stream), flags=re.S|re.M)
     stream = re.sub('\s+{.*?}\s+', ' ', stream, flags=re.S | re.M)
     pa=re.compile(r'^(\w+)\n:(.*?);', re.S|re.M)
