@@ -43,4 +43,6 @@ void *stream_ptr(stream_t *this);
 
 void stream_to_file(stream_t *this, const char *file);
 
+stream_t *stream_from_file(const char *file);
+
 #endif

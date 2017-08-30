@@ -1,5 +1,5 @@
-#include "instruction.h"
 #include "mem/mem.h"
+#include "mips/instruction.h"
 
 void emit_instruction(void *p, size_t size);
 

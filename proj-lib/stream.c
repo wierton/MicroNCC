@@ -1,4 +1,6 @@
 #include "stream.h"
+#include <unistd.h>
+#include <sys/stat.h>
 
 
 void substream_init(substream_t *this, stream_t *stream, size_t pos) {
@@ -102,6 +104,24 @@ void stream_to_file(stream_t *this, const char *file) {
 	fwrite(p, size, 1, fp);
 
 	fclose(fp);
+}
+
+stream_t *stream_from_file(const char *file) {
+	struct stat buf;
+	stat(file, &buf);
+
+	size_t filesz = buf.st_size;
+
+	stream_t *stream = zalloc(sizeof(stream_t));
+
+	stream->size = stream->capacity = filesz;
+	stream->p = malloc(filesz);
+
+	FILE *fp = fopen(file, "rb");
+	fread(stream->p, filesz, 1, fp);
+	fclose(fp);
+
+	return stream;
 }
 
 void init_pool() {
