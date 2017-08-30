@@ -117,40 +117,59 @@ MAKE_FUNC_ADDR(jal);
 
 MAKE_FUNC_NONE(syscall);
 
-reg_info_t regs[] = {
-	{.idx = 2,  .base_weight = 100,  .name = "$v0"},
-	{.idx = 3,  .base_weight = 100,  .name = "$v1"},
+reg_info_t mips_regs[] = {
+	[0]  = {.idx = 0,  .locked = true, .name = "$zero"},
+	[1]  = {.idx = 1,  .locked = true, .name = "$at"  },
 
-	{.idx = 4,  .base_weight = 50,   .name = "$a0"},
-	{.idx = 5,  .base_weight = 50,   .name = "$a1"},
-	{.idx = 6,  .base_weight = 50,   .name = "$a2"},
-	{.idx = 7,  .base_weight = 50,   .name = "$a3"},
+	[2]  = {.idx = 2,  .base_weight = 100,  .name = "$v0"},
+	[3]  = {.idx = 3,  .base_weight = 100,  .name = "$v1"},
 
-	{.idx = 8,  .base_weight = 0,    .name = "$t0"},
-	{.idx = 9,  .base_weight = 0,    .name = "$t1"},
-	{.idx = 10, .base_weight = 0,    .name = "$t2"},
-	{.idx = 11, .base_weight = 0,    .name = "$t3"},
-	{.idx = 12, .base_weight = 0,    .name = "$t4"},
-	{.idx = 13, .base_weight = 0,    .name = "$t5"},
-	{.idx = 14, .base_weight = 0,    .name = "$t6"},
-	{.idx = 15, .base_weight = 0,    .name = "$t7"},
+	[4]  = {.idx = 4,  .base_weight = 50,   .name = "$a0"},
+	[5]  = {.idx = 5,  .base_weight = 50,   .name = "$a1"},
+	[6]  = {.idx = 6,  .base_weight = 50,   .name = "$a2"},
+	[7]  = {.idx = 7,  .base_weight = 50,   .name = "$a3"},
 
-	{.idx = 16, .base_weight = 10,   .name = "$s0"},
-	{.idx = 17, .base_weight = 10,   .name = "$s1"},
-	{.idx = 18, .base_weight = 10,   .name = "$s2"},
-	{.idx = 19, .base_weight = 10,   .name = "$s3"},
-	{.idx = 20, .base_weight = 10,   .name = "$s4"},
-	{.idx = 21, .base_weight = 10,   .name = "$s5"},
-	{.idx = 22, .base_weight = 10,   .name = "$s6"},
-	{.idx = 23, .base_weight = 10,   .name = "$s7"},
+	[8]  = {.idx = 8,  .base_weight = 0,    .name = "$t0"},
+	[9]  = {.idx = 9,  .base_weight = 0,    .name = "$t1"},
+	[10] = {.idx = 10, .base_weight = 0,    .name = "$t2"},
+	[11] = {.idx = 11, .base_weight = 0,    .name = "$t3"},
+	[12] = {.idx = 12, .base_weight = 0,    .name = "$t4"},
+	[13] = {.idx = 13, .base_weight = 0,    .name = "$t5"},
+	[14] = {.idx = 14, .base_weight = 0,    .name = "$t6"},
+	[15] = {.idx = 15, .base_weight = 0,    .name = "$t7"},
 
-	{.idx = 24, .base_weight = 10,   .name = "$t8"},
-	{.idx = 25, .base_weight = 10,   .name = "$t9"},
+	[16] = {.idx = 16, .base_weight = 10,   .name = "$s0"},
+	[17] = {.idx = 17, .base_weight = 10,   .name = "$s1"},
+	[18] = {.idx = 18, .base_weight = 10,   .name = "$s2"},
+	[19] = {.idx = 19, .base_weight = 10,   .name = "$s3"},
+	[20] = {.idx = 20, .base_weight = 10,   .name = "$s4"},
+	[21] = {.idx = 21, .base_weight = 10,   .name = "$s5"},
+	[22] = {.idx = 22, .base_weight = 10,   .name = "$s6"},
+	[23] = {.idx = 23, .base_weight = 10,   .name = "$s7"},
+
+	[24] = {.idx = 24, .base_weight = 10,   .name = "$t8"},
+	[25] = {.idx = 25, .base_weight = 10,   .name = "$t9"},
+
+	[26] = {.idx = 26, .locked = true, .name = "$k0"},
+	[27] = {.idx = 27, .locked = true, .name = "$k1"},
+	[28] = {.idx = 28, .locked = true, .name = "$gp"},
+	[29] = {.idx = 29, .locked = true, .name = "$sp"},
+	[30] = {.idx = 30, .locked = true, .name = "$fp"},
+	[31] = {.idx = 31, .locked = true, .name = "$ra"},
 };
 
+#define NR_MIPS_REG (sizeof(mips_regs) / sizeof(mips_regs[0]))
+
+reg_info_t *mips_reg_convert_idx_to_pointer(uint32_t idx) {
+	if(idx <= NR_MIPS_REG) {
+		return &mips_regs[idx];
+	}
+
+	return NULL;
+}
 
 void init_ins() {
-	init_register(sizeof(regs) / sizeof(regs[0]), regs);
+	init_register(NR_MIPS_REG, mips_regs);
 }
 
 

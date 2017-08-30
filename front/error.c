@@ -4,31 +4,29 @@ const int line_width = 60;
 
 char yy_error_text[1024];
 
-/* report syntax error to stdout*/
+/* report syntax error to stdout */
 int is_report_to_stdout = true;
 
-/* global onoff for syntax error*/
+/* global onoff for syntax error */
 bool is_syntax_error;
 
-/* line head*/
+/* line head */
 extern vec_t yylines;
 
-/* current location*/
+/* current location */
 extern int yylineno, yycolumn, yyleng;
-/* current token*/
+/* current token */
 extern char *yytext;
-/* current line*/
+/* current line */
 extern char *yycurline;
-/* last syntax error detected*/
+/* last syntax error detected */
 extern int last_error;
-/* report_tag*/
-static char *report_tag;
-/* active node*/
+/* active node */
 node_t *active_node;
-/* filename*/
+/* filename */
 extern char *global_current_filename;
 
-/* lost character at end of yytext*/
+/* lost character at end of yytext */
 char yy_end_char();
 
 int calculate_length(location_t *location) {
@@ -37,7 +35,7 @@ int calculate_length(location_t *location) {
 		+ location->last_column	- location->first_column + 1;
 }
 
-int report_at(location_t *location) {
+int report_at(location_t *location, char *report_tag) {
 	if(!is_report_to_stdout) {
 		return 0;
 	}
@@ -138,10 +136,14 @@ int report_at(location_t *location) {
 }
 
 int report_at_active_node(char *tag) {
-	report_tag = tag;
-	report_at(&(active_node->location));
+	report_at(&(active_node->location), tag);
 	return 0;
 }
+
+#define ERROR_TAG   "\033[1;31merror\033[0m"
+#define WARNING_TAG "\033[1;35mwarning\033[0m"
+#define NOTE_TAG    "\033[1;34mnote\033[0m"
+#define SORRY_TAG   "\033[1;31msorry\033[0m"
 
 #define FORMAT_ARGUMENTS_TO_BUFFER(_fmt) ({				\
 	int _nbytes = 0;									\
@@ -150,76 +152,35 @@ int report_at_active_node(char *tag) {
 	_nbytes = vsprintf(yy_error_text, _fmt, _ap);		\
 	va_end(_ap);										\
 														\
-	if(_nbytes > sizeof(yy_error_text) - 1) {			\
-		loge("buffer overflow.\n");						\
-	}													\
+	ASSERT(_nbytes < sizeof(yy_error_text) - 1, "buffer overflow.\n"); \
 	_nbytes;											\
 })
 
-
-int error_at(node_t *node, const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
-
-	report_tag = "\033[1;31merror\033[0m";
-	report_at(&(node->location));
-
-	is_syntax_error = true;
-
-	return nbytes_write;
+#define MAKE_TAG_AT_FUNC(name, tag, ...)					\
+int name(node_t *node, const char *format, ...) {			\
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);	\
+	report_at(&(node->location), tag);						\
+	__VA_ARGS__;											\
+	return nbytes_write;									\
 }
 
-int warning_at(node_t *node, const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
+MAKE_TAG_AT_FUNC(error_at, ERROR_TAG, is_syntax_error = true);
+MAKE_TAG_AT_FUNC(warning_at, WARNING_TAG);
+MAKE_TAG_AT_FUNC(note_at, NOTE_TAG);
 
-	report_tag = "\033[1;35mwarning\033[0m";
-	report_at(&(node->location));
-	return nbytes_write;
+
+#define MAKE_REPORT_TAG_FUNC(name, tag, ...)				\
+int name(const char *format, ...) {				\
+	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);	\
+	report_at_active_node(tag);								\
+	__VA_ARGS__;											\
+	return nbytes_write;									\
 }
 
-int note_at(node_t *node, const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
+MAKE_REPORT_TAG_FUNC(report_error, ERROR_TAG, is_syntax_error = true);
+MAKE_REPORT_TAG_FUNC(report_warning, WARNING_TAG);
+MAKE_REPORT_TAG_FUNC(report_sorry, SORRY_TAG);
 
-	report_tag = "\033[1;34mnote\033[0m";
-	report_at(&(node->location));
-	return nbytes_write;
-}
-
-int report_warning(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
-
-	report_at_active_node("\033[1;35mwarning\033[0m");
-
-	return nbytes_write;
-}
-
-int report_sorry(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
-
-	report_at_active_node("\033[1;31msorry\033[0m");
-
-	return nbytes_write;
-}
-
-int report_error(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
-
-	is_syntax_error = true;
-
-	report_at_active_node("\033[1;31merror\033[0m");
-
-	return nbytes_write;
-}
-
-/* can't recover from error */
-int report_fatal(const char *format, ...) {
-	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);
-
-	report_at_active_node("\033[1;31merror\033[0m");
-
-	exit(0);
-
-	return nbytes_write;
-}
 
 /* for compatibility */
 int yyerror(const char *format, ...) {

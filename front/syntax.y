@@ -360,7 +360,8 @@ AsmClobberOperands
 ;
 
 AsmStmt
-	:ASM LP STRING_LIST AsmOutputOperands RP SEMI {$$ = build_subast(AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6);}
+	:ASM LP STRING_LIST RP SEMI {$$ = build_subast(AST_AsmStmt_is_ASM_LP_STRING_LIST_RP_SEMI, &@$, $1, $2, $3, $4, $5);}
+	|ASM LP STRING_LIST AsmOutputOperands RP SEMI {$$ = build_subast(AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6);}
 	|ASM LP STRING_LIST AsmOutputOperands AsmInputOperands RP SEMI {$$ = build_subast(AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6, $7);}
 	|ASM LP STRING_LIST AsmOutputOperands AsmInputOperands AsmClobberOperands RP SEMI {$$ = build_subast(AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_AsmClobberOperands_RP_SEMI, &@$, $1, $2, $3, $4, $5, $6, $7, $8);}
 ;

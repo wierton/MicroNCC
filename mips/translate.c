@@ -1,9 +1,10 @@
-#include "mem/mem.h"
-#include "instruction.h"
 #include "elf/secapi.h"
 #include "front/node.h"
 #include "front/ast.h"
 #include "front/scope.h"
+#include "mips/mips.h"
+#include "mips/instruction.h"
+#include "mem/mem.h"
 
 
 /* function block: FuncDef, Stmt, Exp */
@@ -12,7 +13,12 @@ extern section_t *_text;
 
 extern node_t *active_node;
 
-void mips_write_back_register(reg_info_t *reg);
+
+/* declare some functions */
+void mips_translate_subtree(node_t *root);
+
+
+/*========================================================*/
 
 reg_info_t *mips_new_reg_s() {
 	extern reg_info_t *reg_at;
@@ -31,81 +37,67 @@ reg_info_t *getreg() {
 
 	free_reg(reg);
 
+	// FIXME:
 	if(reg->dirty)
-		mips_write_back_register(reg);
+		;//mips_write_back_register(reg);
 	return reg;
 }
 
-void mips_write_back_register(reg_info_t *reg) {
-	/* data */
-	mem_info_t *mem = reg->mem;
-	assert(mem && mem->size > 0 && mem->size <= BIT_LENGTH);
 
-	uint32_t start_addr = mem->addr;
-	// uint32_t align_addr = align_to_word(start_addr);
-	// uint32_t end_addr = start_addr + mem->size;
+/*========================================================*/
 
-	/* fetch the addr of  */
-
-	if(is_aligned_to_word(start_addr)) {
-		if(mem->addr_type == ADDR_TYPE_STATIC) {
-			/* for static data */
-			reg_info_t *s_reg = mips_new_reg_s();
-			/* need to be relocated */
-			mips_lui(s_reg, 0);
-			if(mem->size == WORD_BITS) {
-				mips_sw(reg, s_reg, 0);
-			} else if(mem->size == HWORD_BITS) {
-				mips_sh(reg, s_reg, 0);
-			} else if(mem->size == BYTE_BITS) {
-				mips_sb(reg, s_reg, 0);
-			} else {
-				/* unaligned */
-				mips_lw(reg, s_reg, 0);
-			}
-		} else {
-			/* for local data */
-		}
-	}
-}
-
-void mips_translate(node_t *root);
-void mips_translate_single_node(node_t *root);
-
-
-void mips_translate_declnspec(node_t *root) {
+void mips_translate_ignore(node_t *root) {
 	/* do nothing */
 }
 
 
+/* ExtDecln */
 void mips_translate_extdecln_is_decln(node_t *root) {
 	layout_extdecln_is_decln(root);
 }
 
-
-void mips_translate_funcdef_is_declnspec_declr(node_t *root) {
+/* FuncDef */
+void mips_translate_funcdef(node_t *root) {
 	node_t *compst = get_child_node_w(root, CompSt);
 
 	root->eni.block_addr = getpc();
 
-	mips_translate_single_node(compst);
+	mips_translate_subtree(compst);
 
 	root->eni.block_size = getpc() - root->eni.block_addr;
 
 	layout_funcdef(root);
 }
 
-void mips_translate_aststmt(node_t *root) {
-	mips_assemble_node(root);
+/* CompSt */
+void mips_translate_compst(node_t *root) {
+	node_t *stmtlist = get_child_node_w(root, StmtList);
+	node_t *stmt = HEAD_OF(stmtlist);
+
+	while(stmt) {
+		mips_translate_subtree(stmt);
+		stmt = stmt->sibling;
+	}
 }
 
+/* Stmt */
+void mips_translate_stmt_is_asmstmt(node_t *root) {
+	node_t *asmstmt = get_child_node_w(root, AsmStmt);
+	mips_assemble_asmstmt(asmstmt);
+}
 
+void mips_translate_stmt_is_exp(node_t *root) {
+	node_t *exp = get_child_node_w(root, Exp);
+	mips_translate(exp);
+}
+
+/* Exp */
 void mips_translate_exp_is_exp_assignop_exp(node_t *root) {
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);
 
-	mips_translate_single_node(exp1);
-	mips_translate_single_node(exp2);
+	mips_translate_subtree(exp1);
+	mips_translate_subtree(exp2);
 }
 
 
@@ -113,19 +105,26 @@ void mips_translate_exp_is_exp_add_exp(node_t *root) {
 }
 
 
-void mips_translate_stmt_is_exp(node_t *root) {
-	node_t *exp = get_child_node_w(root, Exp);
-	mips_translate(exp);
-}
+/*========================================================*/
 
 /* handlers */
 static node_handler_t mips_translate_handler[] = {
+	/* ExtDecln */
 	[AST_ExtDecln_is_Decln] = mips_translate_extdecln_is_decln,
-	[AST_FuncDef_is_DeclnSpec_Declr_CompSt] = mips_translate_funcdef_is_declnspec_declr,
+	/* FuncDef */
+	[AST_FuncDef_is_DeclnSpec_Declr_CompSt] = mips_translate_funcdef,
+	/* DeclnSpec */
+	[AST_DeclnSpec_is_TypeSpec] = mips_translate_ignore,
+	[AST_DeclnSpec_is_TypeSpec_DeclnSpec] = mips_translate_ignore,
+	[AST_DeclnSpec_is_QulfrClass] = mips_translate_ignore,
+	[AST_DeclnSpec_is_QulfrClass] = mips_translate_ignore,
+	/* Declr */
+	[AST_Declr_is_StarList_DirectDeclr] = mips_translate_ignore,
+	[AST_Declr_is_DirectDeclr] = mips_translate_ignore,
+	/* CompSt */
+	[AST_CompSt_is_LC_StmtList_RC] = mips_translate_compst,
 	/* Stmt */
-	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_RP_SEMI] = mips_translate_aststmt,
-	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_RP_SEMI] = mips_translate_aststmt,
-	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_AsmClobberOperands_RP_SEMI] = mips_translate_aststmt,
+	[AST_Stmt_is_AsmStmt] = mips_translate_stmt_is_asmstmt,
 	/* Exp */
 	[AST_Stmt_is_Exp_SEMI] = mips_translate_stmt_is_exp,
 	[AST_Exp_is_Exp_ADD_Exp] = NULL,
@@ -134,7 +133,9 @@ static node_handler_t mips_translate_handler[] = {
 
 #define NR_HANDLER ( sizeof(mips_translate_handler) / sizeof(mips_translate_handler[0]) )
 
-void mips_translate_single_node(node_t *root) {
+/*========================================================*/
+
+void mips_translate_subtree(node_t *root) {
 	int prod = root->production;
 	if(prod < NR_HANDLER && mips_translate_handler[prod]) {
 		mips_translate_handler[prod](root);

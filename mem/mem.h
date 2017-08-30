@@ -3,7 +3,6 @@
 
 #include "front/scope.h"
 
-
 /* model memory */
 #define ADDR_TYPE_STACK   0
 #define ADDR_TYPE_STATIC  1

@@ -707,6 +707,4 @@ DECL_FUNC_ADDR(jal);
 
 DECL_FUNC_NONE(syscall);
 
-void mips_assemble_node(node_t *asmstmt);
-
 #endif

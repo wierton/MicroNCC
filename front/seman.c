@@ -1591,6 +1591,10 @@ void asmstmt_push_operands(node_t *root, int operand, int list) {
 	}
 }
 
+void analyse_asmstmt_is_string(node_t *root) {
+	array_init(root->eni.operands);
+}
+
 void analyse_asmstmt_is_output(node_t *root) {
 	array_init(root->eni.operands);
 	asmstmt_push_operands(root, AsmOutputOperands, AsmOutputList);
@@ -2400,6 +2404,7 @@ static node_handler_t analyse_function[] = {
 	[AST_CompDeclr_is_Declr_COLON_Exp] = analyse_compdeclr_is_declr_colon_exp,
 
 	/* asm statement */
+	[AST_AsmStmt_is_ASM_LP_STRING_LIST_RP_SEMI] = analyse_asmstmt_is_string,
 	[AST_AsmOutput_is_STRING_LIST_LP_Exp_RP] = analyse_asmoutput_is_string_exp,
 	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_RP_SEMI] = analyse_asmstmt_is_output,
 	[AST_AsmStmt_is_ASM_LP_STRING_LIST_AsmOutputOperands_AsmInputOperands_RP_SEMI] = analyse_asmstmt_is_output_input,

@@ -2,7 +2,10 @@
 #include "front/error.h"
 #include "front/ast.h"
 #include "elf/secapi.h"
+#include "mips/mips.h"
 
+/* declare active_node */
+extern node_t *active_node;
 
 /* key-value-info set */
 static trie_tree_t kvi_set;
@@ -11,6 +14,8 @@ typedef struct {
 	uint32_t opc;
 	uint32_t it_type;
 	char *err_info;
+} opcode_value_t;
+/* instruction type */
 #define IT_TYPE_DST        0
 #define IT_TYPE_DT_SHAMT   1
 #define IT_TYPE_TS_IMM     2
@@ -18,7 +23,6 @@ typedef struct {
 #define IT_TYPE_ST         4
 #define IT_TYPE_ADDR       5
 #define IT_TYPE_NONE       6
-} opcode_value_t;
 
 
 static vec_t asm_code;
@@ -69,6 +73,10 @@ uint32_t mips_decode_operand() {
 			idx = ~0;
 		}
 		return idx;
+	} else if(*ins_p == '%') {
+		report_sorry("hasn't been completed");
+		exit(-1);
+		// uint32_t idx = struint(&ins_p);
 	} else {
 		/* load the variable if hasn't been loaded into register */
 		char *id = strcwl(&ins_p);
@@ -218,14 +226,29 @@ vec_t *mips_assembler(const char *string) {
 
 	while(*ins_p) {
 		ins_t ins = mips_single_instruction();
-
-		emit_instruction(&ins, sizeof(ins_t));
 		vector_push(&asm_code, &ins);
 	}
 
-
 	return &asm_code;
 }
+
+void mips_assemble_input_constraint(node_t *root) {
+	node_t *string = get_child_node_w(root, STRING_LIST);
+
+	char *name = VAL_OF(string).string;
+	uint32_t *pidx = trie_search(&kvi_set, name);
+
+	if(pidx == NULL) {
+		error_at(string, "no such register\n");
+		return;
+	}
+
+	node_t *exp = get_child_node_w(root, Exp);
+	exp->eni.e_cond.type = COND_WRITE_TO_REG;
+	exp->eni.e_cond.reg = mips_reg_convert_idx_to_pointer(*pidx);
+	mips_translate(exp);
+}
+
 
 void mips_assemble_output_constraint(node_t *root) {
 	node_t *string = get_child_node_w(root, STRING_LIST);
@@ -237,31 +260,51 @@ void mips_assemble_output_constraint(node_t *root) {
 	char *name = VAL_OF(string).string + 1;
 	uint32_t *pidx = trie_search(&kvi_set, name);
 
-	/* FIXME */
+	if(pidx == NULL) {
+		error_at(string, "no such register\n");
+		return;
+	}
+
 	node_t *exp = get_child_node_w(root, Exp);
-	// exp->eni.constraint = *pidx;
+	exp->eni.e_cond.type = COND_WRITE_FROM_REG;
+	exp->eni.e_cond.reg = mips_reg_convert_idx_to_pointer(*pidx);
+	mips_translate(exp);
 }
 
-void mips_assemble_output_operands(node_t *root) {
-	node_t *output_list = get_child_node_w(root, AsmOutputList);
-	node_t *head = HEAD_OF(output_list);
+void mips_assemble_operands(node_t *root, int list_token, void (*handler)(node_t *)) {
+	node_t *input_list = get_child_node_w(root, list_token);
+	node_t *head = HEAD_OF(input_list);
 
 	while(head) {
-		mips_assemble_output_constraint(head);
+		handler(head);
 		head = head->sibling;
 	}
 }
 
-void mips_assemble_node(node_t *asmstmt) {
-	node_t *stmtlist = get_child_node_w(asmstmt, STRING_LIST);
-	node_t *head = HEAD_OF(stmtlist);
+void mips_assemble_asmstmt(node_t *asmstmt) {
+	node_t *string_list = get_child_node_w(asmstmt, STRING_LIST);
+	node_t *head = HEAD_OF(string_list);
 
+	/* set global operands */
 	operands = asmstmt->eni.operands;
 
+	/* translate input operands */
+	node_t *input_operands = get_child_node(asmstmt, AsmInputOperands);
+	if(input_operands)
+		mips_assemble_operands(input_operands, AsmInputList, mips_assemble_input_constraint);
+
+	/* assemble string list */
 	while(head) {
-		mips_assembler(VAL_OF(head).string);
+		active_node = head;
+		vec_t *codes = mips_assembler(VAL_OF(head).string);
+		emit_instruction(codes->p, codes->size);
 		head = head->sibling;
 	}
+
+	/* translate output operands */
+	node_t *output_operands = get_child_node_w(asmstmt, AsmOutputOperands);
+	if(output_operands)
+		mips_assemble_operands(output_operands, AsmOutputList, mips_assemble_output_constraint);
 }
 
 void register_regs() {
