@@ -150,9 +150,26 @@ uint32_t mips_decode_immediate() {
 		}
 
 		node_t *exp = get_child_node_w(operands[idx], Exp);
-		/* FIXME */
+		node_t *string = get_child_node_w(operands[idx], STRING_LIST);
+
+		if(strcmp(VAL_OF(string).string, "i") != 0) {
+			error_at(string, "expected immediate number here");
+		}
+
 		if(FLAG_OF(exp).cont == true) {
+			switch(BT_OF(exp)) {
+				case BT_INT8:case BT_UINT8:
+					return VAL_OF(exp).u8;
+				case BT_INT16:case BT_UINT16:
+					return VAL_OF(exp).u16;
+				case BT_INT32:case BT_UINT32:
+					return VAL_OF(exp).u32;
+				default:
+					assert(0);
+			}
 		} else {
+			error_at(exp, "expected immediate number here");
+			return 0;
 		}
 	} else if( ('0' <= *ins_p && *ins_p <= '9')
 			|| *ins_p == '-' || *ins_p == '+') {
@@ -199,8 +216,7 @@ uint32_t mips_decode_ts_imm(opcode_value_t *opv) {
 	mips_match(',');
 	uint32_t rs = mips_decode_operand();
 	mips_match(',');
-	erase_blank();
-	uint32_t imm = strint(&ins_p, NULL);
+	uint32_t imm = mips_decode_immediate();
 
 	ins_t ins = { .val = opv->opc };
 	ins.I.rs = rs;
@@ -213,8 +229,7 @@ uint32_t mips_decode_ts_imm(opcode_value_t *opv) {
 uint32_t mips_decode_t_imm(opcode_value_t *opv) {
 	uint32_t rt = mips_decode_operand();
 	mips_match(',');
-	erase_blank();
-	uint32_t imm = strint(&ins_p, NULL);
+	uint32_t imm = mips_decode_immediate();
 
 	ins_t ins = { .val = opv->opc };
 	ins.I.rt = rt;
@@ -321,6 +336,12 @@ vec_t *mips_assembler(const char *string) {
 void mips_assemble_input_constraint(node_t *root) {
 	node_t *string = get_child_node_w(root, STRING_LIST);
 
+	/* immediate number */
+	if(strcmp(VAL_OF(string).string, "i") == 0) {
+		return;
+	}
+
+	/* register number */
 	char *name = stradd("$", VAL_OF(string).string);
 	uint32_t *pidx = trie_search(&kvi_set, name);
 	free(name);
@@ -388,7 +409,7 @@ void mips_assemble_asmstmt(node_t *asmstmt) {
 	while(head) {
 		active_node = head;
 		vec_t *codes = mips_assembler(VAL_OF(head).string);
-		emit_instruction(codes->p, codes->size);
+		emit_instruction(codes->p, vector_size(codes) * sizeof(ins_t));
 		head = head->sibling;
 	}
 
