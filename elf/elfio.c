@@ -603,14 +603,20 @@ void elfsec_relocate_section(section_t *sec) {
 			symbol_t *sym = rel->symbol;
 			section_t *sec = sym->sec;
 			uint32_t sym_addr = sec->sh_addr + sym->st_value;
-			uint32_t offset = rel->r_offset + target_sec->sh_offset + 2;
-			*(uint16_t *)(sp + offset) = sym_addr >> 16;
+			uint32_t offset = rel->r_offset + target_sec->sh_offset;
+			uint16_t *r_hi16 = sp + offset;
+			logd("HI16 relocation, offset at:%x\n", offset);
+			*r_hi16 = sym_addr >> 16;
 		} else if(rel->r_type == R_MIPS_LO16) {
 			symbol_t *sym = rel->symbol;
 			section_t *sec = sym->sec;
 			uint32_t sym_addr = sec->sh_addr + sym->st_value;
-			uint32_t offset = rel->r_offset + target_sec->sh_offset + 2;
+			uint32_t offset = rel->r_offset + target_sec->sh_offset;
+			uint16_t *r_lo16 = sp + offset;
+			logd("LO16 relocation, offset at:%x\n", offset);
+			logd("sym_addr:%x, raw value here:%x\n", sym_addr, *r_lo16);
 			*(uint16_t *)(sp + offset) += sym_addr;
+			logd("new value here:%x\n", *r_lo16);
 		}
 		rel = rel->next;
 	}
