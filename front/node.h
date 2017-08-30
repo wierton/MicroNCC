@@ -149,6 +149,7 @@ typedef struct extra_node_info_t {
 			int nr_array_elements;
 			uint32_t offset;
 			uint32_t size;
+			bool is_top_level;
 		};
 
 		struct {

@@ -387,8 +387,9 @@ void backward_analyse_listorlist_is_listor_with_array(node_t *root) {
 		head = head->sibling;
 	}
 
-	if(root->dt->dim < 0) {
-		root->dt->edim = nr_array_elements;
+	if(root->eni.is_top_level && root->dt->dim < 0) {
+		logd("top level asd\n");
+		root->dt->dim = nr_array_elements;
 		root->dt->w = nr_array_elements * array_element_dt->w;
 		root->eni.size = nr_array_elements * array_element_dt->w * 8;
 	}
@@ -545,13 +546,19 @@ void backward_analyse_initordeclr_is_declr_assignop_exp(node_t *root) {
 	node_t *listorlist = get_child_node(exp, ListorList);
 
 	if(listorlist) {
+		listorlist->eni.is_top_level = true;
 		listorlist->eni.size = root->dt->w * 8;
 
 		exp->dt = root->dt;
 		listorlist->dt = root->dt;
 		backward_analysis(listorlist);
 	} else {
-		check_type_if_assignable(root->dt, exp->dt, exp);
+		if(BT_OF(root) == BT_ARRAY && root->dt->dim == -1 && BT_OF(exp) == BT_ARRAY) {
+			check_type_if_assignable(root->dt->dt, exp->dt->dt, exp);
+			root->dt->dim = exp->dt->dim;
+		} else {
+			check_type_if_assignable(root->dt, exp->dt, exp);
+		}
 	}
 
 	push_unique_ident(root->id, pii);

@@ -146,7 +146,6 @@ struct type_t {
 
 			int dim;                       // dimension of array
 			                               // -1 means []
-			size_t edim;
 		};
 	};
 };
