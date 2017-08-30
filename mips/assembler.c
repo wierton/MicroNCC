@@ -255,8 +255,9 @@ vec_t *mips_assembler(const char *string) {
 void mips_assemble_input_constraint(node_t *root) {
 	node_t *string = get_child_node_w(root, STRING_LIST);
 
-	char *name = VAL_OF(string).string;
+	char *name = stradd("$", VAL_OF(string).string);
 	uint32_t *pidx = trie_search(&kvi_set, name);
+	free(name);
 
 	if(pidx == NULL) {
 		error_at(string, "no such register");
@@ -277,8 +278,9 @@ void mips_assemble_output_constraint(node_t *root) {
 		return;
 	}
 
-	char *name = VAL_OF(string).string + 1;
+	char *name = stradd("$", VAL_OF(string).string + 1);
 	uint32_t *pidx = trie_search(&kvi_set, name);
+	free(name);
 
 	if(pidx == NULL) {
 		error_at(string, "no such register");
