@@ -159,9 +159,6 @@ struct type_t {
 /* function alloc a new type descriptor */
 type_t *new_type();
 
-/* function alloc a new basic type descriptor */
-type_t *new_btype(int bt);
-
 /* function return a string formating the type descriptor*/
 char *type_format_d(type_t *type);
 /* similar to `type_format_d`, plus the function format struct */
@@ -170,14 +167,8 @@ char *uos_format_d(type_t *type);
 /* find member id in structure or union */
 uos_field_t *find_member(type_t *dt, char *id);
 
-/* type equivalence */
-int is_type_equivalent(type_t *dt1, type_t *dt2);
-
 /* expand anonymous member */
 void expand_anonymous_member(type_t *dt);
-
-/* compare two type pointer */
-int compare_type(type_t *dtA, type_t *dtB);
 
 /* return type relation of given two types */
 int get_type_relation(int btA, int btB);
@@ -203,8 +194,6 @@ int convert_ctype2type(int ct);
 /* check type assignable */
 bool check_type_if_assignable(type_t *dt1, type_t *dt2, struct node_t *location);
 
-/* calculate type compatibility */
-int type_compatibility_between(type_t *dt1, type_t *dt2);
 
 /* return a constant string for uos */
 char *uos_to_string(bool is_union);

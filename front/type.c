@@ -2,13 +2,13 @@
 
 /* firstly need a pool for memory alloc */
 
-/* FIXME:
- *   refactor this module
- * note: finish `refactor_type_system` branch and merge it
- * */
-
 static type_t *basic_type_array = NULL;
 
+type_t *new_type() { return (type_t *) zalloc(sizeof(type_t)); }
+
+//
+//----------------------------------------------------------------
+//
 void check_duplicity_in_anonymous_uos(uos_field_t *uf) {
 	assert(uf->dt->bt == BT_STRUCT || uf->dt->bt == BT_UNION);
 
@@ -24,6 +24,9 @@ void check_duplicity_in_anonymous_uos(uos_field_t *uf) {
 	}
 }
 
+//
+//----------------------------------------------------------------
+//
 void expand_anonymous_member(type_t *dt) {
 	assert(dt->bt == BT_STRUCT || dt->bt == BT_UNION);
 
@@ -253,6 +256,10 @@ size_t get_width_of_btype(uint32_t bt) {
 	return btype_width[bt];
 }
 
+
+
+/*==============================================================*/
+
 static int type_relations[NR_BT][NR_BT];
 
 //
@@ -320,24 +327,6 @@ int get_type_relation(int btA, int btB) {
 	return 0;
 }
 
-/*
- * function:
- *   return a new spec pointer point to a clean spec element
- */
-type_t *new_type() {
-	return (type_t *) zalloc(sizeof(type_t));
-}
-
-//
-//----------------------------------------------------------------
-//
-type_t *new_btype(int bt) {
-	type_t *dt = new_type();
-	dt->bt = bt;
-	dt->w = get_width_of_btype(bt);
-	return dt;
-}
-
 
 //
 //----------------------------------------------------------------
@@ -365,68 +354,9 @@ uos_field_t *find_member(type_t *dt, char *id) {
 	return NULL;
 }
 
-//
-//----------------------------------------------------------------
-//
-/* 0:compatible, 1:need implicit type conversion -1:incompatible */
-int type_compatibility_between(type_t *dt1, type_t *dt2) {
-	assert(dt1 && dt2);
-
-	if(dt1 == dt2) return true;
-
-	int rel = get_type_relation(dt1->bt, dt2->bt);
-	if((rel & TR_EQUAL_ACCURATE) == TR_EQUAL_ACCURATE)
-		return 0;
-	else if(rel & TR_ASSIGN)
-		return 1;
-	else
-		return -1;
-}
 
 //
 //----------------------------------------------------------------
-/* can assigned to each other without implicit conversion */
-int is_type_equivalent(type_t *dt1, type_t *dt2) {
-	assert(dt1 && dt2);
-
-	if(dt1 == dt2) return true;
-	if(dt1->bt != dt2->bt) return false;
-
-	if(dt1->bt == BT_POINTER) {
-		return is_type_equivalent(dt1->dt, dt2->dt);
-	} else if(dt1->bt == BT_ARRAY) {
-		if(dt1->dim != dt2->dim)
-			return false;
-		return is_type_equivalent(dt1->dt, dt2->dt);
-	}
-
-	return false;
-}
-
-
-/* @dtA: type A
- * @dtB: type B
- * @return:
- *   -1 means un equal
- *   0 means equal
- *   TR_LESS_ACCURATE
- *   TR_MORE_ACCURATE
- *
- */
-int compare_type(type_t *dtA, type_t *dtB) {
-	assert(dtA && dtB);
-
-	int rel = get_type_relation(dtA->bt, dtB->bt);
-	if(rel == 0) {
-		if(dtA == dtB)
-			return 0;
-		else
-			return -1;
-	} else {
-		return rel;
-	}
-}
-
 /* only for debugging */
 char *type_format_d(type_t *type) {
 	if(!type) return "<NullType>";
@@ -490,6 +420,8 @@ char *type_format_d(type_t *type) {
 	return type->format_string;
 }
 
+//
+//----------------------------------------------------------------
 /* only for debugging */
 char *uos_format_d(type_t *type) {
 	static int call_depth = 0;
@@ -539,7 +471,9 @@ char *uos_format_d(type_t *type) {
 	return NULL;
 }
 
-
+//
+//---------------------------------------------------------------
+//
 bool check_type_if_equivalent(type_t *dt1, type_t *dt2) {
 	if(dt1 == dt2) return true;
 

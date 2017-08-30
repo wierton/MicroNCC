@@ -745,7 +745,7 @@ void analyse_declnspec_is_qulfrclass_declnspec(node_t *root) {
 void analyse_starlist_is_mult(node_t *root) {
 	// cv.t records pointer level
 	// ex records qulfr
-	root->dt = new_btype(BT_POINTER);
+	root->dt = NEW_TYPE(.bt = BT_POINTER);
 	root->eni.bkt = &(root->dt->dt);
 }
 
@@ -754,7 +754,7 @@ void analyse_starlist_is_mult_qulfrclasslist(node_t *root) {
 	// init pl, transmit qulfr
 	node_t *qulfrclasslist = get_child_node_w(root, QulfrClassList);
 	// alloc a type pointer
-	root->dt = new_btype(BT_POINTER);
+	root->dt = NEW_TYPE(.bt = BT_POINTER);
 	root->eni.bkt = &(root->dt->dt);
 	// transmit qulfr and class
 	QNC_OF(root) = QNC_OF(qulfrclasslist);
@@ -764,7 +764,7 @@ void analyse_starlist_is_mult_starlist(node_t *root) {
 	// StarList -> MULT StarList
 	// inc pl, transmit qulfr
 	node_t *starlist = get_child_node_w(root, StarList);
-	root->dt = new_btype(BT_POINTER);
+	root->dt = NEW_TYPE(.bt = BT_POINTER);
 	if(starlist->dt) {
 		root->dt->dt = starlist->dt;
 		root->eni.bkt = starlist->eni.bkt;
@@ -781,7 +781,7 @@ void analyse_starlist_is_mult_qulfrclasslist_starlist(node_t *root) {
 	// inc pl, combine qulfr
 	node_t *starlist = get_child_node_w(root, StarList);
 	node_t *qulfrclasslist = get_child_node_w(root, QulfrClassList);
-	root->dt = new_btype(BT_POINTER);
+	root->dt = NEW_TYPE(.bt = BT_POINTER);
 	if(starlist->dt) {
 		root->dt->dt = starlist->dt;
 		root->eni.bkt = starlist->eni.bkt;
