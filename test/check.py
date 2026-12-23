@@ -50,6 +50,13 @@ class Linking(CompilerTest):
         self.invoke("gcc", self.src, "-o", "reference")
         self.assertEqual(self.invoke(self.exe).stdout, self.invoke(self.work / "reference").stdout)
 
+    def test_unsigned_literal_limit(self):
+        self.src.write_text("int main(void){return 18446744073709551615ULL != ~0ULL;}\n")
+        self.assertNotIn(b"too large", self.invoke(NCC, self.src).stderr)
+        self.invoke(self.exe)
+        self.src.write_text("int main(void){return 18446744073709551616ULL != 0;}\n")
+        self.assertIn(b"too large", self.invoke(NCC, self.src).stderr)
+
     def test_integer_interactions(self):
         self.src.write_text(r'''#include <stdio.h>
 int main(void) {

@@ -1,6 +1,7 @@
 %{
 #include "front-com.h"
 #include "scope.h"
+#include <errno.h>
 
 /*function declaration*/
 
@@ -383,20 +384,21 @@ static int integer_suffix(char *ptext) {
 }
 
 static int node_int() {
-	bool overflow = false;
-	char *ptext = yytext;
+	char *ptext;
 	node_t *pnd = new_node();
 
 	NODE_SET_VALUE(pnd, NUM, 0);
 
-	int64_t val = strint(&ptext, &overflow);
+	errno = 0;
+	uint64_t val = strtoull(yytext, &ptext, 0);
+	bool overflow = errno == ERANGE;
 
 	int bt = integer_suffix(ptext);
 
 	if( (bt == BT_INT32 && val > 2147483647)
 	|| (bt == BT_UINT32 && val > 4294967295) ) {
 		warning_at(pnd, "integer literal is too large for %s suffix", ptext);
-	} else if(overflow) {
+	} else if(overflow || (bt != BT_UINT64 && val > INT64_MAX)) {
 		warning_at(pnd, "integer literal is too large to be represented in any integer type");
 	}
 
