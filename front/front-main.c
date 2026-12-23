@@ -25,7 +25,7 @@ void process_bottom_up_hook(node_t *root) {
 
 	/* hook operation */
 	if(!is_no_semantic_analysis) {
-		if(get_child_node(root, RC))
+		if (get_child_node(root, RC) || (root->token == Stmt && get_child_node(root, FOR)))
 			leave_scope();
 
 		active_node = root;

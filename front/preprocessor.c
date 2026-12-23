@@ -1,6 +1,7 @@
 #include "front-com.h"
 #include "macro.h"
 #include "include.h"
+#include "scope.h"
 #include <ctype.h>
 
 #if ! defined (YYSTYPE) && ! defined YYSTYPE_IS_DECLARED
@@ -1057,6 +1058,8 @@ int yylex(void) {
 	do {
 		token = lex_file();
 	} while (!token && close_include(vector_size(&cond_buffer)));
+	// Enter here so skipped directives and unexpanded macros cannot open scopes.
+	if (token == FOR && !is_only_preprocessor) enter_scope();
 	if (!token && vector_size(&cond_buffer)) loge("unterminated conditional directive\n");
 	return token;
 }
