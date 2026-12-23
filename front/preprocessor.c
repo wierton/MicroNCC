@@ -1,5 +1,6 @@
 #include "front-com.h"
 #include "macro.h"
+#include <ctype.h>
 
 #if ! defined (YYSTYPE) && ! defined YYSTYPE_IS_DECLARED
 #define YYSTYPE_IS_DECLARED
@@ -242,18 +243,14 @@ void match_macro_store_token(macro_t *ma, int token) {
 	}else if(token == VA_ARGS) {
 		// check the last arg of this macro to see if
 		//    __VA_ARGS__ can be used
-		if(ma->argv[ma->argc - 1].token == ELLIPSIS) {
+		if(ma->argc && ma->argv[ma->argc - 1].token == ELLIPSIS) {
 			pmt[0].mtt = MacroTokenArg;
 			pmt[0].p = ma->argc - 1;
 			pmt[0].raw_s = copy_string_l(yytext, yyleng);
 			pmt[0].pnd = yylval.pnd;
 			ma->mtlen ++;
 		}else{
-			report_error("invalid '__VA_ARGS__'");
-			pmt[0].mtt = MacroTokenCommon;
-			pmt[0].raw_s = copy_string_l(yytext, yyleng);
-			pmt[0].pnd = yylval.pnd;
-			ma->mtlen ++;
+			loge("__VA_ARGS__ requires a variadic macro\n");
 		}
 	}else{
 		// other token
@@ -272,6 +269,7 @@ int match_macro_store_all_token(macro_t  *ma) {
 		lexval = swallow_space();
 		match_macro_store_token(ma, lexval);
 		if(lexval == CONCAT) {
+			if (!ma->mtlen) loge("missing left operand of ##\n");
 			int st_mtlen = ma->mtlen;
 			macro_token_t *pmt = &(ma->mt[ma->mtlen]);
 			memcpy(pmt, &pmt[-1], sizeof(macro_token_t));
@@ -284,14 +282,8 @@ int match_macro_store_all_token(macro_t  *ma) {
 				lexval = swallow_space();
 				logd2("store lexval:%s\n", node_format(yylval.pnd));
 
-				if(!lexval) {
-					// report syntax error
-					report_error("unexpected end of file");
-					exit(EXIT_FAILURE);
-					break;
-				}else if(lexval == CONCAT) {
-					continue;
-				}
+				if (!lexval || lexval == NEWLINE || lexval == CONCAT)
+					loge("missing right operand of ##\n");
 				// match common token
 				//   won't swallow extra token
 				match_macro_store_token(ma, lexval);
@@ -605,7 +597,15 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 	buffered_token_t buft = {0};
 	buft.token = STRING;
 	buft.pnd = pnd;
-	buft.raw_s = sformat("\"%s\"", new_s);
+	// Preserve the unescaped value for the AST and quote its -E spelling.
+	char *out = buft.raw_s = malloc(2 * strlen(new_s) + 3);
+	*out++ = '"';
+	for (char *p = new_s; *p; p++) {
+		if (*p == '"' || *p == '\\') *out++ = '\\';
+		*out++ = *p;
+	}
+	*out++ = '"';
+	*out = 0;
 
 	logd2("push into queue: '%s'\n", new_s);
 	queue_push(token_queue_ptr, &buft);
@@ -619,6 +619,7 @@ int macro_expansion_push_token_concat_try_exception(macro_token_t *pmt, vec_t *p
 			int p = pmt[2].p; // point to paralist[p]
 			int *pi = vector_ptr(paraindex);
 			macro_para_t *pmp = vector_ptr(paralist);
+			if (pi[p] != pi[p + 1]) macro_expansion_push_token_common(&pmt[1]);
 			for(int j = pi[p]; j < pi[p + 1]; j++) {
 				logd2("push into queue: '%s'\n", pmp[j].raw_s);
 				queue_push(token_queue_ptr, &pmp[j]);
@@ -640,6 +641,7 @@ void macro_expansion_push_token_concat(macro_token_t *pmt, vec_t *paralist, vec_
 	}
 
 	char *new_s = get_memory_pointer();
+	new_s[0] = 0;
 
 	for(int i = 1; i <= pmt->len; i++) {
 		// join pmt[i] and pmt[i + 1]
@@ -961,16 +963,28 @@ int preprocessor_error() {
 	return 0;
 }
 
+// Keep the token boundaries of replacement lists when printing -E.
+static unsigned char previous;
+
+static bool needs_separator(unsigned char left, unsigned char right) {
+	if (!left || !right) return false;
+	if ((isalnum(left) || left == '_') && (isalnum(right) || right == '_')) return true;
+	if ((left == '.' && isdigit(right)) || (isdigit(left) && right == '.')) return true;
+	if (left == right && strchr("+-<>&|#", left)) return true;
+	if (right == '=' && strchr("+-*/%<>=!&|^", left)) return true;
+	return (left == '/' && (right == '/' || right == '*')) || (left == '-' && right == '>');
+}
+
 // execute prepared directives, and return next token if necessary
 int yy_judge(int lexval) {
 	logd2("token to judge: %s\n", token_format(lexval));
 	switch(lexval) {
 	case SPACE:
-			if(is_only_preprocessor) printf("%s", yytext);
+			if(is_only_preprocessor) { printf("%s", yytext); previous = 0; }
 			lexval = next_token_from_all();
 			break;
 	case NEWLINE:
-			if(is_only_preprocessor) printf("\n");
+			if(is_only_preprocessor) { printf("\n"); previous = 0; }
 			lexval = next_token_from_all();
 			break;
 	case MACRO_DEFINE: lexval = match_macro();         break;
@@ -1040,6 +1054,8 @@ int yylex() {
 
 void preprocessor() {
 	while(yylex() > 0) {
+		if (needs_separator(previous, yytext[0])) putchar(' ');
+		previous = yytext[yyleng - 1];
 		if(strcmp(yytext, "__LINE__") == 0
 		&& yylval.pnd->dt->bt == BT_INT32) {
 			printf("%d", yylval.VAL_OF(pnd).i32);

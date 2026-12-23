@@ -177,6 +177,34 @@ F(A) Z() F F(F(1))"""
         text = "#define X Y\n#define Y X\n#define S S\nX Y S X"
         self.assertEqual(self.preprocess(text), "X Y S X")
 
+    def test_preprocessed_source_round_trip(self):
+        text = r'''#define DECL(x) int x = 2
+#define PLUS(x) +x
+#define V(x,...) add(x, ## __VA_ARGS__)
+#define STR(x) #x
+int puts(char *s);
+int add(int a,int b){return a+b;}
+int main(void){
+    DECL(foo);
+    puts(STR("hello"));
+    return V(foo,38) + PLUS(foo);
+}'''
+        expanded = self.preprocess(text)
+        self.assertIn("int foo=2", expanded)
+        self.assertIn("add(foo,38)", expanded)
+        self.assertEqual(self.preprocess("#define V(x,...) f(x, ## __VA_ARGS__)\nV(2)"), "f(2)")
+        for code in (text, expanded):
+            with self.subTest(code=code):
+                self.src.write_text(code + "\n")
+                self.invoke(NCC, self.src)
+                self.assertEqual(self.invoke(self.exe, status=42).stdout, b'"hello"\n')
+
+    def test_replacement_errors(self):
+        for body in ("## x", "x ##", "x ## ## x", "__VA_ARGS__"):
+            with self.subTest(body=body):
+                self.src.write_text(f"#define F(x) {body}\n")
+                self.invoke(NCC, "-E", self.src, fails=True)
+
     def test_spelling(self):
         text = """#define STR(x) #x
 #define CAT(a,b) a##b
