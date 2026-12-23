@@ -102,8 +102,73 @@ static void compound(node_t *block) {
 		vector_pop(&locals);
 }
 
+typedef struct loop {
+	vec_t breaks, continues;
+	struct loop *outer;
+} loop_t;
+
+static loop_t *current_loop;
+
+static void resolve_jumps(vec_t *sites) {
+	while (vector_size(sites))
+		patch(*(size_t *)vector_pop(sites), code.size);
+	vector_free(sites);
+}
+
+static void loop_statement(node_t *s) {
+	loop_t loop = {.outer = current_loop};
+	current_loop = &loop;
+	vector_init(&loop.breaks, sizeof(size_t));
+	vector_init(&loop.continues, sizeof(size_t));
+	size_t before = vector_size(&locals);
+	bool post = s->child->token == DO;
+	node_t *condition = get_child_node(s, Exp);
+	node_t *step = NULL;
+	if (s->child->token == FOR) {
+		node_t *init = get_child_node_w(s, ExpStmt);
+		node_t *decl = get_child_node(init, Decln);
+		node_t *value = get_child_node(init, Exp);
+		if (decl) declaration(decl);
+		if (value) expression(value);
+		step = condition;
+		condition = get_child_node(get_child_node_with_skip_w(s, ExpStmt, 1), Exp);
+	}
+
+	size_t start = code.size;
+	if (!post && condition) {
+		expression(condition);
+		size_t out = jump_if(false);
+		vector_push(&loop.breaks, &out);
+	}
+	statement(get_child_node_w(s, Stmt));
+	resolve_jumps(&loop.continues);
+	if (step) expression(step);
+	if (post) {
+		expression(condition);
+		patch(jump_if(true), start);
+	} else {
+		patch(jump(), start);
+	}
+	resolve_jumps(&loop.breaks);
+	current_loop = loop.outer;
+	while (vector_size(&locals) > before)
+		vector_pop(&locals);
+}
+
 static void statement(node_t *s) {
 	switch (s->production) {
+	case AST_Stmt_is_WHILE_LP_Exp_RP_Stmt:
+	case AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI:
+	case AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt:
+	case AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt: loop_statement(s); break;
+	case AST_Stmt_is_BREAK_SEMI:
+	case AST_Stmt_is_CONTINUE_SEMI: {
+		if (!current_loop) reject(s, "loop control outside a loop\n");
+		size_t at = jump();
+		vector_push(s->child->token == BREAK ? &current_loop->breaks : &current_loop->continues,
+		            &at);
+		break;
+	}
 	case AST_Stmt_is_SEMI: break;
 	case AST_Stmt_is_Decln: declaration(get_child_node_w(s, Decln)); break;
 	case AST_Stmt_is_Exp_SEMI: expression(get_child_node_w(s, Exp)); break;
