@@ -49,13 +49,6 @@ void build_cast_node(node_t *exp, type_t *dt) {
 void check_function_arguments(node_t *declr) {
 	func_arg_t *fa = declr->dt->fa;
 
-	if(fa && fa->id == NULL && fa->next == NULL) {
-		/* void arguments */
-		declr->dt->fa = NULL;
-		free(fa);
-		return;
-	}
-
 	while(fa) {
 		if(fa->dt->bt == BT_VOID) {
 			if(fa->id != NULL) {
@@ -1205,6 +1198,10 @@ void backward_analyse_funcarglist(node_t *root) {
 
 	type_t *dt = NEW_TYPE(.bt = BT_FUNCTION);
 
+	/* Both declarations and definitions use an empty list for (void). */
+	if (head && !head->id && !head->sibling && BT_OF(head) == BT_VOID)
+		head = NULL;
+
 	func_arg_t **pfa = &(dt->fa);
 
 	while(head) {
@@ -2308,8 +2305,23 @@ void analyse_exp_is_comma(node_t *root) {
 }
 
 void analyse_exp_is_qop(node_t *root) {
-	// TODO:
-	assert(0);
+	node_t *test = get_child_node_w(root, Exp);
+	node_t *yes = get_child_node_with_skip_w(root, Exp, 1);
+	node_t *no = get_child_node_with_skip_w(root, Exp, 2);
+	if (!IS_VALUE_TYPE(BT_OF(test)) && BT_OF(test) != BT_POINTER) {
+		error_at(test, "expected scalar condition");
+		set_exp_to_error_node(root);
+		return;
+	}
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
+	if (IS_VALUE_TYPE(BT_OF(yes)) && IS_VALUE_TYPE(BT_OF(no)))
+		root->dt = implicit_type_conversion(yes, no);
+	else if (yes->dt == no->dt)
+		root->dt = yes->dt;
+	else {
+		error_at(root, "incompatible conditional operands");
+		set_exp_to_error_node(root);
+	}
 }
 
 void analyse_exp_is_listorlist(node_t *root) {

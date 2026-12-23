@@ -89,3 +89,13 @@ C
 printf 'Hello from MicroNCC!\n55\n' >"$dir/expected"
 cmp "$dir/expected" "$dir/actual"
 echo "PASS native output"
+
+check_exit forward_call 42 <<'C'
+int answer(void);
+int main(void) {
+    int n = 1;
+    int result = n ? answer() : ++n;
+    return n == 1 ? result : 0;
+}
+int answer(void) { return 42; }
+C
