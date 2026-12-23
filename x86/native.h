@@ -10,4 +10,8 @@ void object_define(const char *name, size_t start, size_t size);
 void object_call(const char *name, size_t at);
 void object_write(const char *path, stream_t *text);
 
+void link_option(char flag, const char *value);
+bool link_requested(void);
+void link_program(const char *output, stream_t *text);
+
 #endif

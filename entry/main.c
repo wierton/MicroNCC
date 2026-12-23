@@ -100,6 +100,7 @@ static void print_help_information(void) {
 	     "  -o FILE                 Write output to FILE (default a.out)\n"
 	     "  -c                      Emit an x86-64 relocatable object\n"
 	     "  -I DIR, -isystem DIR    Add header search paths\n"
+	     "  -L DIR, -l NAME         Link using ld and the requested libraries\n"
 	     "  -E                      Preprocess only\n"
 	     "  --print-syntax-tree     Print AST without generating code\n"
 	     "  --print-reduce-step     Trace parser reductions\n"
@@ -119,6 +120,12 @@ static void parse_arguments(int argc, char **argv) {
 		}
 		if (!options || arg[0] != '-') {
 			vector_push(&cmd_files, &arg);
+			continue;
+		}
+		if (arg[1] == 'L' || arg[1] == 'l') {
+			const char *value = arg[2] ? arg + 2 : ++i < argc ? argv[i] : NULL;
+			if (!value || !*value) loge("%s requires a value\n", arg);
+			link_option(arg[1], value);
 			continue;
 		}
 		if (arg[1] == 'I' || !strcmp(arg, "-isystem")) {

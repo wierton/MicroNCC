@@ -35,6 +35,32 @@ class CompilerTest(unittest.TestCase):
         return self.invoke(NCC, "-E", self.src).stdout.decode().strip()
 
 
+class Linking(CompilerTest):
+    def test_libc(self):
+        self.invoke(NCC, ROOT / "test/libc.c")
+        self.assertEqual(self.invoke(self.exe).stdout, b"MicroNCC + libc\nanswer 42 A 5\n")
+        self.assertIn(b"libc.so.6", self.invoke("readelf", "-d", self.exe).stdout)
+        self.assertIn(b"ld-linux-x86-64", self.invoke("readelf", "-l", self.exe).stdout)
+
+    def test_archive(self):
+        lib = self.work / "library with spaces"
+        lib.mkdir()
+        self.src.write_text("int twice(int x){return x*2;}\n")
+        self.invoke(NCC, "-c", self.src, "-o", "twice.o")
+        self.invoke("ar", "rcs", lib / "libexample.a", "twice.o")
+        self.src.write_text("int twice(int x); int main(void){return twice(21);}\n")
+        for options in (["-L", lib, "-l", "example"], ["-L" + str(lib), "-lexample"]):
+            self.invoke(NCC, self.src, *options)
+            self.invoke(self.exe, status=42)
+
+    def test_link_failure(self):
+        self.exe.write_bytes(b"old")
+        self.src.write_text("#include <stdio.h>\nint main(void){return 0;}\n")
+        self.invoke(NCC, self.src, "-lmissing_ncc_test_library", fails=True)
+        self.assertEqual(self.exe.read_bytes(), b"old")
+        self.assertEqual(set(self.work.iterdir()), {self.src, self.exe})
+
+
 class Differential(CompilerTest):
     def compare(self, source, expressions, samples):
         self.src.write_text(source)

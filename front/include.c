@@ -22,6 +22,7 @@ typedef struct {
 	node_t *active;
 } frame_t;
 
+bool has_includes;
 static frame_t frames[64];
 static size_t depth;
 static vec_t paths[2];
@@ -109,6 +110,7 @@ void open_include(node_t *directive, size_t level) {
 		error_at(directive, "header not found: %s", name);
 		exit(EXIT_FAILURE);
 	}
+	has_includes = true;
 	frames[depth++] = (frame_t){
 	    global_current_filename, yycurline, yylineno, yycolumn, level, file, active_node};
 	global_current_filename = strdup(path);

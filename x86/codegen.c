@@ -1,4 +1,5 @@
 #include "emit.h"
+#include "front/include.h"
 #include "native.h"
 
 stream_t code;
@@ -372,7 +373,7 @@ void x86_compile(node_t *root, const char *path) {
 	vector_init(&locals, sizeof(local_t));
 	vector_init(&functions, sizeof(function_t));
 	vector_init(&calls, sizeof(call_t));
-	relocatable = get_cmd_onoff(CmdObject);
+	relocatable = get_cmd_onoff(CmdObject) || link_requested() || has_includes;
 	if (relocatable)
 		object_init();
 	else {
@@ -404,8 +405,10 @@ void x86_compile(node_t *root, const char *path) {
 		}
 	}
 	resolve_calls();
-	if (relocatable)
+	if (get_cmd_onoff(CmdObject))
 		object_write(path, &code);
+	else if (relocatable)
+		link_program(path, &code);
 	else
 		x86_write_elf(path, &code);
 	vector_free(&calls);

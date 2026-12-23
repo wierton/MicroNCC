@@ -69,6 +69,11 @@ void expression(node_t *n) {
 		patch(hole(), start);
 		return;
 	}
+	if ((n->production == AST_Exp_is_Exp_LP_RP || n->production == AST_Exp_is_Exp_LP_ExpList_RP)
+	    && (BT_OF(n) == BT_UINT64 || BT_OF(n) == BT_INT64)) {
+		call_function(n);
+		return;
+	}
 	node_t *lhs = get_child_node(n, Exp);
 	node_t *rhs = get_child_node_with_skip(n, Exp, 1);
 	if (!integer(n->dt) && BT_OF(n) != BT_VOID)
