@@ -120,6 +120,11 @@ class Driver(CompilerTest):
             ("int f(void); int main(){return f();}", b"undefined function"),
             ("int foo; int main(){return 0;}", b"global storage"),
             ("int main(void){break;}", b"outside a loop"),
+            ("int main(){case 1: return 0;}", b"outside a switch"),
+            ("int main(){switch(1){case 3: case 1+2: break;}}", b"duplicate case"),
+            ("int main(){switch(1){default: default: break;}}", b"duplicate default"),
+            ("int main(){int x=1; switch(x){case x: break;}}", b"integer constant"),
+            ("int main(){switch(1){case 1: continue;}}", b"outside a loop"),
             ("#if 1/0\n#endif\n", b"division by zero"),
         ):
             with self.subTest(src=src):

@@ -99,3 +99,38 @@ int main(void) {
 }
 int answer(void) { return 42; }
 C
+
+check_exit switch_fallthrough 42 <<'C'
+int main(void) {
+    int x = 3, result = 0;
+    switch (x++) {
+        default: return 1;
+        case -2:
+        case 1 + 2: result = 30;
+        case 7: result += x; break;
+        case 8: return 0;
+    }
+    switch (x) { case 9: return 2; }
+    return result + 2*x;
+}
+C
+
+check_exit nested_switch 37 <<'C'
+int main(void) {
+    int i, result = 0;
+    for (i = 0; i < 4; ++i) {
+        switch (i) {
+            case 0: continue;
+            case 1:
+                switch (i + 1) {
+                    case 2: result += 5; break;
+                    default: return 1;
+                }
+                break;
+            default: result++;
+        }
+        result += 10;
+    }
+    return result;
+}
+C

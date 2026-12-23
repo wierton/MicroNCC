@@ -105,12 +105,8 @@ static void compound(node_t *block) {
 		vector_pop(&locals);
 }
 
-typedef struct loop {
-	vec_t breaks, continues;
-	struct loop *outer;
-} loop_t;
-
-static loop_t *current_loop;
+// A switch redirects break but leaves the nearest loop's continue target intact.
+static vec_t *break_sites, *continue_sites;
 
 static void resolve_jumps(vec_t *sites) {
 	while (vector_size(sites))
@@ -119,10 +115,12 @@ static void resolve_jumps(vec_t *sites) {
 }
 
 static void loop_statement(node_t *s) {
-	loop_t loop = {.outer = current_loop};
-	current_loop = &loop;
-	vector_init(&loop.breaks, sizeof(size_t));
-	vector_init(&loop.continues, sizeof(size_t));
+	vec_t breaks, continues;
+	vec_t *saved_breaks = break_sites, *saved_continues = continue_sites;
+	break_sites = &breaks;
+	continue_sites = &continues;
+	vector_init(&breaks, sizeof(size_t));
+	vector_init(&continues, sizeof(size_t));
 	size_t before = vector_size(&locals);
 	bool post = s->child->token == DO;
 	node_t *condition = get_child_node(s, Exp);
@@ -141,10 +139,10 @@ static void loop_statement(node_t *s) {
 	if (!post && condition) {
 		expression(condition);
 		size_t out = jump_if(false);
-		vector_push(&loop.breaks, &out);
+		vector_push(&breaks, &out);
 	}
 	statement(get_child_node_w(s, Stmt));
-	resolve_jumps(&loop.continues);
+	resolve_jumps(&continues);
 	if (step) expression(step);
 	if (post) {
 		expression(condition);
@@ -152,24 +150,94 @@ static void loop_statement(node_t *s) {
 	} else {
 		patch(jump(), start);
 	}
-	resolve_jumps(&loop.breaks);
-	current_loop = loop.outer;
+	resolve_jumps(&breaks);
+	break_sites = saved_breaks;
+	continue_sites = saved_continues;
 	while (vector_size(&locals) > before)
 		vector_pop(&locals);
 }
 
+// Emit the body in source order for fallthrough, then jump back to the
+// selected label from a dispatch block. The selector stays in eax until
+// dispatch, so side effects in the controlling expression happen once.
+typedef struct {
+	uint32_t value;
+	size_t target;
+} case_t;
+
+typedef struct {
+	vec_t cases;
+	size_t fallback;
+	bool has_default;
+} selection_t;
+
+static selection_t *selection;
+
+static void case_label(node_t *s) {
+	if (!selection) reject(s, "case or default outside a switch\n");
+	if (s->child->token == DEFAULT) {
+		if (selection->has_default) reject(s, "duplicate default\n");
+		selection->fallback = code.size;
+		selection->has_default = true;
+	} else {
+		node_t *value = get_child_node_w(s, Exp);
+		if (value->production != AST_Exp_is_NUM || !integer(value->dt))
+			reject(s, "case requires an integer constant\n");
+		case_t label = {VAL_OF(value).u32, code.size};
+		case_t *cases = vector_ptr(&selection->cases);
+		for (size_t i = 0; i < vector_size(&selection->cases); i++)
+			if (cases[i].value == label.value) reject(s, "duplicate case value\n");
+		vector_push(&selection->cases, &label);
+	}
+	statement(get_child_node_w(s, Stmt));
+}
+
+static void switch_statement(node_t *s) {
+	node_t *selector = get_child_node_w(s, Exp);
+	if (!integer(selector->dt)) reject(s, "switch requires an integer\n");
+	expression(selector);
+	size_t dispatch = jump();
+
+	selection_t group = {0}, *outer = selection;
+	selection = &group;
+	vector_init(&group.cases, sizeof(case_t));
+	vec_t breaks, *saved = break_sites;
+	vector_init(&breaks, sizeof(size_t));
+	break_sites = &breaks;
+	statement(get_child_node_w(s, Stmt));
+	size_t end = jump();
+	patch(dispatch, code.size);
+
+	case_t *cases = vector_ptr(&group.cases);
+	for (size_t i = 0; i < vector_size(&group.cases); i++) {
+		emit(0x3d); // cmp eax, imm32
+		word(cases[i].value);
+		emit(0x0f, 0x84); // je label
+		patch(hole(), cases[i].target);
+	}
+	if (group.has_default) patch(jump(), group.fallback);
+	patch(end, code.size);
+	resolve_jumps(&breaks);
+	vector_free(&group.cases);
+	break_sites = saved;
+	selection = outer;
+}
+
 static void statement(node_t *s) {
 	switch (s->production) {
+	case AST_Stmt_is_SWITCH_LP_Exp_RP_Stmt: switch_statement(s); break;
+	case AST_Stmt_is_CASE_Exp_COLON_Stmt:
+	case AST_Stmt_is_DEFAULT_COLON_Stmt: case_label(s); break;
 	case AST_Stmt_is_WHILE_LP_Exp_RP_Stmt:
 	case AST_Stmt_is_DO_Stmt_WHILE_LP_Exp_RP_SEMI:
 	case AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_RP_Stmt:
 	case AST_Stmt_is_FOR_LP_ExpStmt_ExpStmt_Exp_RP_Stmt: loop_statement(s); break;
 	case AST_Stmt_is_BREAK_SEMI:
 	case AST_Stmt_is_CONTINUE_SEMI: {
-		if (!current_loop) reject(s, "loop control outside a loop\n");
+		vec_t *sites = s->child->token == BREAK ? break_sites : continue_sites;
+		if (!sites) reject(s, "loop control outside a loop or valid switch context\n");
 		size_t at = jump();
-		vector_push(s->child->token == BREAK ? &current_loop->breaks : &current_loop->continues,
-		            &at);
+		vector_push(sites, &at);
 		break;
 	}
 	case AST_Stmt_is_SEMI: break;
