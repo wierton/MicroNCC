@@ -6,3 +6,13 @@ fuzz-gen: $(FUZZ_GEN)
 $(FUZZ_GEN): $(FUZZ_SRC) fuzz/generator.h
 	@mkdir -p $(@D)
 	$(CXX) -std=c++17 -O2 -Wall -Wextra $(CXXFLAGS) $(FUZZ_SRC) -o $@
+
+COUNT ?= 100
+JOBS ?= 4
+REF_CC ?= gcc
+PROFILE ?= all
+DEPTH ?= 3
+.PHONY: fuzz
+fuzz: $(COMPILER) $(FUZZ_GEN)
+	@$(PYTHON) fuzz/run.py $(COUNT) --jobs $(JOBS) --cc "$(REF_CC)" \
+		--profile "$(PROFILE)" --depth $(DEPTH) $(if $(SEED),--seed $(SEED))

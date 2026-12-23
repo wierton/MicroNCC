@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Generate C inputs and compare NCC to a reference compiler on Linux."""
+import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import resource
+import secrets
+import shutil
+import signal
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def positive(value):
+    n = int(value)
+    if n < 1:
+        raise argparse.ArgumentTypeError("must be positive")
+    return n
+
+
+def options():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("count", type=positive, help="number of programs")
+    parser.add_argument("--seed", type=int, default=secrets.randbits(32))
+    parser.add_argument("--jobs", "-j", type=positive, default=min(4, os.cpu_count() or 1))
+    parser.add_argument("--timeout", type=positive, default=5, help="seconds per process")
+    parser.add_argument("--cc", default="gcc", help="reference compiler, e.g. gcc or clang")
+    parser.add_argument("--ncc", type=Path, default=ROOT / "ncc")
+    parser.add_argument("--generator", type=Path, default=ROOT / "build/fuzz-gen")
+    parser.add_argument("--profile", default="all")
+    parser.add_argument("--depth", type=int, choices=range(1, 6), default=3)
+    parser.add_argument("--out", type=Path, help="new result directory")
+    parser.add_argument("--keep", action="store_true", help="retain successful cases too")
+    args = parser.parse_args()
+    args.cc = shutil.which(args.cc)
+    if not args.cc:
+        parser.error("reference compiler not found")
+    args.cc = str(Path(args.cc).absolute())
+    args.ncc = args.ncc.resolve()
+    args.generator = args.generator.resolve()
+    for path in (args.ncc, args.generator):
+        if not os.access(path, os.X_OK):
+            parser.error(f"missing executable {path}")
+    return args
+
+
+def invoke(directory, stage, command, timeout, trace):
+    """Keep output on disk and kill the whole process group on timeout."""
+    entry = trace[stage] = {"command": list(map(str, command))}
+    with (directory / (stage + ".out")).open("wb") as out, \
+            (directory / (stage + ".err")).open("wb") as err:
+        try:
+            with subprocess.Popen(command, cwd=directory, stdin=subprocess.DEVNULL,
+                                  stdout=out, stderr=err, start_new_session=True) as proc:
+                try:
+                    entry["status"] = proc.wait(timeout=timeout)
+                except subprocess.TimeoutExpired:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    proc.wait()
+                    return "timeout"
+        except OSError as exc:
+            entry["error"] = str(exc)
+            return "launch-error"
+    if entry["status"] < 0:
+        return "signal"
+    if stage.endswith("compile") and entry["status"]:
+        return "rejected"
+    if stage.endswith("compile") and command[-2] == "-o":
+        if not os.access(directory / command[-1], os.X_OK):
+            return "missing-output"
+    return None
+
+
+def compare(args, directory, filename, mode, trace):
+    parse = mode == "parse"
+    ref = [args.cc, "-std=gnu11", "-O1", filename]
+    ncc = [args.ncc, filename]
+    if parse:
+        ref += ["-fsyntax-only"]
+        ncc += ["--print-syntax-tree"]
+    else:
+        ref += ["-fsanitize=undefined", "-fno-sanitize-recover=undefined", "-o", "ref"]
+        ncc += ["-o", "ncc"]
+    # Always compile both sides, even if one rejects the input.
+    ref_error = invoke(directory, "ref-compile", ref, args.timeout, trace)
+    ncc_error = invoke(directory, "ncc-compile", ncc, args.timeout, trace)
+    if ref_error:
+        return "reference-" + ref_error
+    if ncc_error:
+        return "ncc-" + ncc_error
+    if parse:
+        return "pass"
+
+    error = invoke(directory, "ref-run", ["./ref"], args.timeout, trace)
+    if b"runtime error:" in (directory / "ref-run.err").read_bytes():
+        return "reference-ub"
+    if error:
+        return "reference-run-" + error
+    error = invoke(directory, "ncc-run", ["./ncc"], args.timeout, trace)
+    if error:
+        return "ncc-run-" + error
+    if trace["ref-run"]["status"] != trace["ncc-run"]["status"]:
+        return "exit-mismatch"
+    for suffix in ("out", "err"):
+        if (directory / ("ref-run." + suffix)).read_bytes() != \
+                (directory / ("ncc-run." + suffix)).read_bytes():
+            return "std" + suffix + "-mismatch"
+    return "pass"
+
+
+def check_case(args, root, row):
+    filename, mode = row.split("\t")
+    seed, profile = Path(filename).stem.split("-", 1)
+    directory = root / Path(filename).stem
+    directory.mkdir()
+    (root / "sources" / filename).rename(directory / filename)
+    trace = {}
+    result = compare(args, directory, filename, mode, trace)
+    case = {"seed": int(seed), "profile": profile, "mode": mode, "result": result}
+    if result == "pass" and not args.keep:
+        shutil.rmtree(directory)
+    else:
+        report = dict(case, depth=args.depth, steps=trace)
+        (directory / "result.json").write_text(json.dumps(report, indent=2) + "\n")
+    return case
+
+
+def main():
+    args = options()
+    if args.out:
+        root = args.out.resolve()
+        root.mkdir(parents=True, exist_ok=False)
+    else:
+        base = ROOT / "fuzz/results"
+        base.mkdir(parents=True, exist_ok=True)
+        root = Path(tempfile.mkdtemp(prefix=datetime.now().strftime("%Y%m%d-%H%M%S-"), dir=base))
+    print(f"seed={args.seed} count={args.count} profile={args.profile} ref={args.cc}", flush=True)
+    print(f"Results: {root}", flush=True)
+    # Cap accidental runaway output and avoid core dumps from crashing cases.
+    for kind, limit in ((resource.RLIMIT_CORE, 0), (resource.RLIMIT_FSIZE, 16 << 20)):
+        soft, hard = resource.getrlimit(kind)
+        resource.setrlimit(kind, (limit if soft < 0 else min(limit, soft), hard))
+    gen = [args.generator, "--count", str(args.count), "--seed", str(args.seed),
+           "--profile", args.profile, "--depth", str(args.depth), "--out", root / "sources"]
+    batch = subprocess.run(gen, stdout=subprocess.PIPE, text=True)
+    if batch.returncode:
+        return 2
+    rows = batch.stdout.splitlines()
+    if len(rows) != args.count:
+        raise SystemExit("incomplete generator manifest")
+    totals, modes, groups = Counter(), Counter(), Counter()
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool, (root / "cases.jsonl").open("w") as log:
+        for i, case in enumerate(pool.map(lambda row: check_case(args, root, row), rows), 1):
+            result = case["result"]
+            totals[result] += 1
+            groups[case["profile"]] += 1
+            if result == "pass":
+                modes[case["mode"]] += 1
+            else:
+                print(f"{result}: seed={case['seed']} profile={case['profile']}", flush=True)
+            log.write(json.dumps(case) + "\n")
+            if i % 100 == 0:
+                print(f"{i}/{args.count}  {dict(totals)}", flush=True)
+                log.flush()
+    (root / "sources").rmdir()
+    summary = {"options": vars(args), "results": totals, "passed": modes, "profiles": groups}
+    (root / "summary.json").write_text(json.dumps(summary, default=str, indent=2) + "\n")
+    print(f"Passed {totals['pass']}/{args.count} (run={modes['run']}, parse={modes['parse']})")
+    return int(totals["pass"] != args.count)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
