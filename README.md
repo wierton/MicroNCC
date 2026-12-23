@@ -6,7 +6,7 @@ MicroNCC 是一个用 C 编写的实验性编译器。默认目标是 Linux x86-
 
 ## 快速开始
 
-在 Linux x86-64 上准备 GCC、GNU Make 4.3 及以上版本、Python 3 和 GNU coreutils。
+在 Linux x86-64 上准备 GCC、GNU Make 4.3 及以上版本、Python 3.7 及以上版本和 GNU coreutils。
 仓库已包含 Flex 和 Bison 生成的源码。只有重新生成词法和语法分析器时才需要安装这两个工具。
 
 ```sh
@@ -75,10 +75,14 @@ echo $?    # 42
 ## 开发和测试
 
 ```sh
-make check             # 运行原生程序和预处理器回归测试
+make check             # 运行全部自动化测试
 make regen-parser      # 修改 front/lexical.l 或 front/syntax.y 后执行
 make clean             # 清理 build/ 和 ncc
 ```
+
+`make check` 覆盖宏展开和条件编译、错误诊断、AST 生成、ELF 结构和原生程序执行。
+整数差分测试使用固定种子生成 73 组输入，对每组比较 24 个表达式的完整 32 位结果。
+测试单独用 GCC 编译同一份源码作为参照。只运行差分测试可用 `python3 test/check.py Differential`。
 
 - [front/](front/) 包含预处理器、词法和语法分析器、AST 及语义检查。构建时使用 Python 3 更新 AST 元数据。
 - [x86/](x86/) 负责指令编码、函数调用、控制流、输出和 ELF64 文件生成。

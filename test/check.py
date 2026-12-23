@@ -1,6 +1,7 @@
 """End-to-end checks for the compiler, isolated from the checkout."""
 import os
 from pathlib import Path
+import random
 import struct
 import subprocess
 import sys
@@ -32,6 +33,58 @@ class CompilerTest(unittest.TestCase):
     def preprocess(self, source):
         self.src.write_text(source + "\n")
         return self.invoke(NCC, "-E", self.src).stdout.decode().strip()
+
+
+class Differential(CompilerTest):
+    def compare(self, source, expressions, samples):
+        self.src.write_text(source)
+        reference = self.work / "reference"
+        self.invoke("gcc", "-std=c11", "-O0", "-fno-builtin", self.src, "-o", reference)
+        self.invoke(NCC, self.src)
+        count = len(expressions) * len(samples)
+        output = []
+        for exe in (reference, self.exe):
+            data = self.invoke(exe).stdout
+            self.assertEqual(len(data), count * 4)
+            output.append(struct.unpack(f"<{count}I", data))
+        for i, (expected, actual) in enumerate(zip(*output)):
+            row, col = divmod(i, len(expressions))
+            with self.subTest(inputs=samples[row], expression=expressions[col]):
+                self.assertEqual(actual, expected)
+
+    def check_arithmetic(self, kind, samples, extra):
+        expressions = [f"a {op} b" for op in
+                       "+ - * / % | ^ & < <= == != > >= && ||".split()]
+        expressions += ["~a", "!b", "a ? b : 17", "a + b * 3", "a < b ? a : b"] + extra
+        source = """int putchar(int c);
+void dump(unsigned int x) {
+    putchar(x & 255);
+    putchar((x >> 8) & 255);
+    putchar((x >> 16) & 255);
+    putchar((x >> 24) & 255);
+}
+"""
+        source += f"void calculate({kind} a, {kind} b) {{\n"
+        source += "".join(f"    dump({expr});\n" for expr in expressions)
+        source += "}\nint main(void) {\n"
+        source += "".join(f"    calculate({a}, {b});\n" for a, b in samples)
+        source += "    return 0;\n}\n"
+        self.compare(source, expressions, samples)
+
+    def test_signed(self):
+        # Bound products to INT_MAX and keep divisors nonzero.
+        rng = random.Random(311)
+        samples = [(0, 1), (1, 1), (-13, 5), (13, -5), (-13, -5)]
+        samples += [(rng.randint(-32000, 32000), rng.choice((-1, 1)) * rng.randint(1, 32000))
+                    for _ in range(32)]
+        self.check_arithmetic("int", samples, ["-a", "(a & 255) << 17", "(a & 65535) >> 5"])
+
+    def test_unsigned(self):
+        rng = random.Random(947)
+        samples = [(0, 1), (1, 1), (0xffffffff, 2), (0x80000000, 0xffffffff)]
+        samples += [(rng.getrandbits(32), rng.randint(1, 0xffffffff)) for _ in range(32)]
+        literals = [(f"{a}U", f"{b}U") for a, b in samples]
+        self.check_arithmetic("unsigned int", literals, ["-a", "a << (b & 31)", "a >> (b & 31)"])
 
 
 class Driver(CompilerTest):
