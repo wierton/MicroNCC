@@ -314,6 +314,9 @@ void construct_type_relations() {
 	type_relations[BT_INT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE;
 	type_relations[BT_FLOAT][BT_FLOAT] |= TR_ASSIGN | TR_ADD_SUB | TR_MUL_DIV | TR_RELOP | TR_LOGIC | TR_LESS_ACCURATE | TR_MORE_ACCURATE;
 
+	type_relations[BT_POINTER][BT_POINTER] = TR_RELOP | TR_LOGIC;
+	type_relations[BT_POINTER][BT_INT] = TR_RELOP | TR_LOGIC;
+	type_relations[BT_INT][BT_POINTER] = TR_RELOP | TR_LOGIC;
 	type_relations[BT_POINTER][BT_FUNCTION] = TR_ASSIGN | TR_RELOP | TR_LOGIC;
 	type_relations[BT_FUNCTION][BT_POINTER] = TR_RELOP | TR_LOGIC;
 }

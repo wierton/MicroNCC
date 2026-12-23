@@ -1,5 +1,6 @@
 #ifndef NCC_STDIO_H
 #define NCC_STDIO_H
+#include <stddef.h>
 #define EOF (-1)
 int printf(const char *format, ...);
 int puts(const char *s);

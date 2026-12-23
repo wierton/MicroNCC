@@ -60,6 +60,24 @@ int main(void) {
         self.invoke("gcc", self.src, "-o", "reference")
         self.assertEqual(self.invoke(self.exe).stdout, self.invoke(self.work / "reference").stdout)
 
+    def test_standard_types_and_allocation(self):
+        self.src.write_text(r'''#include <stdlib.h>
+#include <limits.h>
+#include <stdint.h>
+#include <stdio.h>
+int main(void) {
+    uint64_t n = UINT64_MAX;
+    int32_t i = INT_MAX;
+    void *p = calloc(2, 16);
+    if (!p || p == NULL) return EXIT_FAILURE;
+    printf("%llu %d\n", n, i);
+    free(p);
+    return EXIT_SUCCESS;
+}
+''')
+        self.assertEqual(self.invoke(NCC, self.src).stderr, b"")
+        self.assertEqual(self.invoke(self.exe).stdout, b"18446744073709551615 2147483647\n")
+
     def test_archive(self):
         lib = self.work / "library with spaces"
         lib.mkdir()

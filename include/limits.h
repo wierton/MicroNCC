@@ -1,0 +1,10 @@
+#ifndef NCC_LIMITS_H
+#define NCC_LIMITS_H
+#define CHAR_BIT 8
+#define INT_MAX 2147483647
+#define INT_MIN (-INT_MAX - 1)
+#define UINT_MAX 4294967295U
+#define LLONG_MAX 9223372036854775807LL
+#define LLONG_MIN (-LLONG_MAX - 1LL)
+#define ULLONG_MAX (~0ULL)
+#endif

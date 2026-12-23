@@ -220,7 +220,7 @@ double              {YY_RETURN(node_type(DOUBLE, BT_FLOAT64, CT_DOUBLE));}
 enum                {YY_RETURN(node_sym(ENUM));}
 union               {YY_RETURN(node_sym(UNION));}
 struct              {YY_RETURN(node_sym(STRUCT));}
-NULL                {YY_RETURN(node_sym(NIL));}
+NULL                {YY_RETURN(node_reg(ID));}
 
 if                  {YY_RETURN(node_sym(IF));}
 else                {YY_RETURN(node_sym(ELSE));}

@@ -2065,7 +2065,8 @@ void analyse_exp_is_arithmetic_not(node_t *root) {
 
 /*  !a */
 void analyse_exp_is_logic_not(node_t *root) {
-	analyse_unary_operator(root, TR_LOGIC);
+	if (!analyse_unary_operator(root, TR_LOGIC))
+		root->dt = convert_btype_to_pointer(BT_INT32);
 }
 
 /*  sizeof(a) */

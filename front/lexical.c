@@ -1536,7 +1536,7 @@ YY_RULE_SETUP
 case 82:
 YY_RULE_SETUP
 #line 223 "front/lexical.l"
-{YY_RETURN(node_sym(NIL));}
+{YY_RETURN(node_reg(ID));}
 	YY_BREAK
 case 83:
 YY_RULE_SETUP
