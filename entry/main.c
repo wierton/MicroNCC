@@ -65,6 +65,7 @@ static struct {
 	[CmdNoSemanticAnalysis] = {NULL, "no-semantic-analysis"},
 	[CmdObject]             = {"c", NULL},
 	[CmdOutput]             = {"o:", NULL},
+	[CmdMipsBigEndian]      = {NULL, "mips-be"},
 	[CmdMipsTarget]         = {NULL, "mips"},
 
 	/*----------*/
@@ -97,7 +98,8 @@ static void print_help_information(void) {
 	     "  --print-syntax-tree     Print AST without generating code\n"
 	     "  --print-reduce-step     Trace parser reductions\n"
 	     "  --no-semantic-analysis  Parse only\n"
-	     "  --mips                  Emit a Linux MIPS32r2 little-endian executable");
+	     "  --mips                  Emit a Linux MIPS32r2 little-endian executable\n"
+	     "  --mips-be               Emit a Linux MIPS32r2 big-endian executable");
 }
 
 static void parse_arguments(int argc, char **argv) {
@@ -141,6 +143,10 @@ static void parse_arguments(int argc, char **argv) {
 			else if (++i < argc) cmd_args[j].value = argv[i];
 			else loge("-o requires a filename\n");
 		}
+	}
+	if (get_cmd_onoff(CmdMipsBigEndian)) {
+		if (get_cmd_onoff(CmdMipsTarget)) loge("choose either --mips or --mips-be\n");
+		cmd_args[CmdMipsTarget].onoff = true;
 	}
 	if (get_cmd_onoff(CmdHelp)) {
 		print_help_information();

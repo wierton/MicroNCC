@@ -1100,8 +1100,26 @@ void tokenize_from_string(const char *string) {
 	yylex_destroy();
 }
 
+static void define_target_flag(char *name) {
+	macro_t *macro = zalloc(sizeof(*macro));
+	macro->id = name;
+	macro->bt = MacroNormal;
+	macro->mtlen = 1;
+	macro->mt = zalloc(sizeof(*macro->mt));
+	node_t *one = new_node();
+	one->token = NUM;
+	one->dt = convert_btype_to_pointer(BT_INT);
+	VAL_OF(one).i32 = 1;
+	macro->mt[0] = (macro_token_t){.mtt = MacroTokenCommon, .raw_s = "1", .pnd = one};
+	hash_push(&macro_buffer, name, strlen(name), macro);
+}
+
 int init_macro() {
 	hash_init(&macro_buffer);
+	if (get_cmd_onoff(CmdMipsTarget)) {
+		define_target_flag("__mips__");
+		define_target_flag(get_cmd_onoff(CmdMipsBigEndian) ? "__MIPSEB__" : "__MIPSEL__");
+	}
 	vector_init(&cond_buffer, sizeof(conditional_t));
 	token_queue_ptr = malloc(sizeof(queue_t));
 	queue_init(token_queue_ptr, sizeof(buffered_token_t));

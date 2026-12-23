@@ -300,6 +300,27 @@ class Driver(CompilerTest):
         self.invoke("gcc", obj, "-o", self.exe)
         self.assertEqual(self.invoke(self.exe).stdout, b"42 ok\n")
 
+    def test_mips_elf(self):
+        self.src.write_text("int main(void) { return 42; }")
+        for flag, order, data in (("--mips", "<", 1), ("--mips-be", ">", 2)):
+            self.invoke(NCC, flag, self.src)
+            image = self.exe.read_bytes()
+            header = struct.unpack_from(order + "16sHHIIIIIHHHHHH", image)
+            self.assertEqual(header[0][:7], b"\x7fELF\x01" + bytes([data, 1]))
+            self.assertEqual(header[1:4], (2, 8, 1))
+            entry, offset = header[4:6]
+            self.assertEqual(header[7] & 0xf000f000, 0x70001000)
+            self.assertEqual(header[9:11], (32, 2))
+            kind, start, addr, _, size, memory, flags, align = struct.unpack_from(
+                order + "8I", image, offset)
+            self.assertEqual((kind, flags, start + size), (1, 5, len(image)))
+            self.assertEqual(addr % align, start % align)
+            self.assertTrue(addr <= entry < addr + size <= addr + memory)
+            self.assertEqual(struct.unpack_from(order + "I", image, offset + 32)[0], 0x6474e551)
+        for args in (["-c"], ["-lc"], ["--mips-be"]):
+            self.invoke(NCC, "--mips", *args, self.src, fails=True)
+            self.assertEqual(self.exe.read_bytes(), image)
+
     def test_elf(self):
         self.src.write_text("int main(void) { return 42; }\n")
         self.invoke(NCC, self.src)

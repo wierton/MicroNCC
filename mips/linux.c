@@ -55,29 +55,32 @@ void mips_output_builtin(bool newline) {
 
 void mips_write_linux(const char *path) {
 	enum { PAGE = 4096, BASE = TEXT_BASE - PAGE };
-	if (mips_text.size >= 0x10000000u - TEXT_BASE) loge("mipsel: image too large\n");
+	if (mips_text.size >= 0x10000000u - TEXT_BASE) loge("mips: image too large\n");
 	struct {
 		Elf32_Ehdr elf;
 		Elf32_Phdr ph[2];
 		uint8_t padding[PAGE - sizeof(Elf32_Ehdr) - 2 * sizeof(Elf32_Phdr)];
-	} h = {.elf = {.e_ident = {ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3, ELFCLASS32, ELFDATA2LSB,
+	} h = {.elf = {.e_ident = {ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3, ELFCLASS32,
+	                           get_cmd_onoff(CmdMipsBigEndian) ? ELFDATA2MSB : ELFDATA2LSB,
 	                           EV_CURRENT},
-	               .e_type = ET_EXEC,
-	               .e_machine = EM_MIPS,
-	               .e_version = EV_CURRENT,
-	               .e_entry = TEXT_BASE,
-	               .e_phoff = sizeof(Elf32_Ehdr),
-	               .e_flags = EF_MIPS_ARCH_32R2 | EF_MIPS_NOREORDER | 0x1000, // O32
-	               .e_ehsize = sizeof(Elf32_Ehdr),
-	               .e_phentsize = sizeof(Elf32_Phdr),
-	               .e_phnum = 2},
-	       .ph = {{.p_type = PT_LOAD,
-	               .p_flags = PF_R | PF_X,
-	               .p_vaddr = BASE,
-	               .p_paddr = BASE,
-	               .p_align = PAGE,
-	               .p_filesz = PAGE + mips_text.size,
-	               .p_memsz = PAGE + mips_text.size},
-	              {.p_type = PT_GNU_STACK, .p_flags = PF_R | PF_W, .p_align = 8}}};
+	               .e_type = target16(ET_EXEC),
+	               .e_machine = target16(EM_MIPS),
+	               .e_version = target32(EV_CURRENT),
+	               .e_entry = target32(TEXT_BASE),
+	               .e_phoff = target32(sizeof(Elf32_Ehdr)),
+	               .e_flags = target32(EF_MIPS_ARCH_32R2 | EF_MIPS_NOREORDER | 0x1000), // O32
+	               .e_ehsize = target16(sizeof(Elf32_Ehdr)),
+	               .e_phentsize = target16(sizeof(Elf32_Phdr)),
+	               .e_phnum = target16(2)},
+	       .ph = {{.p_type = target32(PT_LOAD),
+	               .p_flags = target32(PF_R | PF_X),
+	               .p_vaddr = target32(BASE),
+	               .p_paddr = target32(BASE),
+	               .p_align = target32(PAGE),
+	               .p_filesz = target32(PAGE + mips_text.size),
+	               .p_memsz = target32(PAGE + mips_text.size)},
+	              {.p_type = target32(PT_GNU_STACK),
+	               .p_flags = target32(PF_R | PF_W),
+	               .p_align = target32(8)}}};
 	write_image(path, &h, sizeof h, &mips_text);
 }

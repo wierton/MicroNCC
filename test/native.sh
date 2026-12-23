@@ -5,9 +5,10 @@ dir=$(mktemp -d build/native.XXXXXX)
 trap 'rm -rf "$dir"' EXIT
 
 runner=${1:-}
+target=${2:---mips}
 compile() {
     if [ -n "$runner" ]; then
-        ./ncc --mips "$@"
+        ./ncc "$target" "$@"
     else
         ./ncc "$@"
     fi
@@ -171,3 +172,30 @@ done:
     return twice(total);
 }
 C
+
+if [ -n "$runner" ]; then
+    cat >"$dir/abi.c" <<'C'
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+int main(int argc, char **argv) {
+#if __MIPSEB__
+    puts("big");
+#elif __MIPSEL__
+    puts("little");
+#endif
+    return argc + sizeof(argv) + sizeof(size_t) + sizeof(ptrdiff_t) + sizeof(uintptr_t);
+}
+C
+    compile "$dir/abi.c" -o "$dir/abi"
+    actual=0
+    execute "$dir/abi" a b >"$dir/actual" || actual=$?
+    [ "$actual" -eq 19 ]
+    if [ "$target" = --mips-be ]; then
+        echo big >"$dir/expected"
+    else
+        echo little >"$dir/expected"
+    fi
+    cmp "$dir/expected" "$dir/actual"
+    echo "PASS O32 arguments, widths and byte order"
+fi

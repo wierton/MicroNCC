@@ -16,7 +16,7 @@ typedef struct {
 
 static int bind_local(const char *name) {
 	int slot = 4 * (int)vector_size(&locals) + 4;
-	if (slot > 32760) loge("mipsel: stack frame too large\n");
+	if (slot > 32760) loge("mips: stack frame too large\n");
 	vector_push(&locals, &name);
 	// Reuse slots after leaving each lexical scope.
 	if (slot > frame_size) frame_size = slot;
@@ -129,7 +129,7 @@ static void function(node_t *fn) {
 	move_reg(V0, ZERO);
 	emit_return();
 	int16_t offset = -((frame_size + 7) & ~7);
-	memcpy((char *)mips_text.p + frame, &offset, 2);
+	patch_immediate(frame, offset);
 }
 
 static void resolve_calls(void) {
@@ -152,7 +152,7 @@ static void resolve_calls(void) {
 			reject(c->origin, "wrong argument count for '%s'\n", c->name);
 		if (!i && defs[j].arity != 0 && defs[j].arity != 2)
 			reject(c->origin, "expected main(void) or main(int, char **)\n");
-		uint32_t jal = (3u << 26) | ((TEXT_BASE + defs[j].position) >> 2);
+		uint32_t jal = target32((3u << 26) | ((TEXT_BASE + defs[j].position) >> 2));
 		memcpy((char *)mips_text.p + c->position, &jal, 4);
 	}
 }

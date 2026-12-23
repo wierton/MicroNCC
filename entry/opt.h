@@ -9,6 +9,7 @@ enum {
 	CmdOutput,
 	CmdObject,
 	CmdMipsTarget,
+	CmdMipsBigEndian,
 /* declare your own opt here
  */
 	CmdHelp,

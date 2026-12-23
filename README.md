@@ -1,7 +1,7 @@
 # MicroNCC
 
 MicroNCC 是一个用 C 编写的实验性编译器。默认目标是 Linux x86-64。
-`ncc` 读取单个 C 源文件，完成预处理、语法和语义分析，直接生成可执行的 ELF64 文件。
+`ncc` 读取单个 C 源文件，完成预处理、语法和语义分析，直接生成 x86-64 ELF64 或 MIPS32 ELF32 可执行文件。
 机器码和 ELF 目标文件由 MicroNCC 生成。独立程序直接输出可执行文件，使用系统库时由 GNU `ld` 完成链接。
 
 ## 快速开始
@@ -31,6 +31,35 @@ file build/hello
 
 省略 `-o` 时，输出文件为当前目录的 `a.out`。用 `make run TESTCASE=path/to/main.c`
 可以替换默认示例。若程序返回非零状态，Make 会报告运行失败。要检查返回值，可单独执行程序后运行 `echo $?`。
+
+## MIPS32 和 QEMU 用户态
+
+安装 Ubuntu/Debian 的 `qemu-user` 即可运行两种字节序的程序。NCC 直接生成静态 ELF32，
+编译时无需交叉工具链，运行时无需 MIPS 系统镜像或动态加载器。
+
+| 目标 | 编译选项 | 运行示例 | 回归测试 |
+| --- | --- | --- | --- |
+| 小端 | `--mips` | `make run-mips` | `make check-mips` |
+| 大端 | `--mips-be` | `make run-mips-be` | `make check-mips-be` |
+
+```sh
+make -j
+./ncc --mips test/native.c -o build/hello-le
+qemu-mipsel build/hello-le
+./ncc --mips-be test/native.c -o build/hello-be
+qemu-mips build/hello-be
+make fuzz-mips COUNT=500 DEPTH=5 SEED=0 JOBS=8
+make fuzz-mips-be COUNT=500 DEPTH=5 SEED=500 JOBS=8
+```
+
+可以用 `TESTCASE` 更换示例，用 `QEMU_MIPSEL` 和 `QEMU_MIPS` 指定模拟器路径。
+两个差分目标使用 `freestanding` 样例，将 QEMU 的输出和退出码与本机参考程序对比。
+
+后端使用 Linux MIPS32r2 O32 调用约定，支持 32 位整数、指针传参、局部变量、递归、
+分支、循环、switch 和 goto。前四个参数用寄存器，其余走栈。预定义 `__mips__`
+和对应的 `__MIPSEL__` 或 `__MIPSEB__`。程序入口调用 main，再用 Linux 系统调用退出。
+内置 `puts` 和 `putchar`。暂不支持通用 libc 链接、`printf`、全局变量、64 位整数运算、
+内联汇编或 `-c`。下文的系统库链接说明适用于默认 x86-64 目标。
 
 ## 标准头文件和系统库
 

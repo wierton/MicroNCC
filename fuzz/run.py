@@ -34,7 +34,9 @@ def options():
     parser.add_argument("--jobs", "-j", type=positive, default=min(4, os.cpu_count() or 1))
     parser.add_argument("--timeout", type=positive, default=5, help="seconds per process")
     parser.add_argument("--cc", default="gcc", help="reference compiler, e.g. gcc or clang")
-    parser.add_argument("--qemu-mipsel", metavar="PATH", help="run NCC Linux O32 outputs under qemu-user")
+    targets = parser.add_mutually_exclusive_group()
+    targets.add_argument("--qemu-mipsel", metavar="PATH", help="run little-endian O32 outputs")
+    targets.add_argument("--qemu-mips", metavar="PATH", help="run big-endian O32 outputs")
     parser.add_argument("--ncc", type=Path, default=ROOT / "ncc")
     parser.add_argument("--generator", type=Path, default=ROOT / "build/fuzz-gen")
     parser.add_argument("--profile", default="all")
@@ -44,11 +46,12 @@ def options():
     args = parser.parse_args()
     if args.profile == "ncc-asm":
         parser.error("ncc-asm is NCC-only; use make fuzz-coverage")
-    if args.qemu_mipsel:
-        path = shutil.which(args.qemu_mipsel)
+    args.emulator = args.qemu_mipsel or args.qemu_mips
+    if args.emulator:
+        path = shutil.which(args.emulator)
         if not path:
-            parser.error("qemu-mipsel not found")
-        args.qemu_mipsel = str(Path(path).absolute())
+            parser.error(f"emulator not found: {args.emulator}")
+        args.emulator = str(Path(path).absolute())
     args.cc = shutil.which(args.cc)
     if not args.cc:
         parser.error("reference compiler not found")
@@ -91,8 +94,10 @@ def invoke(directory, stage, command, timeout, trace):
 def compare(args, directory, filename, mode, trace):
     parse = mode == "parse"
     ref = [args.cc, "-std=gnu11", "-O1", filename]
-    emulator = getattr(args, "qemu_mipsel", None)
-    ncc = [args.ncc, "--mips", filename] if emulator else [args.ncc, filename]
+    emulator = getattr(args, "emulator", None)
+    ncc = [args.ncc, filename]
+    if emulator:
+        ncc.insert(1, "--mips-be" if args.qemu_mips else "--mips")
     if parse:
         ref += ["-fsyntax-only", "-Wno-implicit-int"]
         ncc += ["--print-syntax-tree"]

@@ -3,6 +3,15 @@ $(eval $(call make_common_rules,mips,))
 $(mips_OBJS): | front/ast.h front/syntax.h
 
 QEMU_MIPSEL ?= qemu-mipsel
+QEMU_MIPS ?= qemu-mips
+.PHONY: run-mips-be check-mips-be
+run-mips-be: $(COMPILER)
+	@./$(COMPILER) --mips-be $(TESTCASE) -o $(OBJ_DIR)/mips-be.out
+	@$(QEMU_MIPS) $(OBJ_DIR)/mips-be.out
+
+check-mips-be: $(COMPILER)
+	@./test/native.sh "$(QEMU_MIPS)" --mips-be
+
 .PHONY: run-mips check-mips fuzz-mips
 run-mips: $(COMPILER)
 	@./$(COMPILER) --mips $(TESTCASE) -o $(OBJ_DIR)/mips.out
@@ -11,7 +20,10 @@ run-mips: $(COMPILER)
 check-mips: $(COMPILER)
 	@./test/native.sh "$(QEMU_MIPSEL)"
 
-fuzz-mips: $(COMPILER) $(OBJ_DIR)/fuzz-gen
+.PHONY: fuzz-mips-be
+fuzz-mips: emulator = --qemu-mipsel "$(QEMU_MIPSEL)"
+fuzz-mips-be: emulator = --qemu-mips "$(QEMU_MIPS)"
+fuzz-mips fuzz-mips-be: $(COMPILER) $(OBJ_DIR)/fuzz-gen
 	@$(PYTHON) fuzz/run.py $(COUNT) --jobs $(JOBS) --cc "$(REF_CC)" \
-		--profile freestanding --qemu-mipsel "$(QEMU_MIPSEL)" \
+		--profile freestanding $(emulator) \
 		--depth $(DEPTH) $(if $(SEED),--seed $(SEED))
