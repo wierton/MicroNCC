@@ -82,7 +82,7 @@ def compare(args, directory, filename, mode, trace):
     ref = [args.cc, "-std=gnu11", "-O1", filename]
     ncc = [args.ncc, filename]
     if parse:
-        ref += ["-fsyntax-only"]
+        ref += ["-fsyntax-only", "-Wno-implicit-int"]
         ncc += ["--print-syntax-tree"]
     else:
         ref += ["-fsanitize=undefined", "-fno-sanitize-recover=undefined", "-o", "ref"]
