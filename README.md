@@ -120,6 +120,20 @@ int main(void) { return TWICE(BASE); }
 echo $?    # 42
 ```
 
+## 随机差分测试
+
+在仓库根目录用 C++17 编译独立生成器，或直接指定测试次数。自动对比需要参考编译器的 UBSan 运行库。
+
+```sh
+make fuzz-gen
+./build/fuzz-gen --seed 23 > build/example.c
+make fuzz COUNT=1000 PROFILE=run JOBS=8
+./fuzz/run.sh 100 --seed 0
+make fuzz-coverage
+```
+
+默认轮换可执行程序与前端语法用例，两者分别统计。详见 [生成器、复现和覆盖率说明](fuzz/README.md)。
+
 ## 开发和测试
 
 ```sh

@@ -1,0 +1,72 @@
+# MicroNCC 随机差分测试
+
+在仓库根目录执行以下命令。生成器使用 C++17 标准库，单独构建不需要 Python、
+NCC 或外部生成器。自动对比使用 Python 3、GCC 或 Clang，以及参考编译器对应的 UBSan 运行库。
+
+```sh
+make fuzz-gen
+./build/fuzz-gen --seed 23 > build/example.c
+./build/fuzz-gen --seed 23 --count 100 --out build/examples
+```
+
+单例写到标准输出。批量模式要求一个尚不存在的目录，每个程序一个 C 文件，
+标准输出逐行列出文件名和检查方式。用 `./build/fuzz-gen --help` 查看选项。
+
+## 生成、编译和对比
+
+```sh
+make fuzz COUNT=1000 SEED=0 JOBS=8
+make fuzz COUNT=1000 PROFILE=run REF_CC=clang
+./fuzz/run.sh 100 --seed 42 -j 4 --depth 4 --keep
+```
+
+`COUNT` 是生成的程序数。省略种子时脚本会随机选择并打印首个种子。第 i 个程序
+使用首个种子加 i（从 0 开始）。同一生成器版本、编译环境、具体类别、种子和深度可以
+复现源码，不受任务调度顺序影响。`--depth` 控制随机表达式的扩展深度，范围 1 到 5。
+
+| 类别 | 选择方式 | 检查内容 |
+| --- | --- | --- |
+| 全部通用样例 | `all`，默认 | 按种子轮换以下 11 类 |
+| 可执行样例 | `run` | `integer`、`signed`、`wide`、`control`、`calls`、`macros`、`libc`、`freestanding` |
+| 前端样例 | `parse` | `records`、`declarators`、`extensions` |
+
+具体类别也可直接传给 `--profile` 或 `PROFILE`。需要每个样例都执行时用 `run`。
+例如固定生成控制流程序并用 GCC 对比。
+
+```sh
+./fuzz/run.sh 500 --profile control --seed 0 --cc gcc --timeout 5 -j 8
+```
+
+- 运行样例分别由 NCC 和参考编译器编译，逐字节比较标准输出、标准错误及退出状态。程序可以合法返回非零值。
+- 前端样例用 NCC 的 `--print-syntax-tree` 和参考编译器的 `-fsyntax-only` 检查有效输入是否都能通过，单独统计。包含函数指针、数组、位域、指定初始化、旧式函数声明、语句表达式和内联汇编等。
+- 生成器跟踪作用域内已初始化的变量和可调用的函数。递归深度、循环计数、移位量和有符号运算范围受限。函数实参只生成无副作用的表达式，更新操作由语句、逗号或短路运算排序。
+- 参考程序用 `-std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover=undefined` 编译。UBSan 报错归为 `reference-ub`，停止该例的运行对比。UBSan 不能证明程序不存在未定义行为。
+- 编译失败、异常信号、超时和差分不一致都会让批次非零退出。默认每个进程限时 5 秒，运行目录相互隔离。脚本会执行生成的本机代码，没有提供安全沙箱。
+
+## 定位差异
+
+每个批次默认写入 `fuzz/results/` 下的独立目录，或用 `--out` 指定新目录。
+`summary.json` 记录参数、类别分布和汇总，`cases.jsonl` 每行对应一例。
+`unique_shapes` 是归一化标识符、字面量和排版后的记号序列去重数，只衡量文本结构多样性。
+
+默认只保留失败样例的源码、可用的二进制、各阶段的 `.out` 和 `.err` 以及记录命令与状态的
+`result.json`。`--keep` 同时保留成功样例。复现时使用失败记录里的类别、种子和深度。
+
+```sh
+./fuzz/run.sh 1 --seed 23 --profile control --depth 3 --keep
+./build/fuzz-gen --seed 23 --profile control --depth 3 > build/repro.c
+```
+
+## 验证生成器
+
+```sh
+make fuzz-check
+make fuzz-coverage
+```
+
+`fuzz-check` 测试批量与单例复现、参数边界、差异保留和 UBSan 分类。
+`fuzz-coverage` 在 `build/trace/` 单独构建开启 Bison 追踪的 NCC，按
+`front/syntax.y` 的行号核对实际归约。只统计源码语法分支，排除错误恢复、
+内部类型转换和坏节点。先运行 110 个通用样例，再加入 1 个 `ncc-asm` 专用样例。
+NCC 的汇编 clobber 操作数允许字符串后接表达式，GCC 不接受这种写法，因此这个样例
+只用于归约检查。语法覆盖不代表所有语义组合或机器码路径都已经测试。
