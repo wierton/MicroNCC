@@ -49,6 +49,29 @@ file build/hello
 ./ncc --help
 ```
 
+## 条件编译示例
+
+把下面的代码保存为 `build/answer.c`。`#if` 支持整数表达式、宏展开、`defined` 和短路求值。
+可以嵌套使用 `#ifdef`、`#ifndef`、`#elif`、`#else` 和 `#endif`。
+
+```c
+#define BASE (20 + 1)
+#define TWICE(x) ((x) + (x))
+
+#if defined(BASE) && TWICE(BASE) == 42
+int main(void) { return TWICE(BASE); }
+#else
+#error unexpected value
+#endif
+```
+
+```sh
+./ncc -E build/answer.c
+./ncc build/answer.c -o build/answer
+./build/answer
+echo $?    # 42
+```
+
 ## 开发和测试
 
 ```sh

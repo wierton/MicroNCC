@@ -821,113 +821,72 @@ char *macro_format(macro_t *macro) {
 	return buf;
 }
 
-int skip_branch() {
-	int lexval = -1;
-	do {
-		lexval = swallow_blank_and_newline();
-	}while(lexval > 0
-		&& lexval != MACRO_ELIF
-		&& lexval != MACRO_ELSE
-		&& lexval != MACRO_ENDIF);
-	return lexval;
+typedef struct {
+	bool taken;
+	bool saw_else;
+} conditional_t;
+
+static void end_directive(void) {
+	int t = swallow_space();
+	if (t && t != NEWLINE) loge("unexpected token after conditional directive\n");
 }
 
-int preprocessor_ifdef() {
-	int lexval = swallow_space();
-	if(lexval != ID) {
-		report_error("expected identifer here");
-		// default: false
-		lexval = skip_branch();
-	}else{
-		char *id = yylval.pnd->id;
-		logd2("ifdef %s\n", id);
-		if(find_macro_by_id(id)) {
-			int cond = 1;
-			vector_push(&cond_buffer, &cond);
-			lexval = swallow_blank_and_newline();
-		}else{
-			logd2("ifdef failed: %s\n", id);
-			lexval = skip_branch();
+// In inactive regions only nesting matters. Do not expand tokens, define
+// macros or evaluate expressions in skipped groups.
+static int skip_branch(void) {
+	int depth = 0;
+	for (;;) {
+		int t = next_token();
+		switch (t) {
+		case 0: loge("unterminated conditional directive\n");
+		case MACRO_IF:
+		case MACRO_IFDEF:
+		case MACRO_IFNDEF:
+			depth++;
+			break;
+		case MACRO_ENDIF:
+			if (!depth) return t;
+			depth--;
+			break;
+		case MACRO_ELSE:
+		case MACRO_ELIF:
+			if (!depth) return t;
+			break;
 		}
 	}
-	logd2("ifdef return token %s\n", token_format(lexval));
-	return lexval;
 }
 
-int preprocessor_ifndef() {
-	int lexval = swallow_space();
-	if(lexval != ID) {
-		report_error("expected identifer here");
-		// default: false
-		lexval = skip_branch();
-	}else{
-		char *id = yylval.pnd->id;
-		logd2("ifndef %s\n", id);
-		if(!find_macro_by_id(id)) {
-			int cond = 1;
-			vector_push(&cond_buffer, &cond);
-			lexval = swallow_blank_and_newline();
-		}else{
-			logd2("ifndef failed: %s\n", id);
-			lexval = skip_branch();
+static int conditional(int directive) {
+	bool take;
+	if (directive == MACRO_IF || directive == MACRO_IFDEF || directive == MACRO_IFNDEF) {
+		if (directive == MACRO_IF) {
+			take = match_const_macro_exp();
+		} else {
+			if (swallow_space() != ID) loge("expected macro name in conditional directive\n");
+			take = (find_macro_by_id(yylval.pnd->id) != NULL) == (directive == MACRO_IFDEF);
+			end_directive();
 		}
+		conditional_t group = {take, false};
+		vector_push(&cond_buffer, &group);
+	} else {
+		conditional_t *group = vector_top(&cond_buffer);
+		if (!group) loge("unmatched conditional directive\n");
+		if (directive == MACRO_ENDIF) {
+			end_directive();
+			vector_pop(&cond_buffer);
+			return next_token();
+		}
+		if (group->saw_else) loge("unexpected branch after #else\n");
+		if (directive == MACRO_ELSE) {
+			end_directive();
+			group->saw_else = true;
+			take = !group->taken;
+		} else {
+			take = !group->taken && match_const_macro_exp();
+		}
+		group->taken |= take;
 	}
-	logd2("ifndef return token %s\n", token_format(lexval));
-	return lexval;
-}
-
-int preprocessor_if() {
-	int lexval = -1;
-	int cond = match_const_macro_exp();
-	vector_push(&cond_buffer, &cond);
-	if(cond) {
-		// do nothing
-		lexval = swallow_blank_and_newline();
-	}else{
-		lexval = skip_branch();
-	}
-	return lexval;
-}
-
-int preprocessor_elif() {
-	int lexval = -1;
-	int cond = *(bool*)vector_top(&cond_buffer);
-	if(cond) {
-		// skip this branch
-		lexval = skip_branch();
-	}else if((cond = match_const_macro_exp())){
-		// traverse this branch
-		lexval = swallow_blank_and_newline();
-		vector_push(&cond_buffer, &cond);
-	}else{
-		// skip
-		lexval = skip_branch();
-	}
-	return lexval;
-}
-
-int preprocessor_else() {
-	int lexval = -1;
-	int cond = *(bool *)vector_top(&cond_buffer);
-	if(cond) {
-		// skip this branch
-		do{
-			lexval = swallow_blank_and_newline();
-		}while(lexval > 0
-			&& lexval != MACRO_ELSE
-			&& lexval != MACRO_ENDIF);
-	}else{
-		// traverse this branch
-		lexval = swallow_blank_and_newline();
-	}
-	return lexval;
-}
-
-int preprocessor_endif() {
-	int lexval = -1;
-	vector_pop(&cond_buffer);
-	lexval = swallow_blank_and_newline();
-	return lexval;
+	return take ? next_token() : skip_branch();
 }
 
 int preprocessor_va_args() {
@@ -1016,12 +975,12 @@ int yy_judge(int lexval) {
 			break;
 	case MACRO_DEFINE: lexval = match_macro();         break;
 	case MACRO_UNDEF:  lexval = preprocessor_undef();  break;
-	case MACRO_IFDEF:  lexval = preprocessor_ifdef();  break;
-	case MACRO_IFNDEF: lexval = preprocessor_ifndef(); break;
-	case MACRO_IF:	   lexval = preprocessor_if();	   break;
-	case MACRO_ELIF:   lexval = preprocessor_elif();   break;
-	case MACRO_ELSE:   lexval = preprocessor_else();   break;
-	case MACRO_ENDIF:  lexval = preprocessor_endif();  break;
+	case MACRO_IFDEF:
+	case MACRO_IFNDEF:
+	case MACRO_IF:
+	case MACRO_ELIF:
+	case MACRO_ELSE:
+	case MACRO_ENDIF:  lexval = conditional(lexval); break;
 	case MACRO_INCLUDE:lexval = preprocessor_include();break;
 	case MACRO_WARNING:lexval = preprocessor_warning();break;
 	case MACRO_ERROR:  lexval = preprocessor_error();  break;
@@ -1073,6 +1032,7 @@ int yylex() {
 		}
 		lexval = yy_judge(lexval);
 	} while(yy_need_rejudge(lexval));
+	if (!lexval && vector_size(&cond_buffer)) loge("unterminated conditional directive\n");
 
 	logd2("return token:'%s', (%d@%s)\n", node_format(yylval.pnd), lexval, token_format(lexval));
 	return lexval;
@@ -1114,7 +1074,7 @@ void tokenize_from_string(const char *string) {
 
 int init_macro() {
 	hash_init(&macro_buffer);
-	vector_init(&cond_buffer, sizeof(bool));
+	vector_init(&cond_buffer, sizeof(conditional_t));
 	token_queue_ptr = malloc(sizeof(queue_t));
 	queue_init(token_queue_ptr, sizeof(buffered_token_t));
 

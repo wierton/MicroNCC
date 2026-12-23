@@ -172,6 +172,7 @@ void compile(const char *file) {
 	if(is_only_preprocessor) {
 		logd("start preprocessor only...\n");
 		preprocessor();
+		if (is_syntax_error) exit(EXIT_FAILURE);
 	}else{
 		/*lalr*/
 		is_syntax_error = false;

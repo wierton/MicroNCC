@@ -51,6 +51,44 @@ F(A) Z() F F(F(1))"""
 STR(hello   world) STR() CAT(he,llo) V(add,1,2)"""
         self.assertEqual(self.preprocess(text), '"hello world" "" hello add(1,2)')
 
+    def test_nested_groups(self):
+        source = """#define FLAG
+#ifndef FLAG
+#if 1
+#error skipped
+#else
+#define LEAK
+#endif
+#elif defined FLAG
+#ifdef LEAK
+#error leaked
+#elif 2 > 3
+#error bad
+#elif 1
+#define N (20 + 1)
+#else
+#error wrong
+#endif
+#elif 1/0
+#error unevaluated
+#endif
+#undef FLAG
+#ifndef FLAG
+#define TWICE(x) ((x)+(x))
+int main(void) { return TWICE(N); }
+#endif"""
+        self.assertEqual(self.preprocess(source), "int main(void) { return (((20+1))+((20+1))); }")
+        self.invoke(NCC, self.src)
+        self.invoke(self.exe, status=42)
+
+    def test_bad_groups(self):
+        for text in ("#else", "#endif", "#elif 1", "#ifdef", "#if 0", "#if 1",
+                     "#if 1\n#else\n#else\n#endif", "#if 0\n#else\n#elif 1\n#endif",
+                     "#if 1\n#error intentional\n#endif", "#undef 2"):
+            with self.subTest(text=text):
+                self.src.write_text(text + "\n")
+                self.invoke(NCC, "-E", self.src, fails=True)
+
     def test_conditions(self):
         definitions = "#define N 21\n#define TWICE(x) ((x)+(x))\n"
         for expr in (
