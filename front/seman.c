@@ -2142,6 +2142,15 @@ void analyse_exp_is_cast_exp(node_t *root) {
 type_t *implicit_type_conversion(node_t *exp1, node_t *exp2) {
 	type_t *dt1 = exp1->dt;
 	type_t *dt2 = exp2->dt;
+	/* Integer literals have int rank. The constant evaluator reads both
+	 * operands through the same union field, so convert both explicitly. */
+	if (IS_INT_TYPE(dt1->bt) && IS_INT_TYPE(dt2->bt)) {
+		int rank = dt1->bt > dt2->bt ? dt1->bt : dt2->bt;
+		type_t *common = convert_btype_to_pointer(rank < BT_INT32 ? BT_INT32 : rank);
+		build_cast_node(exp1, common);
+		build_cast_node(exp2, common);
+		return common;
+	}
 	int rel = get_type_relation(dt1->bt, dt2->bt);
 
 	if((rel & TR_MORE_ACCURATE) && (rel & TR_LESS_ACCURATE)) {
@@ -2206,6 +2215,9 @@ int analyse_binary_operator(node_t *root, int vrel, type_t *dt) {
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
 	if (rel & vrel) {
+		if ((vrel == TR_RELOP || vrel == TR_LOGIC) &&
+		    IS_INT_TYPE(BT_OF(exp1)) && IS_INT_TYPE(BT_OF(exp2)))
+			implicit_type_conversion(exp1, exp2);
 		root->dt = dt ? dt : implicit_type_conversion(exp1, exp2);
 		if (root->dt) return 0;
 	}
@@ -2238,7 +2250,11 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 void analyse_exp_is_shift(node_t *root) {
 	node_t *lhs = get_child_node_w(root, Exp);
 	type_t *result = BT_OF(lhs) < BT_INT32 ? convert_btype_to_pointer(BT_INT32) : lhs->dt;
-	analyse_binary_operator(root, TR_BITOP, result);
+	if (analyse_binary_operator(root, TR_BITOP, result) == 0) {
+		build_cast_node(lhs, result);
+		/* Every defined shift count fits in the promoted left operand. */
+		build_cast_node(get_child_node_with_skip_w(root, Exp, 1), result);
+	}
 }
 
 /*  a > b, a < b, a >= b, a <= b */

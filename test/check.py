@@ -57,6 +57,20 @@ class Linking(CompilerTest):
         self.src.write_text("int main(void){return 18446744073709551616ULL != 0;}\n")
         self.assertIn(b"too large", self.invoke(NCC, self.src).stderr)
 
+    def test_mixed_constant_folding(self):
+        self.src.write_text(r'''#include <stdio.h>
+int main(void) {
+    printf("%d %d %d\n", 0U != (-9223372036854775807LL - 1LL),
+           0LL < (-2147483647 - 1), 1 && 4294967296ULL);
+    printf("%llu %llu\n", (-1 | 0ULL), (0 ^ 4294967296ULL));
+    printf("%llu %u\n", 1ULL << 36U, 4294967295U >> 1LL);
+    return 0;
+}
+''')
+        self.invoke(NCC, self.src)
+        self.invoke("gcc", self.src, "-o", "reference")
+        self.assertEqual(self.invoke(self.exe).stdout, self.invoke(self.work / "reference").stdout)
+
     def test_integer_interactions(self):
         self.src.write_text(r'''#include <stdio.h>
 int main(void) {
