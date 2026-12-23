@@ -37,7 +37,7 @@ class CompilerTest(unittest.TestCase):
 
 class Linking(CompilerTest):
     def test_libc(self):
-        self.invoke(NCC, ROOT / "test/libc.c")
+        self.invoke(NCC, ROOT / "test/runtime/libc.c")
         self.assertEqual(self.invoke(self.exe).stdout, b"MicroNCC + libc\nanswer 42 A 5\n")
         self.assertIn(b"libc.so.6", self.invoke("readelf", "-d", self.exe).stdout)
         self.assertIn(b"ld-linux-x86-64", self.invoke("readelf", "-l", self.exe).stdout)
@@ -281,9 +281,11 @@ class Driver(CompilerTest):
                 self.assertEqual(self.exe.read_bytes(), b"previous executable")
 
     def test_semantic_errors(self):
-        for i, reason in enumerate((b"undeclared", b"undeclared", b"redefinition"), 1):
-            with self.subTest(case=i):
-                result = self.invoke(NCC, ROOT / f"test/seman/seman.{i}.c", fails=True)
+        for name, reason in (("undeclared_variable", b"undeclared"),
+                             ("undeclared_function", b"undeclared"),
+                             ("redeclared_local", b"redefinition")):
+            with self.subTest(case=name):
+                result = self.invoke(NCC, ROOT / f"test/semantic/{name}.c", fails=True)
                 self.assertIn(reason, result.stdout + result.stderr)
                 self.assertFalse(self.exe.exists())
 

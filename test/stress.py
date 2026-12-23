@@ -40,7 +40,7 @@ def main(work):
 
     # Simulate saving a partially typed program at every byte boundary.
     partial = work / "partial.c"
-    for name in ("test/native.c", "test/libc.c"):
+    for name in ("test/runtime/native.c", "test/runtime/libc.c"):
         counts = Counter()
         source = (ROOT / name).read_bytes()
         for i in range(len(source) + 1):

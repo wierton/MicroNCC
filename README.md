@@ -14,7 +14,7 @@ make -j
 make run
 ```
 
-默认示例 [test/native.c](test/native.c) 用递归计算斐波那契数，输出如下。
+默认示例 [test/runtime/native.c](test/runtime/native.c) 用递归计算斐波那契数，输出如下。
 
 ```text
 Hello from MicroNCC!
@@ -24,7 +24,7 @@ Hello from MicroNCC!
 也可以单独编译、检查文件格式并运行。
 
 ```sh
-./ncc test/native.c -o build/hello
+./ncc test/runtime/native.c -o build/hello
 file build/hello
 ./build/hello
 ```
@@ -44,9 +44,9 @@ file build/hello
 
 ```sh
 make -j
-./ncc --mips test/native.c -o build/hello-le
+./ncc --mips test/runtime/native.c -o build/hello-le
 qemu-mipsel build/hello-le
-./ncc --mips-be test/native.c -o build/hello-be
+./ncc --mips-be test/runtime/native.c -o build/hello-be
 qemu-mips build/hello-be
 make fuzz-mips COUNT=500 DEPTH=5 SEED=0 JOBS=8
 make fuzz-mips-be COUNT=500 DEPTH=5 SEED=500 JOBS=8
@@ -64,13 +64,13 @@ make fuzz-mips-be COUNT=500 DEPTH=5 SEED=500 JOBS=8
 ## 标准头文件和系统库
 
 ```sh
-make run TESTCASE=test/libc.c
-./ncc test/libc.c -o build/hello-libc
+make run TESTCASE=test/runtime/libc.c
+./ncc test/runtime/libc.c -o build/hello-libc
 readelf -d build/hello-libc
 ./build/hello-libc
 ```
 
-[test/libc.c](test/libc.c) 调用系统 libc 的 `printf`、`strlen`、`atoi` 等函数。
+[test/runtime/libc.c](test/runtime/libc.c) 调用系统 libc 的 `printf`、`strlen`、`atoi` 等函数。
 `readelf` 的动态依赖中可见 `libc.so.6`。示例输出如下。
 
 ```text
@@ -121,8 +121,8 @@ echo $?    # 42
 前端能解析的语法多于原生后端能生成的代码。查看语法树时无需生成 ELF。
 
 ```sh
-./ncc -E test/native.c
-./ncc --print-syntax-tree test/native.c
+./ncc -E test/runtime/native.c
+./ncc --print-syntax-tree test/runtime/native.c
 ./ncc --help
 ```
 
@@ -179,7 +179,7 @@ make clean             # 清理 build/ 和 ncc
 整数差分测试使用固定种子生成 73 组输入，对每组比较 24 个表达式的完整 32 位结果。
 测试单独用 GCC 编译同一份源码作为参照。只运行差分测试可用 `python3 test/check.py Differential`。
 
-压测对仓库里的 C 文件分别执行普通编译、`-E` 和带项目根目录搜索路径的编译，并按字节逐步截断 `test/native.c` 和 `test/libc.c`。
+压测对仓库里的 C 文件分别执行普通编译、`-E` 和带项目根目录搜索路径的编译，并按字节逐步截断 `test/runtime/native.c` 和 `test/runtime/libc.c`。
 遇到不支持的语法或头文件时，允许编译器给出诊断并以非零状态退出。
 信号终止、超时、无诊断失败和生成残缺文件都会使测试失败。
 可用 `./ncc -I. x86/codegen.c` 检查项目头文件的解析和诊断。当前还不能自举。

@@ -11,7 +11,7 @@ ALL_PARTS := front proj-lib entry mips x86
 
 all: $(COMPILER)
 
-TESTCASE ?= test/native.c
+TESTCASE ?= test/runtime/native.c
 
 include Makefile.build
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))
