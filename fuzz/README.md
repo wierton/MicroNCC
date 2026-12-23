@@ -26,9 +26,17 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 
 | 类别 | 选择方式 | 检查内容 |
 | --- | --- | --- |
-| 全部通用样例 | `all`，默认 | 按种子轮换以下 11 类 |
-| 可执行样例 | `run` | `integer`、`signed`、`wide`、`control`、`calls`、`macros`、`libc`、`freestanding` |
+| 全部通用样例 | `all`，默认 | 按种子轮换全部 15 类 |
+| 可执行样例 | `run` | `integer`、`signed`、`wide`、`control`、`calls`、`macros`、`libc`、`freestanding` 和下面四类 |
+| 组合测试 | `explore` | `mixed`、`precedence`、`abi`、`effects` |
 | 前端样例 | `parse` | `records`、`declarators`、`extensions` |
+
+用 `make fuzz COUNT=256 PROFILE=explore SEED=0 JOBS=8` 集中检查跨类型和求值顺序。
+
+- `mixed` 在同一棵表达式树中混用 32/64 位有符号和无符号整数，分别输出值与 sizeof。
+- `precedence` 对同一串无符号运算分别输出省略括号和按优先级显式分组的结果。除数和模数用按位或保证非零。
+- `abi` 随机生成 2 至 6 个异型参数的函数，嵌套调用已经定义的函数，检查参数传递和返回值。
+- `effects` 用逗号、短路和条件表达式组合自增及无符号复合赋值，每步同时输出表达式结果和所有可写变量。
 
 具体类别也可直接传给 `--profile` 或 `PROFILE`。需要每个样例都执行时用 `run`。
 例如固定生成控制流程序并用 GCC 对比。

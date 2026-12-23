@@ -20,14 +20,14 @@ class Checks(unittest.TestCase):
 
     def test_replay(self):
         batch = self.work / "examples"
-        cmd = [GEN, "--count", "11", "--seed", "17", "--out", batch]
+        cmd = [GEN, "--count", "15", "--seed", "17", "--out", batch]
         manifest = subprocess.check_output(cmd, text=True)
         for row in manifest.splitlines():
             filename, _ = row.split("\t")
             seed, profile = Path(filename).stem.split("-", 1)
             single = subprocess.check_output([GEN, "--seed", seed, "--profile", profile])
             self.assertEqual(single, (batch / filename).read_bytes())
-        self.assertEqual(len(list(batch.glob("*.c"))), 11)
+        self.assertEqual(len(list(batch.glob("*.c"))), 15)
         self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
 
     def test_bounds(self):
@@ -37,10 +37,10 @@ class Checks(unittest.TestCase):
 
     def test_smoke(self):
         out = self.work / "run"
-        subprocess.run([sys.executable, DRIVER, "22", "--seed", "0", "--out", out], check=True)
+        subprocess.run([sys.executable, DRIVER, "30", "--seed", "0", "--out", out], check=True)
         report = json.loads((out / "summary.json").read_text())
-        self.assertEqual(report["passed"], {"run": 16, "parse": 6})
-        self.assertEqual(report["unique_shapes"], 22)
+        self.assertEqual(report["passed"], {"run": 24, "parse": 6})
+        self.assertEqual(report["unique_shapes"], 30)
 
     def test_retain_mismatch(self):
         # Simulate a compiler producing a different executable.

@@ -7,6 +7,7 @@
 struct Profile {
     const char *name;
     bool parse_only;
+    bool explore = false;
 };
 
 extern const std::vector<Profile> profiles;
@@ -34,6 +35,7 @@ class Generator {
     Text choice(const List &items);
     void shuffle(List &items);
     Text literal();
+    Text interactions(const Text &profile);
     Text expression(unsigned level);
     Text call(const Signature &function, unsigned level);
     Text update();
