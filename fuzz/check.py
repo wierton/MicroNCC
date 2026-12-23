@@ -1,0 +1,72 @@
+"""Regression tests for generation, replay, comparisons and failure retention."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import run
+
+GEN = run.ROOT / "build/fuzz-gen"
+DRIVER = Path(run.__file__)
+
+
+class Checks(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name)
+
+    def test_replay(self):
+        batch = self.work / "examples"
+        cmd = [GEN, "--count", "11", "--seed", "17", "--out", batch]
+        manifest = subprocess.check_output(cmd, text=True)
+        for row in manifest.splitlines():
+            filename, _ = row.split("\t")
+            seed, profile = Path(filename).stem.split("-", 1)
+            single = subprocess.check_output([GEN, "--seed", seed, "--profile", profile])
+            self.assertEqual(single, (batch / filename).read_bytes())
+        self.assertEqual(len(list(batch.glob("*.c"))), 11)
+        self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+
+    def test_bounds(self):
+        for args in (["--count", "0"], ["--seed", "-1"], ["--depth", "0"],
+                     ["--seed", str(2**64 - 1), "--count", "2", "--out", self.work / "cases"]):
+            self.assertNotEqual(subprocess.run([GEN, *args], capture_output=True).returncode, 0)
+
+    def test_smoke(self):
+        out = self.work / "run"
+        subprocess.run([sys.executable, DRIVER, "22", "--seed", "0", "--out", out], check=True)
+        report = json.loads((out / "summary.json").read_text())
+        self.assertEqual(report["passed"], {"run": 16, "parse": 6})
+        self.assertEqual(report["unique_shapes"], 22)
+
+    def test_retain_mismatch(self):
+        # Simulate a compiler producing a different executable.
+        fake = self.work / "compiler"
+        fake.write_text("#!/bin/sh\nprintf '#!/bin/sh\\necho wrong\\n' >ncc\nchmod +x ncc\n")
+        fake.chmod(0o755)
+        out = self.work / "failed"
+        result = subprocess.run([sys.executable, DRIVER, "1", "--seed", "0", "--ncc", fake,
+                                 "--out", out], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        directory = out / "0-integer"
+        report = json.loads((directory / "result.json").read_text())
+        self.assertIn(report["result"], ("stdout-mismatch", "exit-mismatch"))
+        self.assertTrue((directory / "0-integer.c").exists())
+        self.assertEqual((directory / "ncc-run.out").read_bytes(), b"wrong\n")
+
+    def test_undefined_reference(self):
+        # This intentionally invalid input belongs to the harness test only.
+        # Confirm it can never be counted as an NCC miscompilation.
+        self.cc, self.ncc, self.timeout = "gcc", run.ROOT / "ncc", 5
+        (self.work / "bad.c").write_text("int main(void){int x=2147483647; return x+1;}\n")
+        trace = {}
+        result = run.compare(self, self.work, "bad.c", "run", trace)
+        self.assertEqual(result, "reference-ub")
+        self.assertNotIn("ncc-run", trace)
+
+
+if __name__ == "__main__":
+    unittest.main()

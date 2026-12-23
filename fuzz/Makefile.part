@@ -22,3 +22,7 @@ fuzz-coverage: $(FUZZ_GEN)
 	@$(MAKE) --no-print-directory OBJ_DIR=$(OBJ_DIR)/trace COMPILER=$(OBJ_DIR)/trace/ncc \
 		CFLAGS="$(CFLAGS) -DYYDEBUG=1" $(OBJ_DIR)/trace/ncc
 	@$(PYTHON) fuzz/coverage.py $(FUZZ_GEN) $(OBJ_DIR)/trace/ncc
+
+.PHONY: fuzz-check
+fuzz-check: $(COMPILER) $(FUZZ_GEN)
+	@$(PYTHON) fuzz/check.py

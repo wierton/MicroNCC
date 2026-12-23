@@ -95,7 +95,7 @@ string Generator::extensions(bool ncc_only) {
         ops.push_back(text + ");");
     }
     shuffle(ops);
-    // Implicit-int K&R parameters are accepted in GNU89 syntax checks.
+    // Exercise old-style implicit-int parameters in GNU compatibility mode.
     s << "static legacy(a,b) { return a " << choice({"&", "|", "^"}) << " b; }\n"
       << "int ext(int a, int b) {\n";
     while (!ops.empty()) {
