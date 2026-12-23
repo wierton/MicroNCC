@@ -127,11 +127,16 @@ node_t *build_nodelist_is_node(int production, YYLTYPE *yyinfo, node_t *node) {
 }
 
 node_t *build_nodelist_is_nodelist_node(int production, YYLTYPE *yyinfo, node_t *nodelist, node_t *node) {
+	// IdList is right-recursive (ID COMMA IdList), unlike the other lists.
 	node_t *root = nodelist;
-
-	root->eni.last_child->sibling = node;
-
-	root->eni.last_child = node;
+	if (production == AST_IdList_is_ID_COMMA_IdList) {
+		root = node;
+		nodelist->sibling = root->child;
+		root->child = nodelist;
+	} else {
+		root->eni.last_child->sibling = node;
+		root->eni.last_child = node;
+	}
 
 	root->location = CONVERT_TO_LOCATION(yyinfo);
 

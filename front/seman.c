@@ -10,8 +10,7 @@ active_function_t active_function;
 
 /* combine qualifier */
 qnc_t combine_qualifier(qnc_t qnc_a, qnc_t qnc_b) {
-	if((qnc_a.class && qnc_b.class)
-	|| (qnc_a.qulfr && qnc_b.qulfr)) {
+	if (qnc_a.class && qnc_b.class) {
 		report_error("multiple storage classes in declaration specifiers");
 		return (qnc_t) { .class = ClassBad, .qulfr = QulfrBad };
 	} else {
@@ -1184,8 +1183,8 @@ void analyse_typename_is_declnspec_abstdeclr(node_t *root) {
  ************/
 /* IdList -> ID ... */
 void analyse_idlist_is_id(node_t *root) {
-	node_t *idnode = root->eni.last_child;
-	idnode->dt = convert_btype_to_pointer(BT_INT);
+	node_t *idnode = root->child;
+	idnode->dt = convert_btype_to_pointer(BT_INT32);
 }
 
 
