@@ -10,45 +10,16 @@
  */
 
 enum {
-	MacroOpLP = 1,
-	MacroOpRP,
-	MacroOpLNOT,
-	MacroOpNOT,
-	MacroOpDEFINED,
-	MacroOpPLUS,
-	MacroOpMINUS,
-	MacroOpMULT,
-	MacroOpDIV,
-	MacroOpMOD,
-	MacroOpADD,
-	MacroOpSUB,
-	MacroOpLSHIFT,
-	MacroOpRSHIFT,
-	MacroOpLT,
-	MacroOpLE,
-	MacroOpGE,
-	MacroOpGT,
-	MacroOpEQ,
-	MacroOpNE,
-	MacroOpAND,
-	MacroOpXOR,
-	MacroOpOR,
-	MacroOpLAND,
-	MacroOpLOR,
-	MacroOpQOP,
-	MacroOpCOLON,
-	MacroOpCOMMA,
-	MacroOpEOF,
-};
-
-enum {
 	MacroNil, //#define DEBUG
 	MacroNormal,//#define M 12
 	MacroArgs,//#define M(args...)
 	MacroBad,
 };
 
-#define MacroTokenSize (MacroEOF + 1)
+int swallow_space_from_all(void);
+bool expand_identifier(void);
+int match_const_macro_exp(void);
+struct macro_t *find_macro_by_id(const char *id);
 
 enum {
 	MacroTokenCommon,

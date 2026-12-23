@@ -1,304 +1,175 @@
 #include "front-com.h"
 #include "macro.h"
 
-// some function for extracting token from string stream
-int swallow_space();
-int swallow_until_newline();
-int swallow_blank_and_newline();
+// Preprocessing arithmetic uses intmax_t and uintmax_t. Keep the bits
+// unsigned during arithmetic to avoid signed overflow in the compiler.
+typedef struct {
+	uint64_t bits;
+	bool uns;
+} value_t;
 
-// format a given token
-char *node_format(node_t *);
+static int token;
 
-// function to find macro
-macro_t *find_macro_by_id(const char *id);
+static void advance(void) {
+	do {
+		token = swallow_space_from_all();
+	} while (token == ID && expand_identifier());
+	if (token == RELOP) token = yylval.pnd->production;
+}
 
+static int precedence(int op) {
+	switch (op) {
+	case QOP: return 1;
+	case LOR: return 2;
+	case LAND: return 3;
+	case OR: return 4;
+	case XOR: return 5;
+	case AND: return 6;
+	case EQ:
+	case NE: return 7;
+	case LT:
+	case LE:
+	case GT:
+	case GE: return 8;
+	case LSHIFT:
+	case RSHIFT: return 9;
+	case ADD:
+	case SUB: return 10;
+	case MULT:
+	case DIV:
+	case MOD: return 11;
+	default: return 0;
+	}
+}
 
-static int token2macro_token[] = {
-	[LP] = MacroOpLP, [RP] = MacroOpRP, [LNOT] = MacroOpLNOT,
-	[NOT] = MacroOpNOT, [DEFINED] = MacroOpDEFINED,
-	[MULT] = MacroOpMULT, [DIV] = MacroOpDIV, [MOD] = MacroOpMOD,
-	[ADD] = MacroOpADD, [SUB] = MacroOpSUB, [LSHIFT] = MacroOpLSHIFT,
-	[RSHIFT] = MacroOpRSHIFT, [LT] = MacroOpLT, [LE] = MacroOpLE,
-	[GE] = MacroOpGE, [GT] = MacroOpGT, [EQ] = MacroOpEQ,
-	[NE] = MacroOpNE, [AND] = MacroOpAND, [XOR] = MacroOpXOR,
-	[OR] = MacroOpOR, [LAND] = MacroOpLAND, [LOR] = MacroOpLOR,
-	[QOP] = MacroOpQOP, [COLON] = MacroOpCOLON, [COMMA] = MacroOpCOMMA,
-	[NEWLINE] = MacroOpEOF,
-};
+static value_t expression(int min_prec, bool evaluate);
 
-static int priority[] = {
-	[MacroOpEOF] = 0,
-	[MacroOpLP] = 15, [MacroOpRP] = 0,
-	[MacroOpLNOT] = 14, [MacroOpNOT] = 14, [MacroOpDEFINED] = 14,
-	[MacroOpPLUS] = 13, [MacroOpMINUS] = 13,
-	[MacroOpMULT] = 12, [MacroOpDIV] = 12, [MacroOpMOD] = 12,
-	[MacroOpADD] = 11, [MacroOpSUB] = 11,
-	[MacroOpLSHIFT] = 10, [MacroOpRSHIFT] = 10,
-	[MacroOpLT] = 9, [MacroOpLE] = 9, [MacroOpGE] = 9, [MacroOpGT] = 9,
-	[MacroOpEQ] = 8, [MacroOpNE] = 8,
-	[MacroOpAND] = 7, [MacroOpXOR] = 6, [MacroOpOR] = 5, [MacroOpLAND] = 4, [MacroOpLOR] = 3,
-	[MacroOpQOP] = 2, [MacroOpCOLON] = 2, [MacroOpCOMMA] = 1,
-};
-
-static int is_unary_op[] = {
-	/* unary operator */
-	[MacroOpDEFINED] = 1,
-	[MacroOpLNOT] = 1, [MacroOpNOT] = 1,
-	[MacroOpPLUS] = 1, [MacroOpMINUS] = 1,
-	/* end of file */
-	[MacroOpEOF] = 0,
-	/* binary operator */
-	[MacroOpLP] = 0, [MacroOpRP] = 0,
-	[MacroOpMULT] = 0, [MacroOpDIV] = 0, [MacroOpMOD] = 0,
-	[MacroOpADD] = 0, [MacroOpSUB] = 0,
-	[MacroOpLSHIFT] = 0, [MacroOpRSHIFT] = 0,
-	[MacroOpLT] = 0, [MacroOpLE] = 0, [MacroOpGE] = 0, [MacroOpGT] = 0,
-	[MacroOpEQ] = 0, [MacroOpNE] = 0,
-	[MacroOpAND] = 0, [MacroOpXOR] = 0, [MacroOpOR] = 0, [MacroOpLAND] = 0, [MacroOpLOR] = 0,
-	[MacroOpQOP] = 0, [MacroOpCOLON] = 0, [MacroOpCOMMA] = 0,
-};
-
-// for debugging
-#if 0
-static char *op_s[] = {
-	[MacroOpEOF] = "EOF",
-	[MacroOpLP] = "(", [MacroOpRP] = ")",
-	[MacroOpLNOT] = "!", [MacroOpNOT] = "~", [MacroOpDEFINED] = "defined",
-	[MacroOpPLUS] = "plus", [MacroOpMINUS] = "minus",
-	[MacroOpMULT] = "*", [MacroOpDIV] = "/", [MacroOpMOD] = "%",
-	[MacroOpADD] = "+", [MacroOpSUB] = "-",
-	[MacroOpLSHIFT] = "<<", [MacroOpRSHIFT] = ">>",
-	[MacroOpLT] = "<", [MacroOpLE] = "<=", [MacroOpGE] = ">=", [MacroOpGT] = ">",
-	[MacroOpEQ] = "==", [MacroOpNE] = "!=",
-	[MacroOpAND] = "&", [MacroOpXOR] = "^", [MacroOpOR] = "|", [MacroOpLAND] = "&&", [MacroOpLOR] = "||",
-	[MacroOpQOP] = "?", [MacroOpCOLON] = ":", [MacroOpCOMMA] = ",",
-};
-#endif
-
-
-int match_const_macro_exp() {
-	// +, -, *, /, %, <<, >>,
-	// <, >, ==
-	// &, |, ~, ^, &&, ||, !
-	// defined(), ','
-	// warning: no floating, no zero division
-	// FIXME: invoke macro: #if MACRO(1, 2)
-
-	int ret = 0, cur_num;
-	int last_token = -1;
-	vec_t opstack, outstack;
-	vector_init(&opstack, sizeof(int));
-	vector_init(&outstack, sizeof(int));
-
-#define return_false() do { \
-	vector_free(&opstack); \
-	vector_free(&outstack); \
-	return false; \
-}while(0)
-
-	while(1) {
-		int cur_op = -1;
-		swallow_space();
-		node_t *pnd = yylval.pnd;
-		if(pnd->token == INC) {
-			report_error("'++' should not appear in macro expression");
-			return_false();
+static value_t operand(bool evaluate) {
+	int op = token;
+	value_t v = {0};
+	switch (op) {
+	case LP:
+		advance();
+		v = expression(1, evaluate);
+		if (token != RP) loge("missing ')' in #if\n");
+		break;
+	case DEFINED: {
+		// The operand of defined is the macro name itself.
+		int t = swallow_space_from_all();
+		bool parens = t == LP;
+		if (parens) t = swallow_space_from_all();
+		if (t != ID) loge("expected identifier after defined\n");
+		v.bits = find_macro_by_id(yylval.pnd->id) != NULL;
+		if (parens && swallow_space_from_all() != RP) loge("missing ')' after defined\n");
+		break;
+	}
+	case NUM: {
+		node_t *n = yylval.pnd;
+		switch (n->dt->bt) {
+		case BT_INT:
+		case BT_INT32: v.bits = VAL_OF(n).i32; break;
+		case BT_UINT32:
+			v.bits = (uint32_t)VAL_OF(n).i32;
+			v.uns = true;
+			break;
+		case BT_INT64:
+		case BT_UINT64:
+			v.bits = VAL_OF(n).i64;
+			v.uns = n->dt->bt == BT_UINT64;
+			break;
+		default: loge("expected integer constant in #if\n");
 		}
-		if(pnd->token == DEC) {
-			report_error("'--' should not appear in macro expression");
-			return_false();
-		}
+		break;
+	}
+	case ID: break; // Unexpanded identifiers evaluate to zero.
+	case ADD:
+	case SUB:
+	case LNOT:
+	case NOT:
+		advance();
+		v = operand(evaluate);
+		if (op == LNOT) return (value_t){!v.bits, false};
+		if (op == NOT) v.bits = ~v.bits;
+		if (op == SUB) v.bits = -v.bits;
+		return v;
+	default: loge("expected operand in #if\n");
+	}
+	advance();
+	return v;
+}
 
-		// FIXME: error report
-		assert(pnd->token < sizeof(token2macro_token) / sizeof(token2macro_token[0]));
-		if(pnd->token == NUM) {
-			if(pnd->dt->bt == BT_INT32){
-				cur_num = VAL_OF(pnd).i32;
-				vector_push(&outstack, &cur_num);
-			}else{
-				report_error("only 32bit interger can appear in macro expression");
-				// FIXME: report error
-				return_false();
-			}
-		}else{
-			cur_op = token2macro_token[pnd->token];
-			if(!cur_op)
-				logw("invalid token '%s'\n", node_format(pnd));
-			if(cur_op == MacroOpADD || cur_op == MacroOpSUB) {
-				if(last_token == NUM || last_token == RP) {
-					// do nothing
-				} else {
-					cur_op = (cur_op == MacroOpADD) ? MacroOpPLUS : MacroOpMINUS;
-				}
-			}
-		}
+static value_t binary(int op, value_t a, value_t b, bool evaluate) {
+	uint64_t x = a.bits, y = b.bits;
+	int64_t sx = x, sy = y;
+	bool uns = a.uns || b.uns;
+	bool less = uns ? x < y : sx < sy;
+	value_t v = {0, uns};
+	switch (op) {
+	case LOR: return (value_t){x || y, false};
+	case LAND: return (value_t){x && y, false};
+	case EQ: return (value_t){x == y, false};
+	case NE: return (value_t){x != y, false};
+	case LT: return (value_t){less, false};
+	case LE: return (value_t){less || x == y, false};
+	case GT: return (value_t){!less && x != y, false};
+	case GE: return (value_t){!less, false};
+	case AND: v.bits = x & y; break;
+	case OR: v.bits = x | y; break;
+	case XOR: v.bits = x ^ y; break;
+	case ADD: v.bits = x + y; break;
+	case SUB: v.bits = x - y; break;
+	case MULT: v.bits = x * y; break;
+	case LSHIFT:
+	case RSHIFT:
+		v.uns = a.uns;
+		if (!evaluate) break;
+		if (y >= 64) loge("invalid shift count in #if\n");
+		if (op == LSHIFT)
+			v.bits = x << y;
+		else if (a.uns)
+			v.bits = x >> y;
+		else
+			v.bits = sx >> y;
+		break;
+	case DIV:
+	case MOD:
+		if (!evaluate) break;
+		if (!y) loge("division by zero in #if\n");
+		if (!uns && sx == INT64_MIN && sy == -1) loge("division overflow in #if\n");
+		if (uns)
+			v.bits = op == DIV ? x / y : x % y;
+		else
+			v.bits = op == DIV ? sx / sy : sx % sy;
+		break;
+	default: loge("invalid operator in #if\n");
+	}
+	return v;
+}
 
-		last_token = pnd->token;
-
-#define macro_unary_op(_op) do{ \
-	op1 = vector_top(&outstack); \
-	if(!op1) { \
-		report_error("missing operand"); \
-		return_false(); \
-	} \
-	op1[0] = _op op1[0]; \
-}while(0)
-
-		int *top = NULL;
-
-		// defined operator
-		if(cur_op == MacroOpDEFINED) {
-			// FIXME
-			int pair = -1, lexval = -1;
-			do {
-				lexval = swallow_space();
-				pair ++;
-			} while(lexval && lexval == LP);
-
-			if(lexval == ID) {
-				char *id = yylval.pnd->id;
-				cur_num = !!find_macro_by_id(id);
-				vector_push(&outstack, &cur_num);
-			}else{
-				report_error("expected identifier here");
-				return_false();
-			}
-
-			for(;pair > 0; pair--) {
-				lexval = swallow_space();
-				if(lexval != RP) {
-					return_false();
-				}
-			}
-			cur_op = -1;
-		}
-
-		// number
-		if(cur_op == -1) {
-			top = vector_top(&opstack);
-			if(!top || !is_unary_op[top[0]])
-				continue;
-			// pop unary op
-			do {
-				int *op1;
-				vector_pop(&opstack);
-				switch(top[0]){
-					// calculate result
-					case MacroOpLNOT:	macro_unary_op(!);break;
-					case MacroOpNOT:	macro_unary_op(~);break;
-					case MacroOpPLUS:	macro_unary_op(+);break;
-					case MacroOpMINUS:	macro_unary_op(-);break;
-					default:
-						logw("ehcek it\n");
-						assert(0);
-				}
-			} while((top = vector_top(&opstack)) != NULL
-					&& is_unary_op[top[0]]);
-			continue;
-		}else{
-			top = vector_top(&opstack);
-
-			if(top &&
-				(
-				 (top[0] == MacroOpLP && cur_op != MacroOpRP)
-				 || (is_unary_op[cur_op])
-				)
-			  ) {
-				// push all operator except ')'
-				//   even if current operator if '('
-				vector_push(&opstack, &cur_op);
-				continue;
-			}
-		}
-
-#define macro_binary_op(_op) do{ \
-	op2 = vector_pop(&outstack); \
-	op1 = vector_top(&outstack); \
-	if(!op1) { \
-		report_error("missing left operand for operator '%s'", #_op); \
-		return_false(); \
-	}else if(!op2) { \
-		report_error("missing right operand for operator '%s'", #_op); \
-		return_false(); \
-	} \
-	op1[0] = op1[0] _op op2[0]; \
-}while(0)
-
-#define macro_div_op(_op) do { \
-	op2 = vector_pop(&outstack); \
-	op1 = vector_top(&outstack); \
-	if(!op1) { \
-		report_error("missing left operand for operator '%s'", #_op); \
-		return_false(); \
-	}else if(!op2) { \
-		report_error("missing right operand for operator '%s'", #_op); \
-		return_false(); \
-	}else if(!op2[0]){ \
-		report_error("division by zero in #if"); \
-		return_false(); \
-	} \
-	op1[0] = op1[0] _op op2[0]; \
-}while(0)
-
-		// calculation
-		/* rules:
-		 *   cur_op encounter top[0]
-		 *   top[0] == '(', then push cur_op, quit while loop
-		 *   cur_op == ')', then pop op_stack, enter while loop
-		 *   cur_op == num, then pop unary op
-		 *   WARNING: unary op can only be poped after number
-		 * FIXME:
-		 */
-		while((top = vector_top(&opstack)) != NULL
-			&& priority[cur_op] <= priority[top[0]]) {
-			int *op1, *op2;
-			vector_pop(&opstack);
-			if(cur_op == MacroOpRP && top[0] == MacroOpLP) {
-				break;
-			}
-			switch(top[0]){
-				// calculate result
-				case MacroOpRP:
-					report_error("unexpected ')'");
-					return_false();
-					break;
-				case MacroOpDIV:    macro_div_op(/);       break;
-				case MacroOpMOD:    macro_div_op(%);       break;
-				case MacroOpMULT:	macro_binary_op(*); break;
-				case MacroOpADD:	macro_binary_op(+); break;
-				case MacroOpSUB:	macro_binary_op(-); break;
-				case MacroOpLSHIFT:	macro_binary_op(<<);break;
-				case MacroOpRSHIFT:	macro_binary_op(>>);break;
-				case MacroOpLT:		macro_binary_op(<); break;
-				case MacroOpLE:		macro_binary_op(<=);break;
-				case MacroOpGE:		macro_binary_op(>=);break;
-				case MacroOpGT:		macro_binary_op(>); break;
-				case MacroOpEQ:		macro_binary_op(==);break;
-				case MacroOpNE:		macro_binary_op(!=);break;
-				case MacroOpAND:	macro_binary_op(&); break;
-				case MacroOpXOR:	macro_binary_op(^); break;
-				case MacroOpOR:		macro_binary_op(|); break;
-				case MacroOpLAND:	macro_binary_op(&&);break;
-				case MacroOpLOR:	macro_binary_op(||);break;
-				case MacroOpCOMMA:
-					op2 = vector_pop(&outstack);
-					op1 = vector_top(&outstack);
-					assert(op1 && op2);
-					op1[0] = op2[0];
-					break;
-				default:
-					assert(0);
-			}
-		}
-
-		if(cur_op == MacroOpEOF) break;
-		if(cur_op != MacroOpRP) {
-			vector_push(&opstack, &cur_op);
+static value_t expression(int min_prec, bool evaluate) {
+	value_t lhs = operand(evaluate);
+	while (precedence(token) >= min_prec) {
+		int op = token;
+		advance();
+		// Parse both arms, but only evaluate the selected arm.
+		if (op == QOP) {
+			value_t yes = expression(1, evaluate && lhs.bits);
+			if (token != COLON) loge("missing ':' in #if\n");
+			advance();
+			value_t no = expression(1, evaluate && !lhs.bits);
+			lhs = (value_t){lhs.bits ? yes.bits : no.bits, yes.uns || no.uns};
+		} else {
+			bool skip = (op == LAND && !lhs.bits) || (op == LOR && lhs.bits);
+			value_t rhs = expression(precedence(op) + 1, evaluate && !skip);
+			lhs = binary(op, lhs, rhs, evaluate);
 		}
 	}
-	assert(vector_size(&outstack) == 1);
-	ret = ((int*)vector_top(&outstack))[0];
-	vector_free(&opstack);
-	vector_free(&outstack);
-	return ret;
+	return lhs;
+}
+
+int match_const_macro_exp(void) {
+	advance();
+	value_t result = expression(1, true);
+	if (token && token != NEWLINE) loge("unexpected token in #if\n");
+	return result.bits != 0;
 }

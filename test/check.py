@@ -51,6 +51,27 @@ F(A) Z() F F(F(1))"""
 STR(hello   world) STR() CAT(he,llo) V(add,1,2)"""
         self.assertEqual(self.preprocess(text), '"hello world" "" hello add(1,2)')
 
+    def test_conditions(self):
+        definitions = "#define N 21\n#define TWICE(x) ((x)+(x))\n"
+        for expr in (
+            "defined(N) && defined N && !defined UNKNOWN && !UNKNOWN",
+            "N > 10 && N <= 21 && N >= 21 && N < 22",
+            "TWICE(N) == 42 && 7 + 2 * 3 == 13",
+            "(-7 / 3 == -2) && (-7 % 3 == -1)",
+            "((1 << 5) >> 3) == 4 && (~0 & 7) == 7",
+            "(-1 < 1) && !(-1 < 1U)",
+            "1 || 1 / 0", "!(0 && 1 % 0)", "0 ? 1 / 0 : 1 ? 42 : 0",
+        ):
+            with self.subTest(expr=expr):
+                text = definitions + f"#if {expr}\nyes\n#else\nno\n#endif"
+                self.assertEqual(self.preprocess(text), "yes")
+
+    def test_expression_errors(self):
+        for expr in ("", "1 +", "1 2", "(1", "defined(1)", "1/0", "1 << 64", "1 ? 2"):
+            with self.subTest(expr=expr):
+                self.src.write_text(f"#if {expr}\nbad\n#endif\n")
+                self.invoke(NCC, "-E", self.src, fails=True)
+
     def test_argument_errors(self):
         for call in ("F(1)", "F(1,2,3)", "F(", "Z(3)"):
             with self.subTest(call=call):
