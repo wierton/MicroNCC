@@ -2,66 +2,6 @@
 #include <sstream>
 
 using std::string;
-
-string Generator::wide() {
-    // Keep signed products below 2^60. The unsigned divisor is always positive.
-    uint64_t a = rng(), b = 1 + rng() % (1ULL << 48);
-    int64_t c = int64_t(rng() % (1ULL << 51)) - (1LL << 50);
-    int d = 1 + below(1000);
-    std::ostringstream s;
-    s << R"C(#include <stdio.h>
-#include <stdint.h>
-#include <limits.h>
-typedef unsigned long long Word;
-Word pick(Word a, Word b, Word c, Word d, Word e, Word f) {
-    return (a + b * c) ^ (d | e) ^ f;
-}
-int main(void) {
-    Word x = )C"
-      << a << R"C(ULL, y = )C" << b << R"C(ULL;
-    long long s = )C"
-      << c << R"C(LL, t = )C" << d << R"C(LL;
-    uint32_t low = (unsigned int)x;
-    printf("%llu %llu %llu %llu\n", pick(x,y,3ULL,4ULL,y,x), x/y, x%y, x >> )C"
-      << below(64) << R"C();
-    printf("%lld %lld %lld %lld %u\n", s/t, s%t, s*t, s+t, low);
-    x += y;
-    printf("%llu %llu %d\n", x << )C"
-      << below(64) << R"C(, ~x, INT_MAX);
-    return x < y;
-}
-)C";
-    return s.str();
-}
-
-string Generator::libc() {
-    string word;
-    for (unsigned n = 2 + below(19); n; --n)
-        word += char('a' + below(26));
-    std::ostringstream s;
-    s << R"C(#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stddef.h>
-#include <ctype.h>
-size_t length(const char *s) { return strlen(s); }
-int main(void) {
-    const char *s = ")C"
-      << word << R"C(";
-    size_t n = length(s);
-    void *p = calloc(n, 2);
-    if (!p || p == NULL) return EXIT_FAILURE;
-    printf("%s %zu %d %c\n", s, n, abs(atoi("-)C"
-      << number(99999, 1) << R"C(")), toupper(')C" << word[0] << R"C('));
-    free(p);
-    puts("a" "b");
-    return strcmp(s, ")C"
-      << word << R"C(") != 0;
-}
-)C";
-    return s.str();
-}
-
 string Generator::records() {
     std::ostringstream s;
     s << R"C(struct Pair { int x,y; unsigned int flags:)C" << number(8, 1) << R"C(, :2; };
@@ -117,56 +57,45 @@ string Generator::extensions() {
     return s.str();
 }
 
-string Generator::macros() {
+string Generator::macro_header() {
     std::ostringstream s;
-    s << "#define NUM (" << below(62) + 2 << " + 1)\n";
-    s << R"C(#ifndef FUZZ_H
-#define FUZZ_H
-#define PLUS(a,b) ((a) + (b))
-#define CAT(a,b) a ## b
-#define TEXT(a) #a
-#define DISPLAY(...) printf(__VA_ARGS__)
-#define PLAIN() NUM
-#endif
-#include "stdio.h"
-#include <stdio.h>
-#if !defined(NUM) || (0 && 1/0)
-#error unreachable
-#elif defined NUM && (PLUS(NUM,2) > 0)
-#ifdef FUZZ_H
-#define VALUE PLUS(PLAIN(),NUM)
-#endif
-#else
-#error incorrect branch
-#endif
-#undef FUZZ_H
-int main(void) {
-    int CAT(va,lue) = VALUE;
-    DISPLAY("%s %d %d\n", TEXT(hello world), value, __LINE__);
-    putchar('A' + value % 26);
-    putchar('\n');
-    return value;
-}
-)C";
+    s << "#include \"stdio.h\"\n#define NUM (" << number(60, 2) << " + 1)\n"
+      << "#ifndef FUZZ_H\n#define FUZZ_H\n#define CAT(a,b) a ## b\n"
+      << "#define TEXT(a) #a\n#define DISPLAY(...) printf(__VA_ARGS__)\n"
+      << "#define PLAIN() NUM\n#endif\n";
+    string expression = "PLAIN()";
+    for (unsigned n = 1 + below(5); n; --n) {
+        string name = fresh("COMBINE");
+        s << "#define " << name << "(a,b) ((a) " << choice({"+", "^", "&", "|", "-"}) << " (b))\n";
+        expression = name + "(" + expression + ", " + number(256) + ")";
+    }
+    s << "#if !defined(NUM) || (0 && 1/0)\n#error unreachable\n"
+      << "#elif defined NUM && NUM > 0\n#ifdef FUZZ_H\n#define VALUE " << expression
+      << "\n#endif\n#else\n#error incorrect branch\n#endif\n#undef FUZZ_H\n";
     return s.str();
 }
 
-string Generator::freestanding() {
+string Generator::library_block() {
+    string word;
+    for (unsigned n = 1 + below(24); n; --n)
+        word += char('a' + below(26));
+    string text = fresh("str"), length = fresh("len"), ptr = fresh("ptr");
+    string target = choice(variables);
+    string letter = string("'") + word[0] + "'";
+    List calls = {"abs(atoi(\"-" + number(99999, 1) + "\"))",
+                  choice({"toupper", "tolower", "isalpha", "isupper", "isdigit"}) + "(" + letter +
+                      ")",
+                  "strcmp(" + text + ", \"" + word + "\")", "strlen(" + text + ")"};
+    shuffle(calls);
     std::ostringstream s;
-    s << R"C(int putchar(int c);
-int puts(char *s);
-void show(int x) {
-    if (x > 9) show(x / 10);
-    putchar('0' + x % 10);
-    return;
-}
-int main(void) {
-    puts("result");
-    show()C"
-      << 1 + below(9999999) << R"C();
-    putchar('\n');
-    return 0;
-}
-)C";
+    s << "{\n    const char *" << text << " = \"" << word << "\";\n"
+      << "    size_t " << length << " = strlen(" << text << ");\n"
+      << "    void *" << ptr << " = " << (coin() ? "malloc(" + length : "calloc(2, " + length)
+      << ");\n"
+      << "    if (!" << ptr << " || " << ptr << " == NULL) return EXIT_FAILURE;\n";
+    for (const auto &fn : calls)
+        s << "    " << target << " ^= (" << type << ")(" << fn << ");\n";
+    s << "    printf(\"%s %zu\\n\", " << text << ", " << length << ");\n"
+      << "    free(" << ptr << ");\n}\n";
     return s.str();
 }
