@@ -2,6 +2,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "front/node.h"
+#include "front/include.h"
 #include "x86/native.h"
 #include "mips/mips.h"
 #include <sys/stat.h>
@@ -96,6 +97,7 @@ char *get_cmd_value(int arg) {
 static void print_help_information(void) {
 	puts("Usage: ncc [options] file.c\n"
 	     "  -o FILE                 Write executable (default a.out)\n"
+	     "  -I DIR, -isystem DIR    Add header search paths\n"
 	     "  -E                      Preprocess only\n"
 	     "  --print-syntax-tree     Print AST without generating code\n"
 	     "  --print-reduce-step     Trace parser reductions\n"
@@ -115,6 +117,13 @@ static void parse_arguments(int argc, char **argv) {
 		}
 		if (!options || arg[0] != '-') {
 			vector_push(&cmd_files, &arg);
+			continue;
+		}
+		if (arg[1] == 'I' || !strcmp(arg, "-isystem")) {
+			bool system = arg[1] != 'I';
+			char *path = !system && arg[2] ? arg + 2 : ++i < argc ? argv[i] : NULL;
+			if (!path || !*path) loge("%s requires a directory\n", arg);
+			add_include_path(path, system);
 			continue;
 		}
 		unsigned j;

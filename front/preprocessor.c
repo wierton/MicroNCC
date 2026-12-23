@@ -1,5 +1,6 @@
 #include "front-com.h"
 #include "macro.h"
+#include "include.h"
 #include <ctype.h>
 
 #if ! defined (YYSTYPE) && ! defined YYSTYPE_IS_DECLARED
@@ -872,7 +873,7 @@ static int conditional(int directive) {
 		vector_push(&cond_buffer, &group);
 	} else {
 		conditional_t *group = vector_top(&cond_buffer);
-		if (!group) loge("unmatched conditional directive\n");
+		if (!group || vector_size(&cond_buffer) <= include_level()) loge("unmatched conditional directive\n");
 		if (directive == MACRO_ENDIF) {
 			end_directive();
 			vector_pop(&cond_buffer);
@@ -924,8 +925,8 @@ int next_token_from_all() {
 }
 
 int preprocessor_include() {
-	error_at(yylval.pnd, "#include is not supported");
-	exit(EXIT_FAILURE);
+	open_include(yylval.pnd, vector_size(&cond_buffer));
+	return next_token_from_all();
 }
 
 int preprocessor_undef() {
@@ -1036,7 +1037,7 @@ int yy_need_rejudge(int lexval) {
 	return rejudge;
 }
 
-int yylex() {
+static int lex_file(void) {
 	int lexval = next_token_from_all();
 	do {
 		if (lexval == ID) {
@@ -1046,10 +1047,19 @@ int yylex() {
 		}
 		lexval = yy_judge(lexval);
 	} while(yy_need_rejudge(lexval));
-	if (!lexval && vector_size(&cond_buffer)) loge("unterminated conditional directive\n");
+
 
 	logd2("return token:'%s', (%d@%s)\n", node_format(yylval.pnd), lexval, token_format(lexval));
 	return lexval;
+}
+
+int yylex(void) {
+	int token;
+	do {
+		token = lex_file();
+	} while (!token && close_include(vector_size(&cond_buffer)));
+	if (!token && vector_size(&cond_buffer)) loge("unterminated conditional directive\n");
+	return token;
 }
 
 void preprocessor() {

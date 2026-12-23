@@ -112,13 +112,31 @@ class Driver(CompilerTest):
                 self.assertEqual(self.src.read_text(), source)
                 self.assertEqual(set(self.work.iterdir()), {self.src, alias})
 
+    def test_headers(self):
+        inc = self.work / "custom"
+        inc.mkdir()
+        (inc / "value.h").write_text("#define N 40\n")
+        (inc / "api.h").write_text(
+            '#ifndef API_H\n#define API_H\n#include "value.h"\n'
+            'int value(void){return N;}\n#endif\n')
+        self.src.write_text('#include <api.h>\n#include <api.h>\n'
+                            'int main(void){return value()+2;}\n')
+        for flags in (["-I", inc], ["-I" + str(inc)], ["-isystem", inc]):
+            self.invoke(NCC, *flags, self.src)
+            self.invoke(self.exe, status=42)
+        (inc / "api.h").write_text('#include "api.h"\n')
+        self.assertIn(b"nesting", self.invoke(NCC, "-I", inc, self.src, fails=True).stderr)
+        (inc / "api.h").write_text("#if 1\n")
+        self.assertIn(b"unterminated", self.invoke(NCC, "-I", inc, self.src, fails=True).stderr)
+
     def test_early_diagnostics(self):
         for flags in ([], ["-E"]):
             with self.subTest(flags=flags):
-                result = self.invoke(NCC, *flags, ROOT / "x86/codegen.c", fails=True)
+                self.src.write_text('#include "missing-header.h"\n')
+                result = self.invoke(NCC, *flags, self.src, fails=True)
                 self.assertEqual(result.returncode, 1)
-                self.assertIn(b"x86/codegen.c:1:1:", result.stderr)
-                self.assertIn(b"#include is not supported", result.stderr)
+                self.assertIn(b"input.c:1:1:", result.stderr)
+                self.assertIn(b"header not found: missing-header.h", result.stderr)
                 self.assertFalse(self.exe.exists())
         for text in ("#error stop\n", "#define 123\n", " " * 40000 + "#include <x>\n",
                      "int main(void){return " + "x" * 4096 + ";}\n"):

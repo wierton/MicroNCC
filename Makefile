@@ -1,7 +1,7 @@
 CC := gcc
 LD := ld
 BRANCH_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
-CFLAGS := -c -I. -std=c11 -O0 -Wall -MMD -include common.h -ggdb # -m32
+CFLAGS := -c -I. -std=c11 -D_POSIX_C_SOURCE=200809L -O0 -Wall -MMD -include common.h -ggdb # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := build
 COMPILER := ncc
@@ -46,7 +46,7 @@ clear:
 
 branch-cover:clean
 	@mkdir -p $(OBJ_DIR)
-	@gcc $(foreach part,$(ALL_PARTS), $(shell find "$(part)" -name "*.c")) -include common.h -std=c11 $(BRANCH_FLAGS) -o $(COMPILER)
+	@gcc $(foreach part,$(ALL_PARTS), $(shell find "$(part)" -name "*.c")) -include common.h -std=c11 -D_POSIX_C_SOURCE=200809L $(BRANCH_FLAGS) -o $(COMPILER)
 	@./$(COMPILER)
 
 count:
