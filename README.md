@@ -128,6 +128,7 @@ echo $?    # 42
 make fuzz-gen
 ./build/fuzz-gen --seed 23 > build/example.c
 make fuzz COUNT=1000 PROFILE=run JOBS=8
+make fuzz COUNT=256 PROFILE=explore SEED=0 JOBS=8
 ./fuzz/run.sh 100 --seed 0
 make fuzz-coverage
 ```

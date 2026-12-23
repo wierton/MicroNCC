@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from itertools import zip_longest
 import hashlib
 import json
 import re
@@ -132,6 +133,31 @@ def shape(path):
     return hashlib.sha256(" ".join(normalized).encode()).hexdigest()
 
 
+def first_difference(directory, filename, profile):
+    """One observation per printf in the interaction profiles, in source order."""
+    with (directory / "ref-run.out").open("rb") as ref, (directory / "ncc-run.out").open("rb") as ncc:
+        for index, (expected, actual) in enumerate(zip_longest(ref, ncc), 1):
+            if expected == actual:
+                continue
+            diff = {"output_line": index}
+            for key, value in (("reference", expected), ("ncc", actual)):
+                diff[key] = None if value is None else value[:160].decode(errors="replace")
+            if profile in {"mixed", "effects", "precedence", "abi"}:
+                for line, source in enumerate((directory / filename).read_text().splitlines(), 1):
+                    if source.strip().startswith("printf("):
+                        index -= 1
+                        if not index:
+                            diff.update(source_line=line, statement=source.strip())
+                            break
+            return diff
+
+
+def paired_outputs_match(path):
+    """Two equivalent spellings should produce identical adjacent output lines."""
+    with path.open("rb") as stream:
+        return all(left == right for left, right in zip_longest(stream, stream))
+
+
 def check_case(args, root, row):
     filename, mode = row.split("\t")
     seed, profile = Path(filename).stem.split("-", 1)
@@ -141,6 +167,11 @@ def check_case(args, root, row):
     trace = {}
     result = compare(args, directory, filename, mode, trace)
     case = {"shape": shape(directory / filename), "seed": int(seed), "profile": profile, "mode": mode, "result": result}
+    if profile == "precedence" and "ref-run" in trace and result in ("pass", "stdout-mismatch"):
+        if not paired_outputs_match(directory / "ref-run.out"):
+            case["result"] = result = "reference-pair-mismatch"
+    if result == "stdout-mismatch":
+        case["difference"] = first_difference(directory, filename, profile)
     if result == "pass" and not args.keep:
         shutil.rmtree(directory)
     else:

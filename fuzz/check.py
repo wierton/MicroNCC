@@ -57,6 +57,19 @@ class Checks(unittest.TestCase):
         self.assertTrue((directory / "0-integer.c").exists())
         self.assertEqual((directory / "ncc-run.out").read_bytes(), b"wrong\n")
 
+    def test_interaction_diagnostics(self):
+        ref = self.work / "ref-run.out"
+        ref.write_bytes(b"1\n1\n")
+        self.assertTrue(run.paired_outputs_match(ref))
+        (self.work / "ncc-run.out").write_bytes(b"1\n2\n")
+        (self.work / "sample.c").write_text('int main(void){\n printf("1");\n printf("2");\n}\n')
+        diff = run.first_difference(self.work, "sample.c", "precedence")
+        self.assertEqual(diff, {"output_line": 2, "source_line": 3, "reference": "1\n",
+                                "ncc": "2\n", "statement": 'printf("2");'})
+        for invalid in (b"1\n2\n", b"1\n"):
+            ref.write_bytes(invalid)
+            self.assertFalse(run.paired_outputs_match(ref))
+
     def test_undefined_reference(self):
         # This intentionally invalid input belongs to the harness test only.
         # Confirm it can never be counted as an NCC miscompilation.

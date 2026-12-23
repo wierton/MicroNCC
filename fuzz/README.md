@@ -57,6 +57,10 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 `summary.json` 记录参数、类别分布和汇总，`cases.jsonl` 每行对应一例。
 `unique_shapes` 是归一化标识符、字面量和排版后的记号序列去重数，只衡量文本结构多样性。
 
+输出不一致时，`difference` 记录首个不同的输出行和双方内容（各取前 160 字节）。
+四种组合测试还会记录对应的 `source_line` 和 `statement`。对 `precedence`，
+脚本额外核验参考程序每对输出是否一致，分组错误单列为 `reference-pair-mismatch`。
+
 默认只保留失败样例的源码、可用的二进制、各阶段的 `.out` 和 `.err` 以及记录命令与状态的
 `result.json`。`--keep` 同时保留成功样例。复现时使用失败记录里的类别、种子和深度。
 
