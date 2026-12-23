@@ -162,8 +162,11 @@ void expression(node_t *n) {
 	default:
 		if (!lhs || !rhs || lhs != n->child || lhs->sibling->sibling != rhs)
 			reject(n, "unsupported expression\n");
-		type_t *common = wide(lhs->dt) ? lhs->dt : wide(rhs->dt) ? rhs->dt : lhs->dt;
 		int op = lhs->sibling->token;
+		type_t *common = lhs->dt;
+		// Integer ranks increase with width, unsigned follows signed at each width.
+		if (op != LSHIFT && op != RSHIFT && BT_OF(rhs) > BT_OF(lhs))
+			common = rhs->dt;
 		if (common->bt == BT_POINTER && op != EQ && op != NE && op != RELOP)
 			reject(n, "pointer arithmetic is not supported\n");
 		convert_expression(lhs, common);
@@ -177,6 +180,7 @@ void expression(node_t *n) {
 		       common->bt == BT_UINT32 || common->bt == BT_UINT64 || common->bt == BT_POINTER,
 		       wide(common));
 		if (n->production == AST_Exp_is_Exp_EQUOP_Exp) {
+			if (integer(lhs->dt) && wide(common)) emit(0x89, 0xc0);
 			rex_w(wide(lhs->dt));
 			emit(0x89, 0x85);
 			word(local_offset(lhs));

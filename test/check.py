@@ -50,6 +50,27 @@ class Linking(CompilerTest):
         self.invoke("gcc", self.src, "-o", "reference")
         self.assertEqual(self.invoke(self.exe).stdout, self.invoke(self.work / "reference").stdout)
 
+    def test_integer_interactions(self):
+        self.src.write_text(r'''#include <stdio.h>
+int main(void) {
+    int i = -1;
+    unsigned int u = 2147483649U;
+    unsigned long long w = 4294967298ULL;
+    printf("%u %u %d\n", -u / 3U, -u % 3U, i < u);
+    printf("%llu %llu\n", (unsigned long long)(u << 2ULL),
+           (unsigned long long)sizeof(u >> 1LL));
+    printf("%llu %llu\n", (unsigned long long)(unsigned int)w,
+           (unsigned long long)sizeof(u && w));
+    printf("%llu\n", (unsigned long long)(u *= w));
+    printf("%llu %u\n", (unsigned long long)(w++, i), u);
+    printf("%llu\n", w);
+    return 0;
+}
+''')
+        self.invoke(NCC, self.src)
+        self.invoke("gcc", self.src, "-o", "reference")
+        self.assertEqual(self.invoke(self.exe).stdout, self.invoke(self.work / "reference").stdout)
+
     def test_wide_arguments(self):
         self.src.write_text(r'''#include <stdio.h>
 #include <string.h>

@@ -2134,12 +2134,8 @@ void analyse_exp_is_cast_exp(node_t *root) {
 
 	free_all_reachable_nodes_except(root->child, exp);
 
-	if(exp->production == AST_Exp_is_TYPE_CAST) {
-		root->child = exp->child;
-		free_node(exp);
-	} else {
-		root->child = exp;
-	}
+	/* Intermediate casts can narrow a value before it is widened again. */
+	root->child = exp;
 }
 
 
@@ -2240,7 +2236,9 @@ void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 
 /*  a << b, a >> b */
 void analyse_exp_is_shift(node_t *root) {
-	analyse_binary_operator(root, TR_BITOP, NULL);
+	node_t *lhs = get_child_node_w(root, Exp);
+	type_t *result = BT_OF(lhs) < BT_INT32 ? convert_btype_to_pointer(BT_INT32) : lhs->dt;
+	analyse_binary_operator(root, TR_BITOP, result);
 }
 
 /*  a > b, a < b, a >= b, a <= b */
@@ -2262,7 +2260,7 @@ void analyse_exp_is_and_or_xor(node_t *root) {
 
 /*  a && b, a || b */
 void analyse_exp_is_logic_and_or(node_t *root) {
-	analyse_binary_operator(root, TR_LOGIC, NULL);
+	analyse_binary_operator(root, TR_LOGIC, convert_btype_to_pointer(BT_INT32));
 }
 
 
@@ -2285,21 +2283,23 @@ void analyse_exp_is_equop(node_t *root) {
 	// a += b, a -= b
 	// a *= b, a /= b
 	// a &= b, a |= b, a ^= b
+	/* Preserve the destination lvalue. The operation may be wider than the store. */
+	type_t *target = get_child_node_w(root, Exp)->dt;
 	node_t *equop = get_child_node_w(root, EQUOP);
 	if(equop->production == ADDE
 	|| equop->production == SUBE) {
-		analyse_binary_operator(root, TR_ADD_SUB, NULL);
+		analyse_binary_operator(root, TR_ADD_SUB, target);
 	} else if(equop->production == MULTE
 		   || equop->production == DIVE
 		   || equop->production == MODE) {
-		analyse_binary_operator(root, TR_MUL_DIV, NULL);
+		analyse_binary_operator(root, TR_MUL_DIV, target);
 	} else {
-		analyse_binary_operator(root, TR_BITOP, NULL);
+		analyse_binary_operator(root, TR_BITOP, target);
 	}
 }
 
 void analyse_exp_is_comma(node_t *root) {
-	analyse_binary_operator(root, 0xFFFF, NULL);
+	analyse_binary_operator(root, 0xFFFF, get_child_node_with_skip_w(root, Exp, 1)->dt);
 }
 
 void analyse_exp_is_qop(node_t *root) {

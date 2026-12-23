@@ -422,8 +422,8 @@ Exp
 	|Exp DEC {$$ = build_subast(AST_Exp_is_Exp_DEC, &@$, $1, $2);}
 	|INC Exp {$$ = build_subast(AST_Exp_is_INC_Exp, &@$, $1, $2);}
 	|DEC Exp {$$ = build_subast(AST_Exp_is_DEC_Exp, &@$, $1, $2);}
-	|ADD Exp {$$ = build_subast(AST_Exp_is_ADD_Exp, &@$, $1, $2);}
-	|SUB Exp {$$ = build_subast(AST_Exp_is_SUB_Exp, &@$, $1, $2);}
+	|ADD Exp %prec INDIRECTION {$$ = build_subast(AST_Exp_is_ADD_Exp, &@$, $1, $2);}
+	|SUB Exp %prec INDIRECTION {$$ = build_subast(AST_Exp_is_SUB_Exp, &@$, $1, $2);}
 	|NOT Exp {$$ = build_subast(AST_Exp_is_NOT_Exp, &@$, $1, $2);}
 	|LNOT Exp {$$ = build_subast(AST_Exp_is_LNOT_Exp, &@$, $1, $2);}
 	|SIZEOF Exp {$$ = build_subast(AST_Exp_is_SIZEOF_Exp, &@$, $1, $2);}

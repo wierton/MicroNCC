@@ -783,7 +783,7 @@ static const yytype_int16 yypact[] =
      398,  -246,  -246,  3002,   217,  -246,   243,   181,   264,  -246,
      211,  -246,   447,  -246,  2511,  -246,     7,  -246,   164,  -246,
     -246,   157,  -246,  3621,  -246,  -246,  -246,   866,   270,  -246,
-    -246,  -246,   270,  -246,  2553,  -246,  2553,  -246,   270,  -246,
+    -246,  -246,   270,  -246,   270,  -246,   270,  -246,   270,  -246,
      270,  -246,   270,  -246,   270,  -246,   270,   249,  2511,  -246,
      284,  3621,  -246,   476,    -1,   220,  2660,  -246,  2511,   194,
      265,  1355,  2511,  1412,  1433,  1490,  1511,  1568,  1589,  1646,
@@ -3302,13 +3302,13 @@ yyreduce:
 
   case 157: /* Exp: ADD Exp  */
 #line 425 "front/syntax.y"
-                 {(yyval.pnd) = build_subast(AST_Exp_is_ADD_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+                                   {(yyval.pnd) = build_subast(AST_Exp_is_ADD_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3307 "front/syntax.c"
     break;
 
   case 158: /* Exp: SUB Exp  */
 #line 426 "front/syntax.y"
-                 {(yyval.pnd) = build_subast(AST_Exp_is_SUB_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
+                                   {(yyval.pnd) = build_subast(AST_Exp_is_SUB_Exp, &(yyloc), (yyvsp[-1].pnd), (yyvsp[0].pnd));}
 #line 3313 "front/syntax.c"
     break;
 
