@@ -1761,12 +1761,12 @@ void analyse_exp_is_string_list(node_t *root) {
 void analyse_exp_is_literal(node_t *root) {
 	node_t *charnode = get_child_node_w(root, LITERAL);
 
-	root->dt = convert_btype_to_pointer(BT_INT8);
+	root->dt = convert_btype_to_pointer(BT_INT32);
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 	FLAG_OF(root).cont = true;
 
-	VAL_OF(root).i8 = VAL_OF(charnode).i8;
+	VAL_OF(root).i32 = VAL_OF(charnode).i32;
 }
 
 void analyse_exp_is_lp_exp_rp(node_t *root) {

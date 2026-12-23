@@ -79,3 +79,7 @@ int main(void) {
     return i;
 }
 C
+
+check_exit character 75 <<'C'
+int main(void) { return 'A' + '\n'; }
+C

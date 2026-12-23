@@ -36,7 +36,6 @@ void replace_node_by(node_t *dst, node_t *src) {
 
 void free_node(node_t *root) {
 	switch(root->token) {
-		case LITERAL:free(VAL_OF(root).string);break;
 		case STRING: free(VAL_OF(root).string);break;
 		case ID:     free(root->id);           break;
 	}

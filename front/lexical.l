@@ -455,9 +455,9 @@ static int node_reg(int token) {
 
 	switch(token) {
 	case LITERAL:
-		pnd->dt = convert_btype_to_pointer(BT_INT8);
+		pnd->dt = convert_btype_to_pointer(BT_INT32);
 		FLAG_OF(pnd).lrv = EF_RIGHT_VALUE;
-		VAL_OF(pnd).string = copy_string_l(yytext, yyleng);
+		/* A character constant holds an int, not an owned string. */
 		VAL_OF(pnd).i32 = register_literal(yytext);
 		break;
 	case STRING:
