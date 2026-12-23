@@ -4,7 +4,6 @@
 #include "type.h"
 #include "constant.h"
 
-
 /* class storage */
 /* TODO:rename these macros, use posix standards */
 #define ClassTypedef  1
@@ -17,7 +16,6 @@
 #define QulfrConst    1
 #define QulfrVolatile 2
 #define QulfrBad      0xff
-
 
 /* CT_ COMBINE_TYPE_ */
 #define CT_VALID    0
@@ -35,7 +33,6 @@
 #define EF_LEFT_VALUE      0
 #define EF_RIGHT_VALUE     1
 
-
 /* defined for linker */
 enum {
 	SYMBOL_TYPE_NOTYPE  = 0,
@@ -43,31 +40,6 @@ enum {
 	SYMBOL_TYPE_FUNC    = 2,
 	SYMBOL_TYPE_SECTION = 3,
 };
-
-/* constraint */
-
-typedef struct constraint_t {
-	int type;
-	reg_info_t *reg;
-} constraint_t;
-
-/* exp --> .. _exp_ .. */
-#define COND_NONE           0
-#define COND_WRITE_TO_REG   1
-/* id = exp, id's value `write from` exp's value */
-#define COND_WRITE_FROM_REG 2
-
-
-typedef struct operand_t {
-	uint32_t static_addr;
-	uint32_t stack_addr;
-} operand_t;
-
-#define OPERAND_TYPE_NONE    0
-#define OPERAND_TYPE_VALUE   1
-#define OPERAND_TYPE_COMPLEX 2
-
-/* =========================================================== */
 
 typedef struct qnc_t {
 	uint8_t class;
@@ -77,10 +49,7 @@ typedef struct qnc_t {
 typedef struct active_function_t {
 	struct node_t *ret_node;
 	struct node_t *declr_node;
-
-	uint32_t stack_size;
 } active_function_t;
-
 
 typedef struct exp_flags_t {
 	uint32_t lrv :1;       // left or right value
@@ -90,11 +59,6 @@ typedef struct exp_flags_t {
 
 typedef struct extra_node_info_t {
 	union {
-		struct {
-			uint32_t block_addr;
-			size_t block_size;
-		};                    // FuncDef
-
 		struct {
 			struct node_t *last_child;
 		                      // ExtDeclnList, ExpList
@@ -150,10 +114,8 @@ typedef struct extra_node_info_t {
 			                  // CompDeclrList
 
 		struct {
-			// struct mem_info_t *e_mem;
 			struct exp_flags_t e_flags;
 			struct exp_value_t e_val;
-			struct constraint_t e_cond;
 			                  // for compress_constant
 
 		};                    // Exp
@@ -165,7 +127,6 @@ typedef struct extra_node_info_t {
 	};
 
 } extra_node_info_t;
-
 
 /* location */
 typedef struct location_t {
@@ -183,7 +144,6 @@ typedef struct location_t {
 		.last_column = (a)->last_column,		\
 	}
 
-
 /* define a node */
 struct node_t {
 	struct node_t *sibling;
@@ -197,14 +157,11 @@ struct node_t {
 	int token;             // syntax value like `Program` `TYPE` `INT`
 	int production;        // production like `AST_Exp_is_ID`
 
-
-
 	extra_node_info_t eni; // extra node info
 
 	/*=========================================================*/
 	location_t location;   // position of this token 
 };
-
 
 /* define some macros for convenience */
 #define HEAD_OF(a) a->child
@@ -214,10 +171,8 @@ struct node_t {
 #define BT_OF(a)        ((node_t *)a)->dt->bt
 
 #define QNC_OF(a)       a->eni.qnc
-#define REG_OF(a)       a->eni.addr.reg
 #define VAL_OF(a)       a->eni.e_val
 #define FLAG_OF(a)      a->eni.e_flags
-#define COND_OF(a)      a->eni.e_cond
 
 typedef void (*node_handler_t)(node_t *);
 

@@ -9,17 +9,10 @@
 
 int init_library(void);
 int init_front(void);
-int init_mips(void);
-void init_elf();
-void generate_object_file();
-
 int yyparse(void);
 void print_ast(node_t *);
 void yyrestart(FILE *);
 void preprocessor();
-
-
-void load_exec_file(const char *filename);
 
 /* global onoff */
 bool is_print_ast = false;
@@ -72,9 +65,7 @@ static struct {
 	[CmdNoSemanticAnalysis] = {NULL, "no-semantic-analysis"},
 	[CmdObject]             = {"c", NULL},
 	[CmdOutput]             = {"o:", NULL},
-	[CmdMipsLegacy]         = {NULL, "mips-legacy"},
 	[CmdMipsTarget]         = {NULL, "mips"},
-	[CmdMipsEmulator]       = {NULL, "mips-emulator"},
 
 	/*----------*/
 	[CmdHelp] = {"h", "help"},
@@ -106,9 +97,7 @@ static void print_help_information(void) {
 	     "  --print-syntax-tree     Print AST without generating code\n"
 	     "  --print-reduce-step     Trace parser reductions\n"
 	     "  --no-semantic-analysis  Parse only\n"
-	     "  --mips                  Emit a Linux MIPS32r2 little-endian executable\n"
-	     "  --mips-legacy           Select the legacy MIPS backend\n"
-	     "  --mips-emulator FILE    Run a legacy MIPS executable");
+	     "  --mips                  Emit a Linux MIPS32r2 little-endian executable");
 }
 
 static void parse_arguments(int argc, char **argv) {
@@ -179,13 +168,6 @@ void init_global_onoff() {
 	SET_ONOFF(CmdPrintReduceStep,    is_print_reduce_step);
 	SET_ONOFF(CmdPreprocessOnly,     is_only_preprocessor);
 	SET_ONOFF(CmdNoSemanticAnalysis, is_no_semantic_analysis);
-
-	if(get_cmd_onoff(CmdMipsEmulator)) {
-		char **files = vector_ptr(&cmd_files);
-		logd("run mips emulator ...\n");
-		load_exec_file(files[0]);
-		exit(0);
-	}
 }
 
 void compile(const char *file) {
@@ -207,7 +189,6 @@ void compile(const char *file) {
 		/*lalr*/
 		is_syntax_error = false;
 
-
 		logd("parse the source code...\n");
 		if (yyparse() || is_syntax_error) exit(EXIT_FAILURE);
 
@@ -223,14 +204,9 @@ void compile(const char *file) {
 			    in.st_dev == out.st_dev && in.st_ino == out.st_ino)
 				loge("input and output refer to the same file\n");
 			if (get_cmd_onoff(CmdMipsTarget)) {
-				if (get_cmd_onoff(CmdObject) || link_requested() || get_cmd_onoff(CmdMipsLegacy))
-					loge("--mips cannot be combined with -c, -l, -L or --mips-legacy\n");
+				if (get_cmd_onoff(CmdObject) || link_requested())
+					loge("--mips cannot be combined with -c, -l or -L\n");
 				mips_linux_compile(astroot, output_filename);
-			} else if (get_cmd_onoff(CmdMipsLegacy)) {
-				init_elf();
-				init_mips();
-				mips_translate(astroot);
-				generate_object_file();
 			} else {
 				x86_compile(astroot, output_filename);
 			}
@@ -240,7 +216,6 @@ void compile(const char *file) {
 
 	fclose(fp);
 }
-
 
 int main(int argc, char **argv) {
 	parse_arguments(argc, argv);

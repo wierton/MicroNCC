@@ -1,11 +1,11 @@
 CC := gcc
 LD := ld
 BRANCH_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
-CFLAGS := -c -I. -std=c11 -D_POSIX_C_SOURCE=200809L -O0 -Wall -MMD -include common.h -ggdb
+CFLAGS := -c -I. -std=c11 -D_POSIX_C_SOURCE=200809L -O0 -Wall -MMD -MP -include common.h -ggdb
 LDFLAGS := -r
 OBJ_DIR := build
 COMPILER := ncc
-ALL_PARTS := front proj-lib entry mips mem elf x86
+ALL_PARTS := front proj-lib entry mips x86
 
 .PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)
 

@@ -1,3 +1,0 @@
-$(eval $(call make_common_rules,mem,))
-
-$(mem_OBJS): | front/ast.h front/syntax.h

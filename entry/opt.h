@@ -8,9 +8,7 @@ enum {
 	CmdNoSemanticAnalysis,
 	CmdOutput,
 	CmdObject,
-	CmdMipsEmulator,
 	CmdMipsTarget,
-	CmdMipsLegacy,
 /* declare your own opt here
  */
 	CmdHelp,

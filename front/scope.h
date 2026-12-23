@@ -5,8 +5,6 @@
 #include "node.h"
 #include "constant.h"
 
-#include "mem/mem.h"
-
 struct qnc_t;
 
 enum {
@@ -28,11 +26,6 @@ typedef struct ident_t {
 	struct qnc_t qnc;
 
 	struct type_t *dt;        // what is the type of this identifier
-
-	struct mem_info_t *mem;
-	struct reg_info_t *rega;
-
-	struct symbol_t *sym;
 
 	struct node_t *origin;    // where is the identifier defined
 } ident_t;
@@ -63,8 +56,6 @@ typedef struct scope_bucket_t {
 	ident_element_t head;
 	ident_element_t tail;
 } scope_bucket_t;
-
-
 
 /* push identifer into scope */
 void push_unique_ident(char *id, ident_t *ii);

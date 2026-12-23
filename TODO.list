@@ -24,7 +24,7 @@
 24. [END] symtab
 25. Constant Value
 26. type cast
-27. backfill qualifier and class storage, mem/layout.c
+27. backfill qualifier and class storage
 28. flexible array size: struct A { int a[]; } a;
 29. struct { struct { int a; }; int a; } a;
 30. Initor image:

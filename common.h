@@ -30,7 +30,6 @@ typedef unsigned char bool;
 /* some struct */
 typedef struct node_t node_t;
 typedef struct type_t type_t;
-typedef struct reg_info_t reg_info_t;
 
 /*common header files*/
 #include "proj-lib/debug.h"
@@ -47,7 +46,6 @@ typedef struct reg_info_t reg_info_t;
 #include "front/scope.h"
 #include "front/node.h"
 #include "entry/opt.h"
-#include "mem/mem.h"
 
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
