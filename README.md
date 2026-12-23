@@ -76,6 +76,7 @@ echo $?    # 42
 
 ```sh
 make check             # 运行全部自动化测试
+make stress            # 单独运行源码和截断输入压测
 make regen-parser      # 修改 front/lexical.l 或 front/syntax.y 后执行
 make clean             # 清理 build/ 和 ncc
 ```
@@ -83,6 +84,11 @@ make clean             # 清理 build/ 和 ncc
 `make check` 覆盖宏展开和条件编译、错误诊断、AST 生成、ELF 结构和原生程序执行。
 整数差分测试使用固定种子生成 73 组输入，对每组比较 24 个表达式的完整 32 位结果。
 测试单独用 GCC 编译同一份源码作为参照。只运行差分测试可用 `python3 test/check.py Differential`。
+
+压测对仓库里的 C 文件分别执行普通编译和 `-E`，并按字节逐步截断 `test/native.c`。
+遇到不支持的语法或头文件时，允许编译器给出诊断并以非零状态退出。
+信号终止、超时、无诊断失败和生成残缺文件都会使测试失败。
+例如 `./ncc x86/codegen.c` 会在第一行报告尚不支持 `#include`，当前还不能自举。
 
 - [front/](front/) 包含预处理器、词法和语法分析器、AST 及语义检查。构建时使用 Python 3 更新 AST 元数据。
 - [x86/](x86/) 负责指令编码、函数调用、控制流、输出和 ELF64 文件生成。

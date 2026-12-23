@@ -2209,15 +2209,13 @@ int analyse_binary_operator(node_t *root, int vrel, type_t *dt) {
 
 	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
 
-	if(rel & vrel) {
+	if (rel & vrel) {
 		root->dt = dt ? dt : implicit_type_conversion(exp1, exp2);
-		assert(root->dt);
-		return 0;
-	} else {
-		error_at(root, "invalid operands to binary expression");
-		set_exp_to_error_node(root);
-		return -1;
+		if (root->dt) return 0;
 	}
+	error_at(root, "invalid operands to binary expression");
+	set_exp_to_error_node(root);
+	return -1;
 }
 
 void analyse_exp_is_exp_mod_exp(node_t *root) {
@@ -2232,7 +2230,7 @@ void analyse_exp_is_exp_mult_or_div_exp(node_t *root) {
 
 void analyse_exp_is_exp_add_or_sub_exp(node_t *root) {
 	// a + b, a - b
-	analyse_binary_operator(root, TR_ADD_SUB, NULL);
+	if (analyse_binary_operator(root, TR_ADD_SUB, NULL) < 0) return;
 
 	node_t *exp1 = get_child_node_w(root, Exp);
 	node_t *exp2 = get_child_node_with_skip_w(root, Exp, 1);

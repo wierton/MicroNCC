@@ -53,7 +53,10 @@ count:
 	@printf "total lines: "
 	@find . -name "*.c" -or -name "*.h" -or -name "*.l" -or -name "*.y" | sed "s/\(\.\/test.*\|\.\/front\/lexical.c\|\.\/front\/syntax.c\|\.\/front\/syntax.h\)//g" | xargs cat | wc -l
 
-.PHONY: check
-check: $(COMPILER)
+.PHONY: check stress
+check: $(COMPILER) stress
 	@./test/native.sh
 	@$(PYTHON) test/check.py
+
+stress: $(COMPILER)
+	@$(PYTHON) test/stress.py
