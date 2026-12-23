@@ -34,6 +34,7 @@ def options():
     parser.add_argument("--jobs", "-j", type=positive, default=min(4, os.cpu_count() or 1))
     parser.add_argument("--timeout", type=positive, default=5, help="seconds per process")
     parser.add_argument("--cc", default="gcc", help="reference compiler, e.g. gcc or clang")
+    parser.add_argument("--qemu-mipsel", metavar="PATH", help="run NCC Linux O32 outputs under qemu-user")
     parser.add_argument("--ncc", type=Path, default=ROOT / "ncc")
     parser.add_argument("--generator", type=Path, default=ROOT / "build/fuzz-gen")
     parser.add_argument("--profile", default="all")
@@ -43,6 +44,11 @@ def options():
     args = parser.parse_args()
     if args.profile == "ncc-asm":
         parser.error("ncc-asm is NCC-only; use make fuzz-coverage")
+    if args.qemu_mipsel:
+        path = shutil.which(args.qemu_mipsel)
+        if not path:
+            parser.error("qemu-mipsel not found")
+        args.qemu_mipsel = str(Path(path).absolute())
     args.cc = shutil.which(args.cc)
     if not args.cc:
         parser.error("reference compiler not found")
@@ -85,7 +91,8 @@ def invoke(directory, stage, command, timeout, trace):
 def compare(args, directory, filename, mode, trace):
     parse = mode == "parse"
     ref = [args.cc, "-std=gnu11", "-O1", filename]
-    ncc = [args.ncc, filename]
+    emulator = getattr(args, "qemu_mipsel", None)
+    ncc = [args.ncc, "--mips", filename] if emulator else [args.ncc, filename]
     if parse:
         ref += ["-fsyntax-only", "-Wno-implicit-int"]
         ncc += ["--print-syntax-tree"]
@@ -107,7 +114,8 @@ def compare(args, directory, filename, mode, trace):
         return "reference-ub"
     if error:
         return "reference-run-" + error
-    error = invoke(directory, "ncc-run", ["./ncc"], args.timeout, trace)
+    command = [emulator, "./ncc"] if emulator else ["./ncc"]
+    error = invoke(directory, "ncc-run", command, args.timeout, trace)
     if error:
         return "ncc-run-" + error
     if trace["ref-run"]["status"] != trace["ncc-run"]["status"]:

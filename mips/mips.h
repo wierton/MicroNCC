@@ -1,6 +1,7 @@
 #ifndef MIPS_MIPS_H
 #define MIPS_MIPS_H
 
+void mips_linux_compile(node_t *root, const char *path);
 void mips_translate(node_t *root);
 
 void mips_translate_single_node(node_t *root);

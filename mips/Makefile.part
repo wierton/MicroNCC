@@ -1,3 +1,17 @@
 $(eval $(call make_common_rules,mips,))
 
 $(mips_OBJS): | front/ast.h front/syntax.h
+
+QEMU_MIPSEL ?= qemu-mipsel
+.PHONY: run-mips check-mips fuzz-mips
+run-mips: $(COMPILER)
+	@./$(COMPILER) --mips $(TESTCASE) -o $(OBJ_DIR)/mips.out
+	@$(QEMU_MIPSEL) $(OBJ_DIR)/mips.out
+
+check-mips: $(COMPILER)
+	@./test/native.sh "$(QEMU_MIPSEL)"
+
+fuzz-mips: $(COMPILER) $(OBJ_DIR)/fuzz-gen
+	@$(PYTHON) fuzz/run.py $(COUNT) --jobs $(JOBS) --cc "$(REF_CC)" \
+		--profile freestanding --qemu-mipsel "$(QEMU_MIPSEL)" \
+		--depth $(DEPTH) $(if $(SEED),--seed $(SEED))

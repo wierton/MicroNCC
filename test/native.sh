@@ -4,13 +4,30 @@ cd "$(dirname "$0")/.."
 dir=$(mktemp -d build/native.XXXXXX)
 trap 'rm -rf "$dir"' EXIT
 
+runner=${1:-}
+compile() {
+    if [ -n "$runner" ]; then
+        ./ncc --mips "$@"
+    else
+        ./ncc "$@"
+    fi
+}
+
+execute() {
+    if [ -n "$runner" ]; then
+        timeout 5 "$runner" "$@"
+    else
+        timeout 5 "$@"
+    fi
+}
+
 check_exit() {
     name=$1
     expected=$2
     cat >"$dir/$name.c"
-    ./ncc "$dir/$name.c" -o "$dir/$name"
+    compile "$dir/$name.c" -o "$dir/$name"
     actual=0
-    timeout 5 "$dir/$name" || actual=$?
+    execute "$dir/$name" || actual=$?
     if [ "$actual" -ne "$expected" ]; then
         echo "$name: expected $expected, got $actual" >&2
         exit 1
@@ -84,8 +101,8 @@ check_exit character 75 <<'C'
 int main(void) { return 'A' + '\n'; }
 C
 
-./ncc test/native.c -o "$dir/hello"
-"$dir/hello" >"$dir/actual"
+compile test/native.c -o "$dir/hello"
+execute "$dir/hello" >"$dir/actual"
 printf 'Hello from MicroNCC!\n55\n' >"$dir/expected"
 cmp "$dir/expected" "$dir/actual"
 echo "PASS native output"
