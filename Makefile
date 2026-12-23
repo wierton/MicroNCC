@@ -60,3 +60,5 @@ check: $(COMPILER) stress
 
 stress: $(COMPILER)
 	@$(PYTHON) test/stress.py
+
+include fuzz/Makefile.part
