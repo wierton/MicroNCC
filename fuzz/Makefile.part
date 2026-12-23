@@ -26,3 +26,10 @@ fuzz-coverage: $(FUZZ_GEN)
 .PHONY: fuzz-check
 fuzz-check: $(COMPILER) $(FUZZ_GEN)
 	@$(PYTHON) fuzz/check.py
+
+.PHONY: fuzz-branches
+fuzz-branches: $(FUZZ_GEN)
+	@set -e; dir=$$(mktemp -d $(OBJ_DIR)/gcov.XXXXXXXX); \
+		trap 'rm -rf "$$dir"' EXIT; \
+		$(MAKE) --no-print-directory CC="gcc --coverage" OBJ_DIR=$$dir COMPILER=$$dir/ncc $$dir/ncc; \
+		$(PYTHON) fuzz/branches.py $(FUZZ_GEN) $$dir $(COUNT) $(DEPTH) $(or $(SEED),0)

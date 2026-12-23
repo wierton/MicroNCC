@@ -26,8 +26,8 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 
 | 类别 | 选择方式 | 检查内容 |
 | --- | --- | --- |
-| 全部通用样例 | `all`，默认 | 按种子轮换全部 15 类 |
-| 可执行样例 | `run` | `integer`、`signed`、`wide`、`control`、`calls`、`macros`、`libc`、`freestanding` 和下面四类 |
+| 全部通用样例 | `all`，默认 | 按种子轮换全部 16 类 |
+| 可执行样例 | `run` | `integer`、`signed`、`wide`、`control`、`calls`、`macros`、`libc`、`freestanding`、`fold` 和下面四类 |
 | 组合测试 | `explore` | `mixed`、`precedence`、`abi`、`effects` |
 | 前端样例 | `parse` | `records`、`declarators`、`extensions` |
 
@@ -37,6 +37,11 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 - `precedence` 对同一串无符号运算分别输出省略括号和按优先级显式分组的结果。除数和模数用按位或保证非零。
 - `abi` 随机生成 2 至 6 个异型参数的函数，嵌套调用已经定义的函数，检查参数传递和返回值。
 - `effects` 用逗号、短路和条件表达式组合自增及无符号复合赋值，每步同时输出表达式结果和所有可写变量。
+
+用 `make fuzz PROFILE=fold COUNT=200 SEED=0 DEPTH=5 JOBS=8` 专测常量折叠。
+生成器从同一棵表达式树输出两份代码，分别用带类型后缀的字面量和相同类型的局部变量。
+输入涵盖零、符号位边界和随机值，算术使用无符号类型，除数保证非零，移位量限制在 0 到 31。
+参考程序的每对结果必须相等，再逐行与 NCC 对比。
 
 具体类别也可直接传给 `--profile` 或 `PROFILE`。需要每个样例都执行时用 `run`。
 例如固定生成控制流程序并用 GCC 对比。
@@ -58,7 +63,7 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 `unique_shapes` 是归一化标识符、字面量和排版后的记号序列去重数，只衡量文本结构多样性。
 
 输出不一致时，`difference` 记录首个不同的输出行和双方内容（各取前 160 字节）。
-四种组合测试还会记录对应的 `source_line` 和 `statement`。对 `precedence`，
+四种组合测试和 `fold` 还会记录对应的 `source_line` 和 `statement`。对 `precedence` 和 `fold`，
 脚本额外核验参考程序每对输出是否一致，分组错误单列为 `reference-pair-mismatch`。
 
 默认只保留失败样例的源码、可用的二进制、各阶段的 `.out` 和 `.err` 以及记录命令与状态的
@@ -82,3 +87,15 @@ make fuzz-coverage
 内部类型转换和坏节点。先运行 110 个通用样例，再加入 1 个 `ncc-asm` 专用样例。
 NCC 的汇编 clobber 操作数允许字符串后接表达式，GCC 不接受这种写法，因此这个样例
 只用于归约检查。语法覆盖不代表所有语义组合或机器码路径都已经测试。
+
+
+## 观察分支覆盖增量
+
+`make fuzz-branches COUNT=120 DEPTH=5 SEED=0` 使用 GCC 和匹配版本的 gcov（需支持 JSON）。
+它在临时目录构建带计数器的 NCC，先编译 COUNT 个原有可执行样例，再编译 COUNT 个
+`fold` 样例。每次编译后读取累计计数，只保留首次命中新分支的源码。
+结果写入 `build/corpus-*/coverage.json`，记录各阶段命中数、分支总数和每份保留源码
+新增的分支（文件、行号、行内分支序号）。保留集合受样例顺序影响。
+
+统计范围为 `front/constant.c`、`front/seman.c`、`x86/expression.c` 和 `x86/codegen.c`。
+比较增量时要使用相同的编译器构建和选项。这个目标只测编译过程，运行结果由 `make fuzz` 检查。

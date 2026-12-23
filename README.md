@@ -131,6 +131,8 @@ make fuzz COUNT=1000 PROFILE=run JOBS=8
 make fuzz COUNT=256 PROFILE=explore SEED=0 JOBS=8
 ./fuzz/run.sh 100 --seed 0
 make fuzz-coverage
+make fuzz-branches COUNT=120 DEPTH=5 SEED=0
+make fuzz PROFILE=fold COUNT=200 DEPTH=5 SEED=0 JOBS=8
 ```
 
 默认轮换可执行程序与前端语法用例，两者分别统计。详见 [生成器、复现和覆盖率说明](fuzz/README.md)。

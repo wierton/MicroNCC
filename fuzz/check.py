@@ -42,6 +42,16 @@ class Checks(unittest.TestCase):
         self.assertEqual(report["passed"], {"run": 26, "parse": 6})
         self.assertEqual(report["unique_shapes"], 32)
 
+    def test_folding_pairs(self):
+        out = self.work / "fold"
+        subprocess.run([sys.executable, DRIVER, "5", "--profile", "fold", "--depth", "5",
+                        "--seed", "4", "--out", out, "--keep"], check=True)
+        for seed in range(4, 9):
+            path = out / f"{seed}-fold" / "ncc-run.out"
+            lines = path.read_bytes().splitlines()
+            self.assertGreaterEqual(len(lines), 16)
+            self.assertEqual(lines[::2], lines[1::2])
+
     def test_retain_mismatch(self):
         # Simulate a compiler producing a different executable.
         fake = self.work / "compiler"
