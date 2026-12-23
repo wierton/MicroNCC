@@ -252,6 +252,7 @@ static const char *btype_format_d_string[] = {
 //----------------------------------------------------------------
 //
 size_t get_width_of_btype(uint32_t bt) {
+	if (bt == BT_POINTER && !get_cmd_onoff(CmdMipsTarget)) return 8;
 	assert(bt < sizeof(btype_width) / sizeof(btype_width[0]));
 	return btype_width[bt];
 }

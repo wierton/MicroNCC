@@ -25,10 +25,11 @@ typedef struct {
 
 static vec_t locals, functions, calls;
 static int frame_size;
+static type_t *return_type;
 static bool defines_puts, defines_putchar, relocatable;
 
-static int bind_local(const char *name) {
-	frame_size += 4;
+static int bind_local(const char *name, type_t *type) {
+	frame_size += wide(type) ? 8 : 4;
 	local_t local = {name, -frame_size};
 	vector_push(&locals, &local);
 	return local.offset;
@@ -48,12 +49,14 @@ static void declaration(node_t *n) {
 	if (!list) return;
 	for (node_t *v = list->child; v; v = v->sibling) {
 		if (QNC_OF(v).class == ClassTypedef) continue;
-		if (!integer(v->dt) || QNC_OF(v).class == ClassStatic || QNC_OF(v).class == ClassExtern)
-			reject(v, "expected an automatic 32-bit integer\n");
-		int offset = bind_local(get_child_node_w(v, Declr)->id);
+		if ((!integer(v->dt) && !wide(v->dt)) || QNC_OF(v).class == ClassStatic ||
+		    QNC_OF(v).class == ClassExtern)
+			reject(v, "expected an automatic integer or pointer\n");
+		int offset = bind_local(get_child_node_w(v, Declr)->id, v->dt);
 		node_t *init = get_child_node(v, Exp);
 		if (init) {
-			expression(init);
+			convert_expression(init, v->dt);
+			rex_w(wide(v->dt));
 			emit(0x89, 0x85);
 			word(offset);
 		}
@@ -75,11 +78,13 @@ void call_function(node_t *n) {
 		return output_call(n, false);
 	node_t *list = get_child_node(n, ExpList);
 	unsigned count = 0;
+	func_arg_t *param = callee->dt->fa;
 	// Save evaluated arguments across nested calls, then load the SysV
 	// argument registers in reverse order.
 	for (node_t *arg = list ? list->child : NULL; arg; arg = arg->sibling) {
 		if (++count > 6) reject(n, "at most six arguments supported\n");
-		expression(arg);
+		convert_expression(arg, param ? param->dt : arg->dt);
+		if (param) param = param->next;
 		emit(0x50);
 		depth++;
 	}
@@ -141,7 +146,7 @@ static void loop_statement(node_t *s) {
 	size_t start = code.size;
 	if (!post && condition) {
 		expression(condition);
-		size_t out = jump_if(false);
+		size_t out = jump_if(false, condition->dt);
 		vector_push(&breaks, &out);
 	}
 	statement(get_child_node_w(s, Stmt));
@@ -149,7 +154,7 @@ static void loop_statement(node_t *s) {
 	if (step) expression(step);
 	if (post) {
 		expression(condition);
-		patch(jump_if(true), start);
+		patch(jump_if(true, condition->dt), start);
 	} else {
 		patch(jump(), start);
 	}
@@ -295,13 +300,14 @@ static void statement(node_t *s) {
 	case AST_Stmt_is_CompSt: compound(get_child_node_w(s, CompSt)); break;
 	case AST_Stmt_is_RETURN_SEMI: emit(0xc9, 0xc3); break;
 	case AST_Stmt_is_RETURN_Exp_SEMI:
-		expression(get_child_node_w(s, Exp));
+		convert_expression(get_child_node_w(s, Exp), return_type);
 		emit(0xc9, 0xc3); // leave; ret
 		break;
 	case AST_Stmt_is_IF_LP_Exp_RP_Stmt:
 	case AST_Stmt_is_IF_LP_Exp_RP_Stmt_ELSE_Stmt: {
-		expression(get_child_node_w(s, Exp));
-		size_t no = jump_if(false);
+		node_t *condition = get_child_node_w(s, Exp);
+		expression(condition);
+		size_t no = jump_if(false, condition->dt);
 		statement(get_child_node_w(s, Stmt));
 		node_t *other = get_child_node_with_skip(s, Stmt, 1);
 		if (other) {
@@ -321,8 +327,9 @@ static void function(node_t *fn) {
 	node_t *decl = get_child_node_w(fn, Declr);
 	type_t *type = decl->dt;
 	if (type->bt != BT_FUNCTION || type->ellipsis ||
-	    (!integer(type->ret) && type->ret->bt != BT_VOID))
+	    (!integer(type->ret) && !wide(type->ret) && type->ret->bt != BT_VOID))
 		reject(decl, "unsupported function signature\n");
+	return_type = type->ret;
 	function_t f = {decl->id, code.size, 0};
 	vector_clear(&locals);
 	frame_size = 0;
@@ -330,11 +337,12 @@ static void function(node_t *fn) {
 	size_t frame = hole();
 	static const uint8_t args[] = {7, 6, 2, 1, 0, 1};
 	for (func_arg_t *a = type->fa; a; a = a->next) {
-		if (!a->id || !integer(a->dt) || f.nargs >= 6)
-			reject(decl, "expected up to six named integer parameters\n");
-		if (f.nargs >= 4) emit(0x44);
+		if (!a->id || (!integer(a->dt) && !wide(a->dt)) || f.nargs >= 6)
+			reject(decl, "expected up to six named integer or pointer parameters\n");
+		if (f.nargs >= 4 || wide(a->dt))
+			emit(0x40 | (wide(a->dt) ? 8 : 0) | (f.nargs >= 4 ? 4 : 0));
 		emit(0x89, 0x85 | (args[f.nargs] << 3));
-		word(bind_local(a->id));
+		word(bind_local(a->id, a->dt));
 		f.nargs++;
 	}
 	vector_push(&functions, &f);

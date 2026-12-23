@@ -33,7 +33,16 @@ static inline size_t jump(void) {
 	return hole();
 }
 
-static inline size_t jump_if(bool nonzero) {
+static inline bool wide(type_t *t) {
+	return t && (t->bt == BT_INT64 || t->bt == BT_UINT64 || t->bt == BT_POINTER);
+}
+
+static inline void rex_w(bool enabled) {
+	if (enabled) emit(0x48);
+}
+
+static inline size_t jump_if(bool nonzero, type_t *type) {
+	rex_w(wide(type));
 	emit(0x85, 0xc0, 0x0f, nonzero ? 0x85 : 0x84);
 	return hole();
 }
@@ -50,6 +59,7 @@ static inline bool integer(type_t *t) {
 	} while (0)
 
 void expression(node_t *n);
+void convert_expression(node_t *n, type_t *target);
 void call_function(node_t *n);
 void output_call(node_t *call, bool newline);
 int local_offset(node_t *n);

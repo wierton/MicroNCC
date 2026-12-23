@@ -42,6 +42,24 @@ class Linking(CompilerTest):
         self.assertIn(b"libc.so.6", self.invoke("readelf", "-d", self.exe).stdout)
         self.assertIn(b"ld-linux-x86-64", self.invoke("readelf", "-l", self.exe).stdout)
 
+    def test_wide_arguments(self):
+        self.src.write_text(r'''#include <stdio.h>
+#include <string.h>
+size_t measure(const char *s) { return strlen(s); }
+int main(void) {
+    const char *s = "hello";
+    size_t n = measure(s);
+    unsigned long long x = 4294967296ULL;
+    long long y = -12345678901LL;
+    printf("%s %zu %llu %lld %lld\n", s, n, x+n, y/13, y%13);
+    if (!x) return 1;
+    return (n == 5 && x > 42 && sizeof(char *) == 8) ? 0 : 2;
+}
+''')
+        self.invoke(NCC, self.src)
+        self.invoke("gcc", self.src, "-o", "reference")
+        self.assertEqual(self.invoke(self.exe).stdout, self.invoke(self.work / "reference").stdout)
+
     def test_archive(self):
         lib = self.work / "library with spaces"
         lib.mkdir()
