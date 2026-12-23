@@ -83,3 +83,9 @@ C
 check_exit character 75 <<'C'
 int main(void) { return 'A' + '\n'; }
 C
+
+./ncc test/native.c -o "$dir/hello"
+"$dir/hello" >"$dir/actual"
+printf 'Hello from MicroNCC!\n55\n' >"$dir/expected"
+cmp "$dir/expected" "$dir/actual"
+echo "PASS native output"

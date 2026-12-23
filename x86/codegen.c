@@ -24,6 +24,7 @@ typedef struct {
 
 static vec_t locals, functions, calls;
 static int frame_size;
+static bool defines_puts, defines_putchar;
 
 static int bind_local(const char *name) {
 	frame_size += 4;
@@ -68,6 +69,8 @@ void call_function(node_t *n) {
 	node_t *callee = get_child_node_w(n, Exp);
 	node_t *id = get_child_node(callee, ID);
 	if (!id || BT_OF(callee) != BT_FUNCTION) reject(n, "expected a direct call\n");
+	if (!defines_puts && !strcmp(id->id, "puts")) return output_call(n, true);
+	if (!defines_putchar && !strcmp(id->id, "putchar")) return output_call(n, false);
 	node_t *list = get_child_node(n, ExpList);
 	unsigned count = 0;
 	// Save evaluated arguments across nested calls, then load the SysV
@@ -251,6 +254,15 @@ void x86_compile(node_t *root, const char *path) {
 	word(60);
 	emit(0x0f, 0x05); // exit(main())
 	node_t *list = get_child_node_w(root, ExtDeclnList);
+	// Definitions in the translation unit take precedence over builtins.
+	defines_puts = defines_putchar = false;
+	for (node_t *item = list->child; item; item = item->sibling) {
+		node_t *fn = get_child_node(item, FuncDef);
+		if (!fn) continue;
+		const char *name = get_child_node_w(fn, Declr)->id;
+		if (!strcmp(name, "puts")) defines_puts = true;
+		if (!strcmp(name, "putchar")) defines_putchar = true;
+	}
 	for (node_t *item = list->child; item; item = item->sibling) {
 		node_t *fn = get_child_node(item, FuncDef);
 		if (fn)

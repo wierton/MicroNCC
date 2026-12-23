@@ -51,6 +51,7 @@ static inline bool integer(type_t *t) {
 
 void expression(node_t *n);
 void call_function(node_t *n);
+void output_call(node_t *call, bool newline);
 int local_offset(node_t *n);
 
 #endif
