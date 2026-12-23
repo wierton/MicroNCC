@@ -428,7 +428,7 @@ Exp
 	|LNOT Exp {$$ = build_subast(AST_Exp_is_LNOT_Exp, &@$, $1, $2);}
 	|SIZEOF Exp {$$ = build_subast(AST_Exp_is_SIZEOF_Exp, &@$, $1, $2);}
 	|SIZEOF LP TypeName RP {$$ = build_subast(AST_Exp_is_SIZEOF_LP_TypeName_RP, &@$, $1, $2, $3, $4);}
-	|LP TypeName RP Exp {$$ = build_subast(AST_Exp_is_LP_TypeName_RP_Exp, &@$, $1, $2, $3, $4);}
+	|LP TypeName RP Exp %prec INDIRECTION {$$ = build_subast(AST_Exp_is_LP_TypeName_RP_Exp, &@$, $1, $2, $3, $4);}
 	|Exp MULT Exp {$$ = build_subast(AST_Exp_is_Exp_MULT_Exp, &@$, $1, $2, $3);}
 	|Exp DIV Exp {$$ = build_subast(AST_Exp_is_Exp_DIV_Exp, &@$, $1, $2, $3);}
 	|Exp MOD Exp {$$ = build_subast(AST_Exp_is_Exp_MOD_Exp, &@$, $1, $2, $3);}
