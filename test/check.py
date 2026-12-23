@@ -42,6 +42,14 @@ class Linking(CompilerTest):
         self.assertIn(b"libc.so.6", self.invoke("readelf", "-d", self.exe).stdout)
         self.assertIn(b"ld-linux-x86-64", self.invoke("readelf", "-l", self.exe).stdout)
 
+    @unittest.skipUnless(Path("/usr/include/linux/version.h").exists(), "no Linux UAPI headers")
+    def test_host_header(self):
+        self.src.write_text("#include <linux/version.h>\n#include <stdio.h>\n"
+                            'int main(void){printf("%d",LINUX_VERSION_CODE);return 0;}\n')
+        self.invoke(NCC, self.src)
+        self.invoke("gcc", self.src, "-o", "reference")
+        self.assertEqual(self.invoke(self.exe).stdout, self.invoke(self.work / "reference").stdout)
+
     def test_wide_arguments(self):
         self.src.write_text(r'''#include <stdio.h>
 #include <string.h>
