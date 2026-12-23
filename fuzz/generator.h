@@ -1,7 +1,9 @@
 #pragma once
 #include <cstdint>
+#include <iosfwd>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 struct Profile {
@@ -35,6 +37,10 @@ class Generator {
     Text choice(const List &items);
     void shuffle(List &items);
     Text literal();
+    Text mixedTree(const List &names, unsigned level);
+    std::pair<Text, Text> precedencePair(const List &names);
+    Text sequencedUpdates(const List &names);
+    Text nestedCall(const List &names, List &functions, std::ostringstream &helpers);
     Text interactions(const Text &profile);
     Text expression(unsigned level);
     Text call(const Signature &function, unsigned level);
