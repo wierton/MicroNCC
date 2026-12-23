@@ -117,5 +117,3 @@ int yyerror(const char *format, ...) {
 	va_end(ap);
 	return nbytes_write;
 }
-
-int __attribute__((noinline)) set_break() { return 0; }

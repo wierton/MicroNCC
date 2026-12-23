@@ -1,7 +1,6 @@
 #include "front-com.h"
 
 /* some function declarations */
-void optimize(node_t *root);
 void compress_constant(node_t *root);
 void semantic_analysis(node_t *root);
 
@@ -12,7 +11,6 @@ extern bool is_syntax_error;
 
 bool is_no_semantic_analysis = false;
 bool is_print_reduce_step = false;
-bool front_has_been_inited = false;
 
 void leave_scope();
 
@@ -33,12 +31,8 @@ void process_bottom_up_hook(node_t *root) {
 		/* bottom-up syntax analysis */
 		semantic_analysis(root);
 
-		if(!is_syntax_error) {
-			if(root->token == Exp)
-				compress_constant(root);
-			optimize(root);
-		}
-
+		if (!is_syntax_error && root->token == Exp)
+			compress_constant(root);
 	}
 }
 
@@ -65,9 +59,6 @@ int init_front() {
 
 	/*init semantic module*/
 	init_seman();
-
-	/* turn on the onoff */
-	front_has_been_inited = true;
 
 	return 0;
 }

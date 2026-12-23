@@ -40,12 +40,6 @@
 /* .bss */
 uint32_t bss_append(void *p, size_t size);
 
-/* .data */
-uint32_t data_append(void *p, size_t size);
-
-/* .rel.text */
-void append_reltext(rel_t *rel);
-
 /* .rodata */
 uint32_t append_rodata(void *p, size_t size);
 

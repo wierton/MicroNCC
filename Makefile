@@ -1,8 +1,8 @@
 CC := gcc
 LD := ld
 BRANCH_FLAGS := -fprofile-arcs -ftest-coverage --coverage -lgcov
-CFLAGS := -c -I. -std=c11 -D_POSIX_C_SOURCE=200809L -O0 -Wall -MMD -include common.h -ggdb # -m32
-LDFLAGS := -r # -m elf_i386 -nostdlib
+CFLAGS := -c -I. -std=c11 -D_POSIX_C_SOURCE=200809L -O0 -Wall -MMD -include common.h -ggdb
+LDFLAGS := -r
 OBJ_DIR := build
 COMPILER := ncc
 ALL_PARTS := front proj-lib entry mips mem elf x86
@@ -11,15 +11,9 @@ ALL_PARTS := front proj-lib entry mips mem elf x86
 
 all: $(COMPILER)
 
-# use your own testcase
-# TESTCASE := test/cast.c
-# TESTCASE := test/constant.c
-# TESTCASE := test/typedef.c
-# TESTCASE := test/initor.c
 TESTCASE ?= test/native.c
 
 include Makefile.build
--include sample/Makefile.part
 include $(patsubst %,%/Makefile.part,$(ALL_PARTS))
 
 $(foreach part,$(ALL_PARTS),$(eval $(part): $($(part)_PART_OBJ)))

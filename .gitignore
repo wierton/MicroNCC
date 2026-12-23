@@ -16,11 +16,9 @@ build/*
 test/case*
 *.doc
 *.docx
-*.pdf
 tags
 *.tab.c
 submit.sh
-parser
 *.gcda
 *.gcno
 *.gcov
