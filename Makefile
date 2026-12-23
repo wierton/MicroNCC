@@ -56,3 +56,4 @@ count:
 .PHONY: check
 check: $(COMPILER)
 	@./test/native.sh
+	@$(PYTHON) test/check.py

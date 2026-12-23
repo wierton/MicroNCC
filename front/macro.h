@@ -63,7 +63,14 @@ enum {
 //   para defined and used in call stage
 //   buffered token designed for yylex(FIFO queue)
 
+struct expansion {
+	struct macro_t *macro;
+	const struct expansion *parent;
+};
+
 typedef struct macro_para_t {
+	const struct expansion *origin;
+	bool argument;
 	int token;
 	node_t *pnd;
 	char *raw_s;

@@ -154,7 +154,7 @@ int match_macro_arg(macro_t *ma) {
 				// report syntax error
 				ma->bt = MacroBad;
 				report_error("expected ',' or ')' here");
-				exit(0);
+				exit(EXIT_FAILURE);
 			}
 		}
 	}else if(lexval == ELLIPSIS) {
@@ -164,14 +164,14 @@ int match_macro_arg(macro_t *ma) {
 		if(lexval != RP) {
 			// report syntax error
 			report_error("expected ')' here");
-			exit(0);
+			exit(EXIT_FAILURE);
 		}
 	}else if(lexval == COMMA){
 	}else if(lexval == RP){
 	}else{
 		// report syntax error
 		report_error("expected identifier, '...', ',', ')' here");
-		exit(0);
+		exit(EXIT_FAILURE);
 	}
 	return lexval;
 }
@@ -230,12 +230,12 @@ void match_macro_store_token(macro_t *ma, int token) {
 			}else{
 				// report syntax error
 				report_error("'#' can only be followed by parameter");
-				exit(0);
+				exit(EXIT_FAILURE);
 			}
 		}else{
 			// report error
 			report_error("'#' can only be followed by parameter");
-			exit(0);
+			exit(EXIT_FAILURE);
 		}
 	}else if(token == CONCAT) {
 		// TODO: cover this branch
@@ -287,7 +287,7 @@ int match_macro_store_all_token(macro_t  *ma) {
 				if(!lexval) {
 					// report syntax error
 					report_error("unexpected end of file");
-					exit(0);
+					exit(EXIT_FAILURE);
 					break;
 				}else if(lexval == CONCAT) {
 					continue;
@@ -327,13 +327,16 @@ int match_macro() {
 	int lexval = swallow_space();
 	if(lexval != ID) {
 		report_error("expected identifier here");
-		exit(0);
+		exit(EXIT_FAILURE);
 	}
 	char *name = yylval.pnd->id;
 	ma->id = name;
 
-	lexval = swallow_space();
-	if(lexval == LP) {
+	// Only an immediately adjacent '(' introduces a parameter list.
+	lexval = next_token();
+	bool function_like = lexval == LP;
+	if (lexval == SPACE) lexval = swallow_space();
+	if(function_like) {
 		// match args
 		ma->bt = MacroArgs;
 		ma->argv = get_memory_pointer();
@@ -350,13 +353,13 @@ int match_macro() {
 		if(lexval == CONCAT) {
 			// report syntax error
 			report_error("'##' can't appear at the line header");
-			exit(0);
+			exit(EXIT_FAILURE);
 		}
 	}
 
 	ma->mt = get_memory_pointer();
 
-	if(lexval != LP) {
+	if(!function_like) {
 		match_macro_store_token(ma, lexval);
 	}
 
@@ -404,6 +407,7 @@ int macro_format_token(macro_token_t *pmt, char *buf) {
 // store token created by macro expansion
 // yylex fetch token from this queue firstly
 static queue_t *token_queue_ptr = NULL;
+static const struct expansion *origin;
 
 void tokenize_string_to_queue(const char *string) { // TODO: cover it
 	// preserve old buffer
@@ -421,7 +425,7 @@ void tokenize_string_to_queue(const char *string) { // TODO: cover it
 	while((lexval = next_token()) > 0) {
 		// FIXME:
 		logd2("push into queue: '%s'\n", yytext);
-		buffered_token_t buft;
+		buffered_token_t buft = {0};
 		buft.token = lexval;
 		buft.pnd = yylval.pnd;
 		buft.raw_s = copy_string_l(yytext, yyleng);
@@ -441,15 +445,17 @@ void tokenize_string_to_queue(const char *string) { // TODO: cover it
 // behavior: terminate at comma or right parenthesis
 int macro_expansion_match_para(macro_arg_t *marg, vec_t *paralist) {
 	int pair = 0, lexval = -1;
-	macro_para_t mp, *pmp;
+	macro_para_t mp = {0}, *pmp;
 	logd2("expansion with para called\n");
 	// discard blanks
 	lexval = swallow_blank_and_newline_from_all();
 	while(1) {
 		logd2("match para: '%s'\n", token_format(lexval));
 
-		if(lexval == 0) break;
-		else if(lexval == NEWLINE) lexval = next_token();
+		if(!lexval) loge("unterminated macro invocation\n");
+		mp.origin = origin;
+		mp.argument = true;
+		if(lexval == NEWLINE) { lexval = next_token_from_all(); continue; }
 		else if(lexval == LP) pair ++;
 		else if(lexval == RP) pair --;
 
@@ -492,13 +498,15 @@ int macro_expansion_match_paralist(macro_t *ma, vec_t *paralist, vec_t *parainde
 	int para_n = 0, size = 0, lexval = -1;
 	vector_push(paraindex, &size);
 
-	lexval = swallow_blank_and_newline_from_all();
-	if(lexval != LP) {
-		report_error("expected ')' here");
-		exit(0);
+	if (!ma->argc) {
+		if (swallow_blank_and_newline_from_all() != RP)
+			loge("expected no arguments for macro '%s'\n", ma->id);
+		return RP;
 	}
 
 	while(lexval) {
+		if (para_n >= ma->argc)
+			loge("too many arguments for macro '%s'\n", ma->id);
 		logd2("paralist.%s.\n", token_format(lexval));
 		if(ma->argv[para_n].token == ELLIPSIS
 		|| ma->argv[para_n].token == IDELLIPSIS){
@@ -517,12 +525,6 @@ int macro_expansion_match_paralist(macro_t *ma, vec_t *paralist, vec_t *parainde
 		logd2("record paralist size %d\n", size);
 		vector_push(paraindex, &size);
 
-		if(para_n > ma->argc) {
-			// report syntax error: too much parameter
-			report_error("too more parameters given for macro '%s'", ma->id);
-			exit(0);
-		}
-
 		if(lexval == RP) {
 			// TODO:
 			if(para_n != ma->argc) {
@@ -537,7 +539,7 @@ int macro_expansion_match_paralist(macro_t *ma, vec_t *paralist, vec_t *parainde
 				}else{
 					logd2("para_n:%d, argc:%lu", para_n, ma->argc);
 					report_error("too few parameters given for macro '%s'", ma->id);
-					exit(0);
+					exit(EXIT_FAILURE);
 				}
 			}
 			break;
@@ -547,7 +549,7 @@ int macro_expansion_match_paralist(macro_t *ma, vec_t *paralist, vec_t *parainde
 }
 
 void macro_expansion_push_token_common(macro_token_t *pmt) {
-	buffered_token_t buft;
+	buffered_token_t buft = {0};
 	buft.token = pmt->pnd->token;
 	buft.pnd = pmt->pnd;
 	buft.raw_s = pmt->raw_s;
@@ -570,6 +572,8 @@ char *macro_expansion_stringify(macro_token_t *pmt, macro_para_t *pmp, size_t le
 
 	size_t s_len = 0;
 	char *new_s = get_memory_pointer();
+	new_s[0] = 0;
+	while (len && pmp[len-1].token == SPACE) len--;
 	for(int i = 0; i < len; i++) {
 		if(pmp[i].token == SPACE) {
 			s_len += sprintf(new_s + s_len, " ");
@@ -584,8 +588,6 @@ char *macro_expansion_stringify(macro_token_t *pmt, macro_para_t *pmp, size_t le
 // #define macro(a) #a
 //   '#' can only followed by parameter
 void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp, size_t len) {
-	if(len == 0) return;
-
 	char *new_s = macro_expansion_stringify(pmt, pmp, len);
 
 	node_t *pnd = new_node();
@@ -600,7 +602,7 @@ void macro_expansion_push_token_stringify(macro_token_t *pmt, macro_para_t *pmp,
 	pnd->dt = convert_btype_to_pointer(BT_STRING);
 	VAL_OF(pnd).string = new_s;
 
-	buffered_token_t buft;
+	buffered_token_t buft = {0};
 	buft.token = STRING;
 	buft.pnd = pnd;
 	buft.raw_s = sformat("\"%s\"", new_s);
@@ -711,60 +713,70 @@ void macro_expansion_push_token(macro_t *ma, vec_t *paralist, vec_t *paraindex) 
 }
 
 // call this function when encounter macro ID
-void macro_expansion(macro_t *ma) {
+static void prepend_tokens(queue_t *tokens) {
+	if (!queue_size(tokens)) return;
+	if (queue_size(token_queue_ptr)) queue_cat(tokens, token_queue_ptr);
+	*token_queue_ptr = *tokens;
+}
+
+// Look ahead without consuming a bare function-like macro or its trailing tokens.
+static bool invocation(void) {
+	node_t *id = yylval.pnd;
+	const struct expansion *saved = origin;
+	queue_t lookahead;
+	queue_init(&lookahead, sizeof(buffered_token_t));
+	int token;
+	do {
+		token = next_token_from_all();
+		if (token == LP) {
+			while (queue_size(&lookahead)) free(queue_pop(&lookahead));
+			return true;
+		}
+		if (token) {
+			buffered_token_t item = {origin, false, token, yylval.pnd, copy_string_l(yytext, yyleng)};
+			queue_push(&lookahead, &item);
+		}
+	} while (token == SPACE);
+	prepend_tokens(&lookahead);
+	origin = saved;
+	yylval.pnd = id;
+	yytext = id->id;
+	yyleng = strlen(yytext);
+	return false;
+}
+
+bool expand_identifier(void) {
+	macro_t *ma = find_macro_by_id(yylval.pnd->id);
+	if (!ma) return false;
+	const struct expansion *parent = origin;
+	for (const struct expansion *e = parent; e; e = e->parent)
+		if (ma == e->macro) return false;
+	if (ma->bt == MacroArgs && !invocation()) return false;
+
 	vec_t paralist, paraindex;
 	vector_init(&paraindex, sizeof(int));
 	vector_init(&paralist, sizeof(macro_para_t));
-
-	bool need_to_be_joined = false;
-	queue_t *old_token_queue = token_queue_ptr;
-	logd2("macro_expansion called\n");
-
-	// match paralist
-	if(ma->bt == MacroArgs) {
+	if (ma->bt == MacroArgs)
 		macro_expansion_match_paralist(ma, &paralist, &paraindex);
-#ifdef __DEBUG_LEVEL_2__
-		logd2("@%d:structure of macro arguments\n", __LINE__);
-		logd2("size of paraindex:%lu\n", vector_size(&paraindex));
-		logd2("each value:");
-		for(int i = 0; i < vector_size(&paraindex); i++) {
-			int *p = vector_ptr(&paraindex);
-			logi("%d, ", p[i]);
-		}
-		logi("\n");
 
-		for(int i = 0; i < vector_size(&paraindex) - 1; i++) {
-			int *p = vector_ptr(&paraindex);
-			logd2("arg[%d]: ", i);
-			for(int j = p[i]; j < p[i + 1]; j ++) {
-				buffered_token_t *pbuft = vector_ptr(&paralist);
-				logi("%s ", node_format(pbuft[j].pnd));
-			}
-			logi("\n");
-		}
-#endif
-	}
-	
-	if(queue_size(token_queue_ptr) != 0) {
-		// nested macro expansion
-		token_queue_ptr = malloc(sizeof(queue_t));
-		queue_init(token_queue_ptr, sizeof(buffered_token_t));
-		need_to_be_joined = true;
-	}
-
-	// push token into queue
+	queue_t replacement, *saved = token_queue_ptr;
+	queue_init(&replacement, sizeof(buffered_token_t));
+	token_queue_ptr = &replacement;
 	macro_expansion_push_token(ma, &paralist, &paraindex);
-
-	if(need_to_be_joined) {
-		// join two queue
-		queue_cat(token_queue_ptr, old_token_queue);
-		free(old_token_queue);
+	token_queue_ptr = saved;
+	// Disable recursive replacement along this chain only. Actual arguments
+	// keep their own origin, so F(F(1)) can still expand both calls.
+	struct expansion *chain = zalloc(sizeof(*chain));
+	*chain = (struct expansion){ma, parent};
+	for (queue_element_t *it = replacement.head; it; it = it->next) {
+		buffered_token_t *item = it->p;
+		if (!item->argument) item->origin = chain;
 	}
-
+	prepend_tokens(&replacement);
 	vector_free(&paralist);
 	vector_free(&paraindex);
+	return true;
 }
-
 
 int macro_format_arg(macro_arg_t *pma, char *buf) {
 	if(pma->token == ID)
@@ -934,14 +946,19 @@ int preprocessor_va_args() {
 int next_token_from_all() {
 	buffered_token_t *pbuft = queue_pop(token_queue_ptr);
 	if(pbuft == NULL) {
+		origin = NULL;
 		logd2("pbuft is null\n");
 		return next_token();
 	}else{
 		logd2("token from queue '%s'\n", pbuft->raw_s);
 		yytext = pbuft->raw_s;
 		yyleng = strlen(pbuft->raw_s);
-		yylval.pnd = pbuft->pnd;
-		return pbuft->token;
+		origin = pbuft->origin;
+		yylval.pnd = new_node();
+		*yylval.pnd = *pbuft->pnd;
+		int token = pbuft->token;
+		free(pbuft);
+		return token;
 	}
 }
 
@@ -972,16 +989,6 @@ int preprocessor_undef() {
 	}
 }
 
-int preprocessor_macro_expansion() {
-	macro_t *ma = find_macro_by_id(yylval.pnd->id);
-	if(ma){
-		macro_expansion(ma);
-		return next_token_from_all();
-	}else{
-		return ID;
-	}
-}
-
 int preprocessor_warning() {
 	report_warning("");
 	int lexval = swallow_until_newline();
@@ -991,7 +998,7 @@ int preprocessor_warning() {
 int preprocessor_error() {
 	report_error("");
 	swallow_until_newline();
-	exit(0);
+	exit(EXIT_FAILURE);
 	return 0;
 }
 
@@ -999,7 +1006,6 @@ int preprocessor_error() {
 int yy_judge(int lexval) {
 	logd2("token to judge: %s\n", token_format(lexval));
 	switch(lexval) {
-	case ID:lexval = preprocessor_macro_expansion();   break;
 	case SPACE:
 			if(is_only_preprocessor) printf("%s", yytext);
 			lexval = next_token_from_all();
@@ -1060,6 +1066,11 @@ int yy_need_rejudge(int lexval) {
 int yylex() {
 	int lexval = next_token_from_all();
 	do {
+		if (lexval == ID) {
+			if (!expand_identifier()) return ID;
+			lexval = next_token_from_all();
+			continue;
+		}
 		lexval = yy_judge(lexval);
 	} while(yy_need_rejudge(lexval));
 
