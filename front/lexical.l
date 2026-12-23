@@ -231,6 +231,7 @@ return              {YY_RETURN(node_sym(RETURN));}
 switch              {YY_RETURN(node_sym(SWITCH));}
 case                {YY_RETURN(node_sym(CASE));}
 break               {YY_RETURN(node_sym(BREAK));}
+continue            {YY_RETURN(node_sym(CONTINUE));}
 default             {YY_RETURN(node_sym(DEFAULT));}
 goto                {YY_RETURN(node_sym(GOTO));}
 
