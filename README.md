@@ -1,84 +1,131 @@
-# MicroNCC
+<h1 align="center">
+  <img src=".github/targets.svg" width="100%" alt="MicroNCC · 从一份 C 源码生成 x86-64 和大小端 MIPS32 Linux ELF">
+</h1>
 
-MicroNCC 是一个用 C 编写的实验性编译器。默认目标是 Linux x86-64。
-`ncc` 读取单个 C 源文件，完成预处理、语法和语义分析，直接生成 x86-64 ELF64 或 MIPS32 ELF32 可执行文件。
-机器码和 ELF 目标文件由 MicroNCC 生成。独立程序直接输出可执行文件，使用系统库时由 GNU `ld` 完成链接。
+<p align="center">
+  <strong>用 C 写的实验性 C 编译器，自己生成机器码和 ELF。</strong><br>
+  <a href="#快速参考">快速参考</a> ·
+  <a href="test/runtime/">示例程序</a> ·
+  <a href="test/README.md">回归测试</a> ·
+  <a href="fuzz/README.md">差分测试</a>
+</p>
 
-## 快速开始
+## 同一份 C 程序，三种 Linux 可执行文件
 
-在 Linux x86-64 上准备 GCC、GNU Make 4.3 及以上版本、Python 3.7 及以上版本、GNU coreutils、GNU binutils 和 glibc 开发文件（Debian/Ubuntu 上的 `libc6-dev`）。
-仓库已包含 Flex 和 Bison 生成的源码。只有重新生成词法和语法分析器时才需要安装这两个工具。
+[示例程序](test/runtime/native.c) 递归计算 `fib(10)`，再把结果逐位打印出来。用 MicroNCC 编译它，只需要一台 Linux x86-64 主机。生成 MIPS 程序也无需交叉编译工具链。
 
 ```sh
 make -j
 make run
 ```
 
-默认示例 [test/runtime/native.c](test/runtime/native.c) 用递归计算斐波那契数，输出如下。
-
 ```text
 Hello from MicroNCC!
 55
 ```
 
-也可以单独编译、检查文件格式并运行。
+装好 `qemu-user` 后，再试试 `make run-mips` 和 `make run-mips-be`。三份程序输出相同，可以用 `readelf` 对比它们的入口。
+
+| 目标 | 运行命令 | 文件格式 | 入口地址 | 示例大小 |
+| --- | --- | --- | --- | ---: |
+| x86-64 | `make run` | ELF64 · 小端 | `0x4000b0` | 596 B |
+| MIPS32r2 O32 | `make run-mips` | ELF32 · 小端 | `0x401000` | 5,052 B |
+| MIPS32r2 O32 | `make run-mips-be` | ELF32 · 大端 | `0x401000` | 5,052 B |
+
+页首展示的是这三份文件入口处的前 8 个字节。看两行 MIPS 的绿色部分，同一条 `lw $a0, 0($sp)` 指令从栈上读取 `argc`，小端写成 `00 00 a4 8f`，大端写成 `8f a4 00 00`。
+
+<details>
+<summary>构建依赖和复现命令</summary>
+
+在 Linux x86-64 上准备 GCC、GNU Make 4.3+、Python 3.7+、GNU binutils、coreutils 和 glibc 开发文件。仓库已包含 Flex 和 Bison 生成的源码。Debian / Ubuntu 可用以下命令准备环境。
 
 ```sh
-./ncc test/runtime/native.c -o build/hello
-file build/hello
-./build/hello
-```
-
-省略 `-o` 时，输出文件为当前目录的 `a.out`。用 `make run TESTCASE=path/to/main.c`
-可以替换默认示例。若程序返回非零状态，Make 会报告运行失败。要检查返回值，可单独执行程序后运行 `echo $?`。
-
-## MIPS32 和 QEMU 用户态
-
-安装 Ubuntu/Debian 的 `qemu-user` 即可运行两种字节序的程序。NCC 直接生成静态 ELF32，
-编译时无需交叉工具链，运行时无需 MIPS 系统镜像或动态加载器。
-
-| 目标 | 编译选项 | 运行示例 | 回归测试 |
-| --- | --- | --- | --- |
-| 小端 | `--mips` | `make run-mips` | `make check-mips` |
-| 大端 | `--mips-be` | `make run-mips-be` | `make check-mips-be` |
-
-```sh
+sudo apt install build-essential python3 binutils coreutils qemu-user
 make -j
-./ncc --mips test/runtime/native.c -o build/hello-le
-qemu-mipsel build/hello-le
+./ncc           test/runtime/native.c -o build/hello-x86
+./ncc --mips    test/runtime/native.c -o build/hello-le
 ./ncc --mips-be test/runtime/native.c -o build/hello-be
+wc -c build/hello-{x86,le,be}
+readelf -h build/hello-{x86,le,be}
+./build/hello-x86
+qemu-mipsel build/hello-le
 qemu-mips build/hello-be
-make fuzz-mips COUNT=500 DEPTH=5 SEED=0 JOBS=8
-make fuzz-mips-be COUNT=500 DEPTH=5 SEED=500 JOBS=8
 ```
 
-可以用 `TESTCASE` 更换示例，用 `QEMU_MIPSEL` 和 `QEMU_MIPS` 指定模拟器路径。
-两个差分目标使用 `freestanding` 样例，将 QEMU 的输出和退出码与本机参考程序对比。
+示例大小和入口字节取自版本 `33fbe61`，均为静态可执行文件。MIPS 文件包含 4 KiB 的头部和对齐区域。
 
-后端使用 Linux MIPS32r2 O32 调用约定，支持 32 位整数、指针传参、局部变量、递归、
-分支、循环、switch 和 goto。前四个参数用寄存器，其余走栈。预定义 `__mips__`
-和对应的 `__MIPSEL__` 或 `__MIPSEB__`。程序入口调用 main，再用 Linux 系统调用退出。
-内置 `puts` 和 `putchar`。暂不支持通用 libc 链接、`printf`、全局变量、64 位整数运算、
-内联汇编或 `-c`。下文的系统库链接说明适用于默认 x86-64 目标。
+</details>
 
-## 标准头文件和系统库
+## 从源码读到机器码
+
+想看编译器怎么实现递归，可以从 [`fib` 的两次调用](test/runtime/native.c#L4-L7) 开始。执行 `./ncc --print-syntax-tree test/runtime/native.c` 查看语法树，再沿着下面的路径读代码。
+
+| 阶段 | 值得追踪的问题 | 源码 |
+| --- | --- | --- |
+| 预处理 | 函数宏展开后，如何继续扫描嵌套的宏？ | [宏展开](front/preprocessor.c) · [条件求值](front/macro_exp.c) |
+| 语义分析 | 两个不同宽度的整数相加，结果用哪种类型？ | [语法规则](front/syntax.y) · [类型转换](front/seman.c) · [常量折叠](front/constant.c) |
+| 控制流 | `if` 的跳转目标尚未生成时，怎样填写地址？ | [两个后端共用的语句生成](codegen/statements.inc) |
+| 函数调用 | 计算第二个 `fib` 时，第一个返回值放在哪里？ | [x86-64](x86/expression.c) · [MIPS32](mips/expression.c) |
+| ELF | Linux 从哪条指令开始执行，程序又怎样退出？ | [x86-64 ELF](x86/elf64.c) · [MIPS32 ELF 与系统调用](mips/linux.c) |
+
+**想试试系统库？** 在 x86-64 上执行 `make run TESTCASE=test/runtime/libc.c`。[这个示例](test/runtime/libc.c) 会调用 `printf`、`atoi` 和 `strlen`。MicroNCC 生成可重定位目标文件，再交给 GNU `ld` 链接。也可以用 `-c` 单独生成 `.o` 文件。
+
+## 编译器怎样检验自己
+
+下面两个表达式应该得到相同的结果。一个可以在编译时直接算出，另一个需要生成机器码。
+
+```c
+int main(void) {
+    unsigned int zero = 0U;
+    long long high = 4294967296LL;
+
+    int folded = 0U != 4294967296LL;
+    int runtime = zero != high;
+    return folded == 1 && runtime == 1 ? 0 : 1;
+}
+```
+
+两次比较都应为真。只读右操作数的低 32 位就会把它误判为零。[`fold` 生成器](fuzz/fold.cpp) 把同一棵表达式树写成这两种形式，再用 GCC 或 Clang 做交叉验证。这类测试发现的混合整数转换错误已加入[回归测试](test/check.py#L60)。
 
 ```sh
-make run TESTCASE=test/runtime/libc.c
-./ncc test/runtime/libc.c -o build/hello-libc
-readelf -d build/hello-libc
-./build/hello-libc
+make check                                      # x86-64 回归和源码压测
+make check-mips check-mips-be                   # QEMU 大小端回归
+make fuzz PROFILE=fold COUNT=200 SEED=0 DEPTH=5 # 生成并对比 200 份程序
 ```
 
-[test/runtime/libc.c](test/runtime/libc.c) 调用系统 libc 的 `printf`、`strlen`、`atoi` 等函数。
-`readelf` 的动态依赖中可见 `libc.so.6`。示例输出如下。
+随机测试需要 C++17 编译器和参考编译器的 UBSan 运行库。[查看如何复现失败样例、测量分支覆盖](fuzz/README.md)。
 
-```text
-MicroNCC + libc
-answer 42 A 5
-```
+## 支持范围
+
+MicroNCC 实现了 C 的一个子集，支持宏、整数运算、局部变量、递归、循环、`switch` 和 `goto`。x86-64 支持 64 位整数和系统库链接。MIPS32 目前支持 32 位整数和指针传参，内置 `puts`、`putchar`。
+
+前端可解析的语法比后端能执行的更多。通用数组、结构体、浮点运算和全局变量的代码生成仍未完成。当前还不能自举。
+
+## 快速参考
+
+<details>
+<summary>编译选项与开发命令</summary>
+
+| 命令 | 用途 |
+| --- | --- |
+| `./ncc input.c -o app` | 指定输出路径，默认生成 `a.out` |
+| `./ncc -E input.c` | 只做预处理 |
+| `./ncc --print-syntax-tree input.c` | 打印语法树 |
+| `./ncc -c input.c` | 生成 x86-64 可重定位目标文件 |
+| `make run TESTCASE=test/runtime/libc.c` | 替换默认运行示例 |
+| `make stress` | 检查真实源码和截断输入 |
+| `make regen-parser` | 用 Flex 和 Bison 重新生成词法和语法分析器 |
+| `make clean` | 删除 `build/` 和 `ncc` |
+
+程序以非零状态退出时，Make 会报告运行失败。直接运行程序后可用 `echo $?` 查看退出码。
+
+</details>
+
+<details>
+<summary>头文件搜索与 x86-64 静态库示例</summary>
 
 **头文件搜索顺序**
+
 `#include "name.h"` 先查找当前源文件或当前头文件所在的目录。
 之后两种写法都按以下顺序查找。
 
@@ -91,6 +138,7 @@ answer 42 A 5
 `<linux/version.h>`。尚不能直接解析完整的 glibc 头文件及其 GNU C 扩展。
 
 **生成目标文件和链接**
+
 `-c` 生成 ELF64 可重定位目标文件，默认文件名是输入文件的基本名加 `.o`。
 使用 `#include`、`-l` 或 `-L` 生成可执行文件时，`ncc` 调用 GNU `ld`，加入
 `crt1.o`、`crti.o`、`-lc` 和 `crtn.o`，动态加载器为 `/lib64/ld-linux-x86-64.so.2`。
@@ -109,24 +157,10 @@ ar rcs build/libexample.a build/twice.o
 echo $?    # 42
 ```
 
-## 当前支持范围
+</details>
 
-| 部分 | 已支持 | 限制 |
-| --- | --- | --- |
-| 预处理 | 对象宏、函数宏、可变参数、字符串化 `#`、拼接 `##`、`#undef` | 支持引号和尖括号形式的 `#include`，最多嵌套 64 层 |
-| 整数和控制流 | 32 位整数、64 位 `long long` 和 `size_t`、局部变量、赋值、短路求值、条件表达式、分支、三种循环、`switch` 分支贯穿、函数内标签和 `goto`、`break` 和 `continue` | 原生后端尚不支持指针算术、一般数组、结构体、浮点和全局变量 |
-| 函数 | 直接调用、前向声明和递归 | 最多 6 个整数或指针参数，支持调用可变参数函数，入口为 `main` |
-| 输出 | `puts` 接受字符串字面量，`putchar` 输出单个字节 | 独立模式使用 Linux 系统调用，链接模式使用 libc |
-
-前端能解析的语法多于原生后端能生成的代码。查看语法树时无需生成 ELF。
-
-```sh
-./ncc -E test/runtime/native.c
-./ncc --print-syntax-tree test/runtime/native.c
-./ncc --help
-```
-
-## 条件编译示例
+<details>
+<summary>宏展开与条件编译示例</summary>
 
 把下面的代码保存为 `build/answer.c`。`#if` 支持整数表达式、宏展开、`defined` 和短路求值。
 可以嵌套使用 `#ifdef`、`#ifndef`、`#elif`、`#else` 和 `#endif`。
@@ -149,44 +183,23 @@ int main(void) { return TWICE(BASE); }
 echo $?    # 42
 ```
 
-## 随机差分测试
+</details>
 
-在仓库根目录用 C++17 编译独立生成器，或直接指定测试次数。自动对比需要参考编译器的 UBSan 运行库。
-
-```sh
-make fuzz-gen
-./build/fuzz-gen --seed 23 > build/example.c
-make fuzz COUNT=1000 PROFILE=run JOBS=8
-make fuzz COUNT=256 PROFILE=explore SEED=0 JOBS=8
-./fuzz/run.sh 100 --seed 0
-make fuzz-coverage
-make fuzz-branches COUNT=120 DEPTH=5 SEED=0
-make fuzz PROFILE=fold COUNT=200 DEPTH=5 SEED=0 JOBS=8
-```
-
-默认轮换可执行程序与前端语法用例，两者分别统计。详见 [生成器、复现和覆盖率说明](fuzz/README.md)。
-
-## 开发和测试
+<details>
+<summary>MIPS32 调用约定与差分测试</summary>
 
 ```sh
-make check             # 运行全部自动化测试
-make stress            # 单独运行源码和截断输入压测
-make regen-parser      # 修改 front/lexical.l 或 front/syntax.y 后执行
-make clean             # 清理 build/ 和 ncc
+make fuzz-mips COUNT=500 DEPTH=5 SEED=0 JOBS=8
+make fuzz-mips-be COUNT=500 DEPTH=5 SEED=500 JOBS=8
 ```
 
-`make check` 覆盖宏展开和条件编译、错误诊断、AST 生成、ELF 结构和原生程序执行。
-整数差分测试使用固定种子生成 73 组输入，对每组比较 24 个表达式的完整 32 位结果。
-测试单独用 GCC 编译同一份源码作为参照。只运行差分测试可用 `python3 test/check.py Differential`。
+可以用 `TESTCASE` 更换示例，用 `QEMU_MIPSEL` 和 `QEMU_MIPS` 指定模拟器路径。
+两个差分目标使用 `freestanding` 样例，将 QEMU 的输出和退出码与本机参考程序对比。
 
-压测对仓库里的 C 文件分别执行普通编译、`-E` 和带项目根目录搜索路径的编译，并按字节逐步截断 `test/runtime/native.c` 和 `test/runtime/libc.c`。
-遇到不支持的语法或头文件时，允许编译器给出诊断并以非零状态退出。
-信号终止、超时、无诊断失败和生成残缺文件都会使测试失败。
-可用 `./ncc -I. x86/codegen.c` 检查项目头文件的解析和诊断。当前还不能自举。
+后端使用 Linux MIPS32r2 O32 调用约定，支持 32 位整数、指针传参、局部变量、递归、
+分支、循环、switch 和 goto。前四个参数用寄存器，其余走栈。预定义 `__mips__`
+和对应的 `__MIPSEL__` 或 `__MIPSEB__`。程序入口调用 main，再用 Linux 系统调用退出。
+内置 `puts` 和 `putchar`。暂不支持通用 libc 链接、`printf`、全局变量、64 位整数运算、
+内联汇编或 `-c`。
 
-- [front/](front/) 包含预处理器、词法和语法分析器、AST 及语义检查。构建时使用 Python 3 更新 AST 元数据。
-- [x86/](x86/) 负责指令编码、函数调用、控制流、输出和 ELF64 文件生成。
-- [test/](test/README.md) 包含自动化测试和历史样例。部分样例故意包含错误，适合检查诊断信息。
-- [mips/](mips/) 生成 Linux MIPS32r2 O32 静态可执行文件，可在 QEMU 用户态运行。
-
-早期的 [动态类型设计草案](docs/dynamic-types.md) 尚未实现。
+</details>

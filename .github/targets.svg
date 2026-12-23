@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 286" width="1080" height="286" role="img" aria-labelledby="title desc">
+  <title id="title">MicroNCC — C to Linux ELF</title>
+  <desc id="desc">Entry bytes for test/runtime/native.c compiled for x86-64, MIPS32 little endian and MIPS32 big endian.</desc>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#293549"/>
+    </pattern>
+    <style>
+      text {font-family:'DejaVu Sans Mono',monospace;fill:#f4f7fc}
+      .label {font-size:15px;letter-spacing:2px;fill:#9caec6}
+      .arch {font-size:21px;font-weight:bold}
+      .bytes {font-size:21px;word-spacing:2px}
+      .mint {fill:#60edc2}
+      .amber {fill:#ffc478}
+    </style>
+  </defs>
+  <rect width="1080" height="286" rx="18" fill="#0e1727"/>
+  <rect width="1080" height="286" rx="18" fill="url(#dots)"/>
+  <g transform="translate(48 0)">
+    <path d="M2 65l11 10-11 10m18 0h17" stroke="#60edc2" stroke-width="4" fill="none"/>
+    <text class="label" x="53" y="81">C COMPILER</text>
+    <text x="-3" y="157" style="font-family:'DejaVu Sans',sans-serif;font-size:66px;font-weight:bold;letter-spacing:-3px">Micro<tspan class="mint">NCC</tspan></text>
+    <text x="0" y="211" font-size="20" fill="#c4d2e8">native.c</text>
+    <path d="M118 204h41m-7-6 7 6-7 6" stroke="#60edc2" stroke-width="2" fill="none"/>
+    <text x="177" y="211" font-size="20">Linux ELF</text>
+  </g>
+  <g stroke="#58738c" stroke-width="2" fill="none">
+    <path d="M425 152h78m-50 0v-46q0-12 12-12h38m-50 58v46q0 12 12 12h38"/>
+  </g>
+  <g fill="#60edc2">
+    <circle cx="425" cy="152" r="5"/><circle cx="503" cy="94" r="4"/>
+    <circle cx="503" cy="152" r="4"/><circle cx="503" cy="210" r="4"/>
+  </g>
+  <text x="530" y="52" class="label">TARGET</text>
+  <text x="728" y="52" class="label">ENTRY BYTES</text>
+  <g class="arch">
+    <text x="530" y="101">x86-64</text>
+    <text x="530" y="159">MIPS32 LE</text>
+    <text x="530" y="217">MIPS32 BE</text>
+  </g>
+  <g class="bytes">
+    <text x="728" y="101">e8 15 01 00 00 89 c7 b8</text>
+    <text x="728" y="159"><tspan class="mint">00 00 a4 8f</tspan> <tspan class="amber">04 00 a5 27</tspan></text>
+    <text x="728" y="217"><tspan class="mint">8f a4 00 00</tspan> <tspan class="amber">27 a5 00 04</tspan></text>
+  </g>
+</svg>
