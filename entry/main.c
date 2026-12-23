@@ -70,6 +70,7 @@ static struct {
 	[CmdPrintReduceStep]    = {NULL, "print-reduce-step"},
 	[CmdPreprocessOnly]     = {"E", NULL},
 	[CmdNoSemanticAnalysis] = {NULL, "no-semantic-analysis"},
+	[CmdObject]             = {"c", NULL},
 	[CmdOutput]             = {"o:", NULL},
 	[CmdMipsTarget]         = {NULL, "mips"},
 	[CmdMipsEmulator]       = {NULL, "mips-emulator"},
@@ -96,7 +97,8 @@ char *get_cmd_value(int arg) {
 
 static void print_help_information(void) {
 	puts("Usage: ncc [options] file.c\n"
-	     "  -o FILE                 Write executable (default a.out)\n"
+	     "  -o FILE                 Write output to FILE (default a.out)\n"
+	     "  -c                      Emit an x86-64 relocatable object\n"
 	     "  -I DIR, -isystem DIR    Add header search paths\n"
 	     "  -E                      Preprocess only\n"
 	     "  --print-syntax-tree     Print AST without generating code\n"
@@ -149,6 +151,15 @@ static void parse_arguments(int argc, char **argv) {
 	if (vector_size(&cmd_files) != 1) loge("expected one input file\n");
 	global_current_filename = *(char **)vector_ptr(&cmd_files);
 	output_filename = get_cmd_onoff(CmdOutput) ? get_cmd_value(CmdOutput) : "a.out";
+	if (get_cmd_onoff(CmdObject) && !get_cmd_onoff(CmdOutput)) {
+		const char *base = strrchr(global_current_filename, '/');
+		base = base ? base + 1 : global_current_filename;
+		output_filename = malloc(strlen(base) + 3);
+		strcpy(output_filename, base);
+		char *ext = strrchr(output_filename, '.');
+		if (ext) *ext = 0;
+		strcat(output_filename, ".o");
+	}
 }
 
 void init_global_onoff() {

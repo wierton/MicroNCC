@@ -51,14 +51,18 @@ void x86_write_elf(const char *path, const stream_t *code) {
 	        },
 	};
 
+	write_image(path, &h, sizeof h, code);
+}
+
+void write_image(const char *path, const void *header, size_t length, const stream_t *code) {
 	// Publish only complete images. Respect umask and never truncate a
 	// previous executable when a write fails.
 	char *tmp = malloc(strlen(path) + 32);
 	if (!tmp) loge("out of memory\n");
 	sprintf(tmp, "%s.tmp.%ld", path, (long)getpid());
-	int fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL, 0777);
+	int fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL, header ? 0777 : 0666);
 	if (fd < 0) loge("%s: %s\n", path, strerror(errno));
-	bool ok = write_all(fd, (void *)&h, sizeof h) && write_all(fd, code->p, code->size);
+	bool ok = write_all(fd, header, length) && write_all(fd, code->p, code->size);
 	if (close(fd) || !ok || rename(tmp, path)) {
 		int err = errno;
 		unlink(tmp);

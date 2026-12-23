@@ -7,6 +7,7 @@ enum {
 	CmdPreprocessOnly,
 	CmdNoSemanticAnalysis,
 	CmdOutput,
+	CmdObject,
 	CmdMipsEmulator,
 	CmdMipsTarget,
 /* declare your own opt here

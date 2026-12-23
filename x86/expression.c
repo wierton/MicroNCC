@@ -59,6 +59,16 @@ static void update(node_t *n, node_t *lhs) {
 }
 
 void expression(node_t *n) {
+	if (n->production == AST_Exp_is_STRING_LIST) {
+		size_t skip = jump();
+		size_t start = code.size;
+		char *text = VAL_OF(n).string;
+		stream_write(&code, text, strlen(text) + 1);
+		patch(skip, code.size);
+		emit(0x48, 0x8d, 0x05); // lea rax, [rip + literal]
+		patch(hole(), start);
+		return;
+	}
 	node_t *lhs = get_child_node(n, Exp);
 	node_t *rhs = get_child_node_with_skip(n, Exp, 1);
 	if (!integer(n->dt) && BT_OF(n) != BT_VOID)

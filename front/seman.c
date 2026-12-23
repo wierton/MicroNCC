@@ -1862,7 +1862,7 @@ void analyse_exp_is_exp_lp_explist_rp(node_t *root) {
 		elp = elp->sibling;
 	}
 
-	if(!fa && elp) {
+	if(!fa && elp && !dt->ellipsis) {
 		error_at(root, "too much arguments for this function call");
 	} else if(fa && !elp) {
 		error_at(root, "too few arguments for this function call");

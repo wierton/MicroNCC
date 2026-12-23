@@ -24,7 +24,7 @@ typedef struct {
 
 static vec_t locals, functions, calls;
 static int frame_size;
-static bool defines_puts, defines_putchar;
+static bool defines_puts, defines_putchar, relocatable;
 
 static int bind_local(const char *name) {
 	frame_size += 4;
@@ -69,8 +69,9 @@ void call_function(node_t *n) {
 	node_t *callee = get_child_node_w(n, Exp);
 	node_t *id = get_child_node(callee, ID);
 	if (!id || BT_OF(callee) != BT_FUNCTION) reject(n, "expected a direct call\n");
-	if (!defines_puts && !strcmp(id->id, "puts")) return output_call(n, true);
-	if (!defines_putchar && !strcmp(id->id, "putchar")) return output_call(n, false);
+	if (!relocatable && !defines_puts && !strcmp(id->id, "puts")) return output_call(n, true);
+	if (!relocatable && !defines_putchar && !strcmp(id->id, "putchar"))
+		return output_call(n, false);
 	node_t *list = get_child_node(n, ExpList);
 	unsigned count = 0;
 	// Save evaluated arguments across nested calls, then load the SysV
@@ -88,6 +89,7 @@ void call_function(node_t *n) {
 		depth--;
 	}
 	if (depth & 1) emit(0x48, 0x83, 0xec, 8);
+	if (callee->dt->ellipsis) emit(0x31, 0xc0); // SysV: zero vector arguments
 	call(id->id, count, n);
 	if (depth & 1) emit(0x48, 0x83, 0xc4, 8);
 }
@@ -339,6 +341,7 @@ static void function(node_t *fn) {
 	compound(get_child_node_w(fn, CompSt));
 	finish_labels();
 	emit(0x31, 0xc0, 0xc9, 0xc3); // Falling off the end of main returns zero.
+	if (relocatable) object_define(f.name, f.entry, code.size - f.entry);
 	uint32_t bytes = (frame_size + 15) & ~15u;
 	memcpy((uint8_t *)code.p + frame, &bytes, sizeof bytes);
 }
@@ -351,6 +354,10 @@ static void resolve_calls(void) {
 		size_t j = 0;
 		while (j < vector_size(&functions) && strcmp(defs[j].name, c->name))
 			j++;
+		if (j == vector_size(&functions) && relocatable) {
+			object_call(c->name, c->at);
+			continue;
+		}
 		if (j == vector_size(&functions))
 			reject(c->origin, "undefined function '%s'\n", c->name);
 		if (defs[j].nargs != c->nargs)
@@ -365,10 +372,15 @@ void x86_compile(node_t *root, const char *path) {
 	vector_init(&locals, sizeof(local_t));
 	vector_init(&functions, sizeof(function_t));
 	vector_init(&calls, sizeof(call_t));
-	call("main", 0, root);
-	emit(0x89, 0xc7, 0xb8);
-	word(60);
-	emit(0x0f, 0x05); // exit(main())
+	relocatable = get_cmd_onoff(CmdObject);
+	if (relocatable)
+		object_init();
+	else {
+		call("main", 0, root);
+		emit(0x89, 0xc7, 0xb8);
+		word(60);
+		emit(0x0f, 0x05); // exit(main())
+	}
 	node_t *list = get_child_node_w(root, ExtDeclnList);
 	// Definitions in the translation unit take precedence over builtins.
 	defines_puts = defines_putchar = false;
@@ -392,7 +404,10 @@ void x86_compile(node_t *root, const char *path) {
 		}
 	}
 	resolve_calls();
-	x86_write_elf(path, &code);
+	if (relocatable)
+		object_write(path, &code);
+	else
+		x86_write_elf(path, &code);
 	vector_free(&calls);
 	vector_free(&functions);
 	vector_free(&locals);

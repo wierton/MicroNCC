@@ -175,6 +175,19 @@ class Driver(CompilerTest):
                 self.assertIn(reason, result.stdout + result.stderr)
                 self.assertFalse(self.exe.exists())
 
+    def test_relocatable(self):
+        self.src.write_text('int printf(const char *fmt, ...);\n'
+                            'int main(void){printf("%d %s\\n",42,"ok");return 0;}\n')
+        self.invoke(NCC, "-c", self.src)
+        obj = self.work / "input.o"
+        self.assertEqual(struct.unpack_from("<HH", obj.read_bytes(), 16), (1, 62))
+        self.assertFalse(os.access(obj, os.X_OK))
+        info = self.invoke("readelf", "-r", obj).stdout
+        self.assertIn(b"R_X86_64_PLT32", info)
+        self.assertIn(b"printf", info)
+        self.invoke("gcc", obj, "-o", self.exe)
+        self.assertEqual(self.invoke(self.exe).stdout, b"42 ok\n")
+
     def test_elf(self):
         self.src.write_text("int main(void) { return 42; }\n")
         self.invoke(NCC, self.src)
