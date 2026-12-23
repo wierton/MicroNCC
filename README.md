@@ -186,7 +186,7 @@ make clean             # 清理 build/ 和 ncc
 
 - [front/](front/) 包含预处理器、词法和语法分析器、AST 及语义检查。构建时使用 Python 3 更新 AST 元数据。
 - [x86/](x86/) 负责指令编码、函数调用、控制流、输出和 ELF64 文件生成。
-- [test/](test/) 包含自动化测试和历史样例。部分样例故意包含错误，适合检查诊断信息。
+- [test/](test/README.md) 包含自动化测试和历史样例。部分样例故意包含错误，适合检查诊断信息。
 - [mips/](mips/) 生成 Linux MIPS32r2 O32 静态可执行文件，可在 QEMU 用户态运行。
 
 早期的 [动态类型设计草案](docs/dynamic-types.md) 尚未实现。
