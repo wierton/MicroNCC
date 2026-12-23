@@ -1,6 +1,9 @@
 """End-to-end checks for the compiler, isolated from the checkout."""
+import os
 from pathlib import Path
+import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -29,6 +32,83 @@ class CompilerTest(unittest.TestCase):
     def preprocess(self, source):
         self.src.write_text(source + "\n")
         return self.invoke(NCC, "-E", self.src).stdout.decode().strip()
+
+
+class Driver(CompilerTest):
+    def test_ast_generator(self):
+        generated = self.invoke(sys.executable, "-Werror", ROOT / "front/genast.py")
+        self.assertEqual(generated.stdout, (ROOT / "front/ast.h").read_bytes())
+
+    def test_inspection_modes(self):
+        self.src.write_text("int main(void) { return 42; }\n")
+        for flag in ("-E", "--print-syntax-tree", "--print-reduce-step"):
+            with self.subTest(flag=flag):
+                self.assertTrue(self.invoke(NCC, flag, self.src).stdout)
+                self.assertFalse(self.exe.exists())
+
+    def test_invalid_arguments(self):
+        source = "int main(void) { return 0; }\n"
+        self.src.write_text(source)
+        alias = self.work / "alias.c"
+        os.link(self.src, alias)
+        for args in ((), ("-o",), ("missing.c",), (self.src, self.src),
+                     ("--print-syntax-tree-typo", self.src), (self.src, "-o", "missing/out"),
+                     (self.src, "-o", self.src), (self.src, "-o", alias), (self.src, "-o", ".")):
+            with self.subTest(args=args):
+                self.invoke(NCC, *args, fails=True)
+                self.assertEqual(self.src.read_text(), source)
+                self.assertEqual(set(self.work.iterdir()), {self.src, alias})
+
+    def test_diagnostics(self):
+        self.exe.write_bytes(b"previous executable")
+        for src, reason in (
+            ("int main(){return 1/0;}", b"zero"),
+            ("int main(){return 3", b"syntax error"),
+            ("int f(void); int main(){return f();}", b"undefined function"),
+            ("int foo; int main(){return 0;}", b"global storage"),
+            ("int main(void){break;}", b"outside a loop"),
+            ("#if 1/0\n#endif\n", b"division by zero"),
+        ):
+            with self.subTest(src=src):
+                self.src.write_text(src + "\n")
+                result = self.invoke(NCC, self.src, fails=True)
+                self.assertIn(reason, result.stdout + result.stderr)
+                self.assertEqual(self.exe.read_bytes(), b"previous executable")
+
+    def test_semantic_errors(self):
+        for i, reason in enumerate((b"undeclared", b"undeclared", b"redefinition"), 1):
+            with self.subTest(case=i):
+                result = self.invoke(NCC, ROOT / f"test/seman/seman.{i}.c", fails=True)
+                self.assertIn(reason, result.stdout + result.stderr)
+                self.assertFalse(self.exe.exists())
+
+    def test_elf(self):
+        self.src.write_text("int main(void) { return 42; }\n")
+        self.invoke(NCC, self.src)
+        self.invoke(self.exe, status=42)
+        self.invoke(NCC, "-osecond", self.src)
+        image = self.exe.read_bytes()
+        self.assertEqual(image, (self.work / "second").read_bytes())
+        header = struct.unpack_from("<16sHHIQQQIHHHHHH", image)
+        self.assertEqual(header[0][:7], b"\x7fELF\x02\x01\x01")
+        self.assertEqual(header[1:4], (2, 62, 1))  # ET_EXEC, EM_X86_64, EV_CURRENT
+        entry, offset = header[4:6]
+        stride, count = header[9:11]
+        self.assertEqual(stride, 56)
+        kinds = []
+        for i in range(count):
+            kind, flags, start, addr, _, size, memory, align = struct.unpack_from(
+                "<IIQQQQQQ", image, offset + i * stride)
+            kinds.append(kind)
+            if kind == 1:  # PT_LOAD
+                self.assertEqual(flags, 5)  # read + execute
+                self.assertLessEqual(start + size, len(image))
+                self.assertLessEqual(size, memory)
+                self.assertEqual(start % align, addr % align)
+                self.assertTrue(addr <= entry < addr + size)
+            elif kind == 0x6474E551:  # PT_GNU_STACK
+                self.assertFalse(flags & 1)
+        self.assertCountEqual(kinds, [1, 0x6474E551])
 
 
 class Macros(CompilerTest):
