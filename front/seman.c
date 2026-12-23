@@ -2328,6 +2328,15 @@ void analyse_exp_is_listorlist(node_t *root) {
 }
 
 
+// A GNU statement expression takes the type of its final expression statement.
+static void analyse_statement_expression(node_t *root) {
+	node_t *last = get_child_node_w(root, StmtList)->child;
+	while (last->sibling) last = last->sibling;
+	root->dt = last->production == AST_Stmt_is_Exp_SEMI
+	            ? get_child_node_w(last, Exp)->dt : convert_btype_to_pointer(BT_VOID);
+	FLAG_OF(root).lrv = EF_RIGHT_VALUE;
+}
+
 void analyse_exp_is_badnode(node_t *root) {
 	root->dt = convert_btype_to_pointer(BT_BAD);
 }
@@ -2352,6 +2361,7 @@ static node_handler_t analyse_function[] = {
 	[AST_TypeSpec_is_TYPE_NAME] = analyse_typespec,
 
 	/* Enumerator Specifier */
+	[AST_EnumSpec_is_ENUM_ID] = analyse_enumspec,
 	[AST_EnumSpec_is_ENUM_LC_EnumorList_RC] = analyse_enumspec,
 	[AST_EnumSpec_is_ENUM_LC_EnumorList_COMMA_RC] = analyse_enumspec,
 	[AST_EnumSpec_is_ENUM_ID_LC_EnumorList_RC] = analyse_enumspec,
@@ -2486,6 +2496,7 @@ static node_handler_t analyse_function[] = {
 	[AST_Exp_is_Exp_COMMA_Exp] = analyse_exp_is_comma,
 	[AST_Exp_is_LC_ListorList_RC] = analyse_exp_is_listorlist,
 	[AST_Exp_is_LC_ListorList_COMMA_RC] = analyse_exp_is_listorlist,
+	[AST_Exp_is_LP_LC_StmtList_RC_RP] = analyse_statement_expression,
 	[AST_Exp_is_BAD_NODE] = analyse_exp_is_badnode,
 
 	/* lab requirements */

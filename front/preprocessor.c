@@ -555,8 +555,7 @@ void macro_expansion_push_token_arg(macro_token_t *pmt, macro_para_t *pmp, size_
 
 	for(int i = 0; i < len; i++) {
 		logd2("push into queue: '%s'\n", pmp[i].raw_s);
-		if(pmp[i].token == SPACE)
-			continue;
+		// A nested # operator still needs the original argument boundaries.
 		queue_push(token_queue_ptr, &pmp[i]);
 	}
 }

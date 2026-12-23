@@ -490,7 +490,12 @@ bool check_type_if_equivalent(type_t *dt1, type_t *dt2) {
 			return false;
 		return check_type_if_equivalent(dt1->dt, dt2->dt);
 	} else if(dt1->bt == BT_FUNCTION) {
-		ASSERT(0, "should not appear, check it!\n");
+		if (dt1->ellipsis != dt2->ellipsis ||
+		    !check_type_if_equivalent(dt1->ret, dt2->ret)) return false;
+		func_arg_t *a = dt1->fa, *b = dt2->fa;
+		for (; a && b; a = a->next, b = b->next)
+			if (!check_type_if_equivalent(a->dt, b->dt)) return false;
+		return !a && !b;
 	}
 
 	return false;
