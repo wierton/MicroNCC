@@ -223,8 +223,54 @@ static void switch_statement(node_t *s) {
 	selection = outer;
 }
 
+// Labels have function scope, even when written inside nested blocks.
+typedef struct {
+	node_t *id;
+	bool defined;
+	size_t target;
+	vec_t pending;
+} label_t;
+
+static vec_t labels;
+
+static void named_jump(node_t *s) {
+	node_t *id = get_child_node_w(s, ID);
+	label_t *items = vector_ptr(&labels), *label = NULL;
+	for (size_t i = 0; i < vector_size(&labels); i++)
+		if (!strcmp(items[i].id->id, id->id)) {
+			label = &items[i];
+			break;
+		}
+	if (!label) {
+		label = vector_new(&labels);
+		*label = (label_t){.id = id};
+		vector_init(&label->pending, sizeof(size_t));
+	}
+	if (s->child->token == GOTO) {
+		size_t site = jump();
+		if (label->defined)
+			patch(site, label->target);
+		else
+			vector_push(&label->pending, &site);
+	} else {
+		if (label->defined) reject(id, "duplicate label '%s'\n", id->id);
+		label->defined = true;
+		label->target = code.size;
+		resolve_jumps(&label->pending);
+	}
+}
+
+static void finish_labels(void) {
+	label_t *items = vector_ptr(&labels);
+	for (size_t i = 0; i < vector_size(&labels); i++)
+		if (!items[i].defined) reject(items[i].id, "undefined label '%s'\n", items[i].id->id);
+	vector_free(&labels);
+}
+
 static void statement(node_t *s) {
 	switch (s->production) {
+	case AST_Stmt_is_GOTO_ID_SEMI:
+	case AST_Stmt_is_ID_COLON: named_jump(s); break;
 	case AST_Stmt_is_SWITCH_LP_Exp_RP_Stmt: switch_statement(s); break;
 	case AST_Stmt_is_CASE_Exp_COLON_Stmt:
 	case AST_Stmt_is_DEFAULT_COLON_Stmt: case_label(s); break;
@@ -289,7 +335,9 @@ static void function(node_t *fn) {
 		f.nargs++;
 	}
 	vector_push(&functions, &f);
+	vector_init(&labels, sizeof(label_t));
 	compound(get_child_node_w(fn, CompSt));
+	finish_labels();
 	emit(0x31, 0xc0, 0xc9, 0xc3); // Falling off the end of main returns zero.
 	uint32_t bytes = (frame_size + 15) & ~15u;
 	memcpy((uint8_t *)code.p + frame, &bytes, sizeof bytes);
