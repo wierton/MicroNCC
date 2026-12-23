@@ -274,6 +274,8 @@ string Generator::generate(const string &profile) {
         return records();
     if (profile == "declarators")
         return declarators();
+    if (profile == "ncc-asm")
+        return extensions(true);
     if (profile == "extensions")
         return extensions();
 

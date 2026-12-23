@@ -46,7 +46,7 @@ class Generator {
     Text library_block();
     Text records();
     Text declarators();
-    Text extensions();
+    Text extensions(bool ncc_only = false);
 
   public:
     Generator(uint64_t seed, unsigned depth) : rng(seed), depth(depth) {}

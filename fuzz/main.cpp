@@ -26,7 +26,7 @@ int main(int argc, char **argv) try {
         if (arg == "--help" || arg == "-h") {
             std::cout
                 << "fuzz-gen [--seed N] [--count N --out NEW_DIR] [--depth 1..5] [--profile NAME]\n"
-                << "Profiles: all run parse";
+                << "Profiles: all run parse ncc-asm";
             for (auto p : profiles)
                 std::cout << ' ' << p.name;
             std::cout << '\n';
@@ -53,6 +53,8 @@ int main(int argc, char **argv) try {
     for (auto p : profiles)
         if (profile == "all" || profile == p.name || profile == (p.parse_only ? "parse" : "run"))
             selected.push_back(p);
+    if (profile == "ncc-asm")
+        selected.push_back({"ncc-asm", true});
     if (selected.empty())
         throw std::invalid_argument("unknown profile: " + profile);
     if (out.empty() && count != 1)

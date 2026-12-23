@@ -53,7 +53,7 @@ string Generator::records() {
 string Generator::declarators() {
     List decls = {"extern int g(int, const char *, ...);",
                   "extern int (*table[" + number(8, 1) + "])(int);",
-                  "static volatile unsigned int counter;",
+                  "static volatile unsigned int counter, limit;",
                   "typedef short Small;\nSmall values[] = {1, 2, " + number(100) + "};",
                   "void empty(void) {}"};
     for (unsigned k = 1 + below(5); k; --k) {
@@ -82,11 +82,18 @@ string Generator::declarators() {
     return s.str();
 }
 
-string Generator::extensions() {
+string Generator::extensions(bool ncc_only) {
     std::ostringstream s;
     List ops = {"asm(\"\");", "asm(\"\" : \"+r\"(a), \"+r\"(b));",
                 "asm(\"\" : : \"r\"(a), \"r\"(b));", "asm(\"\" :::);",
                 "asm(\"\" : \"+r\"(a) : \"r\"(b) :);"};
+    // NCC's clobber form includes an expression. GCC accepts bare strings only.
+    if (ncc_only) {
+        string text = "asm(\"\" ::: \"cc\"(a)";
+        for (unsigned n = 1 + below(3); n; --n)
+            text += ", \"memory\"(" + choice({"a", "b"}) + ")";
+        ops.push_back(text + ");");
+    }
     shuffle(ops);
     // Implicit-int K&R parameters are accepted in GNU89 syntax checks.
     s << "static legacy(a,b) { return a " << choice({"&", "|", "^"}) << " b; }\n"

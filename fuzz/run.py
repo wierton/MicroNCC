@@ -4,7 +4,9 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import resource
@@ -38,6 +40,8 @@ def options():
     parser.add_argument("--out", type=Path, help="new result directory")
     parser.add_argument("--keep", action="store_true", help="retain successful cases too")
     args = parser.parse_args()
+    if args.profile == "ncc-asm":
+        parser.error("ncc-asm is NCC-only; use make fuzz-coverage")
     args.cc = shutil.which(args.cc)
     if not args.cc:
         parser.error("reference compiler not found")
@@ -114,6 +118,20 @@ def compare(args, directory, filename, mode, trace):
     return "pass"
 
 
+# A token-shape metric, independent of names, numbers, literal contents and layout.
+TOKEN = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[a-zA-Z_]\w*|\d[\w.]*|\S""")
+KEYWORDS = set("auto break case char const continue default do double else enum extern "
+               "float for goto if int long register return short signed sizeof static "
+               "struct switch typedef union unsigned void volatile while asm".split())
+
+
+def shape(path):
+    tokens = TOKEN.findall(path.read_text())
+    normalized = [t if t in KEYWORDS else "ID" if t.isidentifier()
+                  else "N" if t[0].isdigit() else t[0] for t in tokens]
+    return hashlib.sha256(" ".join(normalized).encode()).hexdigest()
+
+
 def check_case(args, root, row):
     filename, mode = row.split("\t")
     seed, profile = Path(filename).stem.split("-", 1)
@@ -122,7 +140,7 @@ def check_case(args, root, row):
     (root / "sources" / filename).rename(directory / filename)
     trace = {}
     result = compare(args, directory, filename, mode, trace)
-    case = {"seed": int(seed), "profile": profile, "mode": mode, "result": result}
+    case = {"shape": shape(directory / filename), "seed": int(seed), "profile": profile, "mode": mode, "result": result}
     if result == "pass" and not args.keep:
         shutil.rmtree(directory)
     else:
@@ -154,10 +172,12 @@ def main():
     rows = batch.stdout.splitlines()
     if len(rows) != args.count:
         raise SystemExit("incomplete generator manifest")
+    shapes = set()
     totals, modes, groups = Counter(), Counter(), Counter()
     with ThreadPoolExecutor(max_workers=args.jobs) as pool, (root / "cases.jsonl").open("w") as log:
         for i, case in enumerate(pool.map(lambda row: check_case(args, root, row), rows), 1):
             result = case["result"]
+            shapes.add(case["shape"])
             totals[result] += 1
             groups[case["profile"]] += 1
             if result == "pass":
@@ -169,8 +189,9 @@ def main():
                 print(f"{i}/{args.count}  {dict(totals)}", flush=True)
                 log.flush()
     (root / "sources").rmdir()
-    summary = {"options": vars(args), "results": totals, "passed": modes, "profiles": groups}
+    summary = {"options": vars(args), "unique_shapes": len(shapes), "results": totals, "passed": modes, "profiles": groups}
     (root / "summary.json").write_text(json.dumps(summary, default=str, indent=2) + "\n")
+    print(f"Distinct token shapes: {len(shapes)}/{args.count}")
     print(f"Passed {totals['pass']}/{args.count} (run={modes['run']}, parse={modes['parse']})")
     return int(totals["pass"] != args.count)
 
