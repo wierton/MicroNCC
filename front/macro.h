@@ -91,7 +91,7 @@ typedef struct macro_para_t buffered_token_t;
 typedef struct macro_token_t {
 	int mtt;         // macro token type
 	union {
-		off_t p; // point to arg in macro
+		ncc_offset_t p; // point to arg in macro
 		size_t len;  // make sence for ##, eg. a ## b ## c ## d
 	};
 	char *raw_s;

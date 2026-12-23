@@ -615,7 +615,7 @@ void elfsec_relocate_section(section_t *sec) {
 			uint16_t *r_lo16 = sp + offset;
 			logd("LO16 relocation, offset at:%x\n", offset);
 			logd("sym_addr:%x, raw value here:%x\n", sym_addr, *r_lo16);
-			*(uint16_t *)(sp + offset) += sym_addr;
+			*r_lo16 += sym_addr;
 			logd("new value here:%x\n", *r_lo16);
 		}
 		rel = rel->next;

@@ -18,9 +18,9 @@ typedef struct {
 /* substream */
 void substream_init(substream_t *this, stream_t *stream, size_t pos);
 
-void *substream_get_pointer(substream_t *this, off_t off);
+void *substream_get_pointer(substream_t *this, ncc_offset_t off);
 
-void substream_write(substream_t *this, off_t off, size_t size, uint64_t data);
+void substream_write(substream_t *this, ncc_offset_t off, size_t size, uint64_t data);
 
 /* stream */
 void stream_init(stream_t *this);

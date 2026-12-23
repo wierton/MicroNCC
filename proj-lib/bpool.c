@@ -47,7 +47,7 @@ bool bstream_state_close() {
 	return (toggle_caller_state == 0 || toggle_caller_state == 2);
 }
 
-void push_bstream_state(off_t op) {
+void push_bstream_state(ncc_offset_t op) {
 	toggle_caller_state = 2;
 #ifdef __DEBUG_BPOOL__
 	logd2("%s, ptr: %d --> %d.\n", __func__, ptr, ptr + op);
@@ -84,7 +84,7 @@ void free_bpool() {
 }
 
 int init_bpool() {
-	vector_init(&bstream_state_stack, sizeof(off_t));
+	vector_init(&bstream_state_stack, sizeof(ncc_offset_t));
 	vector_init(&alloced_pointer, sizeof(void *));
 	return 0;
 }

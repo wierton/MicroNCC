@@ -1695,7 +1695,7 @@ void check_type_compatility_between(node_t *node1, node_t *node2) {
 }
 
 /*
-int __attribute__((always_inline)) getbits_32 (void *p, off_t off, size_t size) {
+int __attribute__((always_inline)) getbits_32 (void *p, ncc_offset_t off, size_t size) {
 	if(off & (~7) == 0) {
 		uint32_t val = *(uint32_t *)(p + (off >> 3));
 		return val & ( (1 << size) - 1 );

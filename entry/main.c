@@ -2,18 +2,21 @@
 #include <string.h>
 #include <unistd.h>
 #include "front/node.h"
+#include "x86/native.h"
+#include "mips/mips.h"
+#include <sys/stat.h>
 
-void init_library();
-void init_front();
-void init_mips();
+int init_library(void);
+int init_front(void);
+int init_mips(void);
 void init_elf();
 void generate_object_file();
 
-void yyparse();
+int yyparse(void);
 void print_ast(node_t *);
 void yyrestart(FILE *);
 void preprocessor();
-void mips_translate();
+
 
 void load_exec_file(const char *filename);
 
@@ -67,6 +70,7 @@ static struct {
 	[CmdPreprocessOnly]     = {"E", NULL},
 	[CmdNoSemanticAnalysis] = {NULL, "no-semantic-analysis"},
 	[CmdOutput]             = {"o:", NULL},
+	[CmdMipsTarget]         = {NULL, "mips"},
 	[CmdMipsEmulator]       = {NULL, "mips-emulator"},
 
 	/*----------*/
@@ -89,116 +93,53 @@ char *get_cmd_value(int arg) {
 	return NULL;
 }
 
-char *dumps_argv(int argc, char *argv[]) {
-	static char ret[1024];
-	ret[0] = '[';
-	for(int i = 1; i < argc; i++) {
-		strcat(ret, "\"");
-		strcat(ret, argv[i]);
-		strcat(ret, "\"");
-		if(i != argc - 1)
-			strcat(ret, ",");
-	}
-	strcat(ret, "]");
-	return ret;
+static void print_help_information(void) {
+	puts("Usage: ncc [options] file.c\n"
+	     "  -o FILE                 Write executable (default a.out)\n"
+	     "  -E                      Preprocess only\n"
+	     "  --print-syntax-tree     Print AST without generating code\n"
+	     "  --print-reduce-step     Trace parser reductions\n"
+	     "  --no-semantic-analysis  Parse only\n"
+	     "  --mips                  Select the legacy MIPS backend\n"
+	     "  --mips-emulator FILE    Run a legacy MIPS executable");
 }
 
-void print_help_information() {
-	const char help[] = \
-	"Usage: parser [options] [files]\n"
-	"Options:\n"
-	" -E                     Preprocess only\n"
-	"\n"
-	" --no-semantic-analysis Forbidden syntax analysis\n"
-	" --print-syntax-tree    Print the syntax tree of source code\n"
-	" --print-reduce-step    Print reduce step while reducing\n"
-	"\n"	
-	"This program built for nanos\n"
-	"Report bugs to <https://github.com/wierton/naive-compile>\n";
-	printf("%s", help);
-	exit(0);
-}
-
-void load_opt(int argc, char *argv[]) {
-	for(int i = 1; i < argc; i++) {
-		int match_state = 0;
-		if(strcmp(argv[i], "--") == 0) {
-			// -- files
-			for(i++; i < argc; i++){
-				vector_push(&cmd_files, &argv[i]);
-			}
-			return;
-		}
-
-		for(int j = 0; j < NR_CMD; j++) {
-			if(argv[i][0] == '-' && argv[i][1] == '-') {
-				// long opt
-				char *long_opt = cmd_args[j].long_opt;
-				if(!long_opt) continue;
-				int len = strlen(long_opt);
-				if(strncmp(&argv[i][2], long_opt, len) == 0) {
-					match_state = 1;
-					cmd_args[j].onoff = true;
-					if(long_opt[len - 1] == '=') {
-						//fetch value
-						cmd_args[j].value = &argv[i][2 + len];
-					}
-					logd2("long: %s%s\n", long_opt, cmd_args[j].value);
-					break;
-				}
-			}else if(argv[i][0] == '-') {
-				// short opt
-				char *short_opt = cmd_args[j].short_opt;
-				if(!short_opt) continue;
-				if(argv[i][1] && argv[i][1] == short_opt[0]) {
-					match_state = 1;
-					cmd_args[j].onoff = true;
-					if(short_opt[1] == ':') {
-						// fetch value
-						if(i + 1 < argc) {
-							if(argv[i][2]) {
-								cmd_args[j].value = &argv[i][2];
-							}else{
-								cmd_args[j].value = argv[i + 1];
-								i ++;
-							}
-						}else{
-							cmd_args[j].value = NULL;
-						}
-					}
-					logd2("short: %s%s\n", short_opt, cmd_args[j].value);
-					break;
-				}
-			}else{
-				// files
-				logd2("file:%s\n", argv[i]);
-				match_state = 2;
-				break;
-			}
-
-		}
-
-		if(match_state == 0) {
-			fprintf(stderr, "Unknown Option '%s'.\n", argv[i]);
-			exit(0);
-		}else if(match_state == 2) {
-			vector_push(&cmd_files, &argv[i]);
-		}
-	}
-}
-
-void parse_arguments(int argc, char *argv[]) {
-	logd("parse arguments={%d, %s}.\n", argc - 1, dumps_argv(argc, argv));
+static void parse_arguments(int argc, char **argv) {
+	bool options = true;
 	vector_init(&cmd_files, sizeof(char *));
-	load_opt(argc, argv);
-	if(get_cmd_onoff(CmdHelp))
-		print_help_information();
-
-	if(get_cmd_value(CmdOutput)) {
-		output_filename = get_cmd_value(CmdOutput);
-	} else {
-		output_filename = "a.out";
+	for (int i = 1; i < argc; i++) {
+		char *arg = argv[i];
+		if (options && !strcmp(arg, "--")) {
+			options = false;
+			continue;
+		}
+		if (!options || arg[0] != '-') {
+			vector_push(&cmd_files, &arg);
+			continue;
+		}
+		unsigned j;
+		for (j = 0; j < NR_CMD; j++) {
+			const char *name = cmd_args[j].long_opt;
+			const char *short_name = cmd_args[j].short_opt;
+			if (name && arg[1] == '-' && !strcmp(arg + 2, name)) break;
+			if (short_name && arg[1] == short_name[0] &&
+			    (!arg[2] || short_name[1] == ':')) break;
+		}
+		if (j == NR_CMD) loge("unknown option '%s'\n", arg);
+		cmd_args[j].onoff = true;
+		if (j == CmdOutput) {
+			if (arg[2]) cmd_args[j].value = arg + 2;
+			else if (++i < argc) cmd_args[j].value = argv[i];
+			else loge("-o requires a filename\n");
+		}
 	}
+	if (get_cmd_onoff(CmdHelp)) {
+		print_help_information();
+		exit(0);
+	}
+	if (vector_size(&cmd_files) != 1) loge("expected one input file\n");
+	global_current_filename = *(char **)vector_ptr(&cmd_files);
+	output_filename = get_cmd_onoff(CmdOutput) ? get_cmd_value(CmdOutput) : "a.out";
 }
 
 void init_global_onoff() {
@@ -216,16 +157,6 @@ void init_global_onoff() {
 		load_exec_file(files[0]);
 		exit(0);
 	}
-}
-
-void load_file() {
-	char **files = vector_ptr(&cmd_files);
-	if(vector_size(&cmd_files) == 0)
-		loge("no input files.\n");
-	else if(vector_size(&cmd_files) > 1)
-		loge("unable to handle more than one files.\n");
-	
-	global_current_filename = files[0];
 }
 
 void compile(const char *file) {
@@ -248,7 +179,7 @@ void compile(const char *file) {
 		reset_yylines();
 
 		logd("parse the source code...\n");
-		yyparse();
+		if (yyparse() || is_syntax_error) exit(EXIT_FAILURE);
 
 		/*print ast structure*/
 		if(is_print_ast) {
@@ -256,42 +187,32 @@ void compile(const char *file) {
 			print_ast(astroot);
 		}
 
-		logd("mips-translate start...\n");
-		mips_translate(astroot);
+		if (!is_print_ast && !is_no_semantic_analysis && !is_print_reduce_step) {
+			struct stat in, out;
+			if (!stat(file, &in) && !stat(output_filename, &out) &&
+			    in.st_dev == out.st_dev && in.st_ino == out.st_ino)
+				loge("input and output refer to the same file\n");
+			if (get_cmd_onoff(CmdMipsTarget)) {
+				init_elf();
+				init_mips();
+				mips_translate(astroot);
+				generate_object_file();
+			} else {
+				x86_compile(astroot, output_filename);
+			}
+		}
 
-		logd("generate target object file...\n");
-		generate_object_file();
 	}
 
 	fclose(fp);
 }
 
 
-int main(int argc, char *argv[]) {
-	/*dont't move it*/
+int main(int argc, char **argv) {
 	parse_arguments(argc, argv);
-
 	init_global_onoff();
-
-	/* init library */
 	init_library();
-
-	/*int front module*/
 	init_front();
-
-	/* init elf module */
-	init_elf();
-
-	/* init mips-back-end */
-	init_mips();
-
-	/* load file */
-	load_file();
-	logd("load file '%s'\n", global_current_filename);
-
-	/**/
 	compile(global_current_filename);
-
-	logd("exited normally.\n");
-    return 0;
+	return 0;
 }

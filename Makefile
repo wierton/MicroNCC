@@ -5,7 +5,7 @@ CFLAGS := -c -I. -std=c11 -O0 -Wall -MMD -include common.h -ggdb # -m32
 LDFLAGS := -r # -m elf_i386 -nostdlib
 OBJ_DIR := build
 COMPILER := ncc
-ALL_PARTS := front proj-lib entry mips mem elf
+ALL_PARTS := front proj-lib entry mips mem elf x86
 
 .PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)
 
@@ -16,7 +16,7 @@ all: $(COMPILER)
 # TESTCASE := test/constant.c
 # TESTCASE := test/typedef.c
 # TESTCASE := test/initor.c
-TESTCASE := test/asm.c
+TESTCASE ?= test/native.c
 
 include Makefile.build
 -include sample/Makefile.part
@@ -32,13 +32,14 @@ gdb: $(COMPILER)
 	@gdb --args $(COMPILER) $(TESTCASE) -o $(OBJ_DIR)/a.o
 
 run: $(COMPILER)
-	@./$(COMPILER) $(TESTCASE) -o $(OBJ_DIR)/a.o
+	@./$(COMPILER) $(TESTCASE) -o $(OBJ_DIR)/a.out
+	@./$(OBJ_DIR)/a.out
 
 run-preprocessor: $(COMPILER)
 	@./$(COMPILER) -E $(TESTCASE)
 
 clean:
-	rm -rf $(OBJ_DIR) *.gcno *.gcda *.gcov
+	rm -rf $(OBJ_DIR) $(COMPILER) *.gcno *.gcda *.gcov
 
 clear:
 	@for i in $$(seq 0 100);do echo ;done

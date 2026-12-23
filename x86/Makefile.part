@@ -1,0 +1,2 @@
+$(eval $(call make_common_rules,x86,))
+$(x86_OBJS): | front/ast.h front/syntax.h

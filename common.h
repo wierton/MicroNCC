@@ -4,7 +4,7 @@
 /* some common macros will be defined in this file  */
 
 // #define YYDEBUG 1
-#define DEBUG
+// #define DEBUG
 // #define DEBUG2
 
 
@@ -19,7 +19,7 @@
 
 /*since bool isn't valid datatype in c*/
 /*define some basic type*/
-typedef int off_t;
+typedef int ncc_offset_t;
 typedef unsigned char bool;
 
 #define true 1

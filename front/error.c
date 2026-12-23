@@ -188,6 +188,7 @@ MAKE_REPORT_TAG_FUNC(report_sorry, SORRY_TAG);
 
 /* for compatibility */
 int yyerror(const char *format, ...) {
+	is_syntax_error = true;
 	int nbytes_write;
 	va_list ap;
 	va_start(ap, format);

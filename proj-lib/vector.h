@@ -6,7 +6,7 @@
 typedef struct vec_t {
 	size_t unit_size;
 	size_t size;
-	off_t ptr;
+	ncc_offset_t ptr;
 	void *p;
 } vec_t;
 

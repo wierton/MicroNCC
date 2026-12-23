@@ -12,7 +12,7 @@ typedef struct {
 
 	union {
 		uintptr_t static_addr;
-		off_t relative_addr;
+		ncc_offset_t relative_addr;
 	};
 } addr_t;
 
