@@ -112,6 +112,20 @@ class Driver(CompilerTest):
                 self.assertEqual(self.src.read_text(), source)
                 self.assertEqual(set(self.work.iterdir()), {self.src, alias})
 
+    def test_early_diagnostics(self):
+        for flags in ([], ["-E"]):
+            with self.subTest(flags=flags):
+                result = self.invoke(NCC, *flags, ROOT / "x86/codegen.c", fails=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(b"x86/codegen.c:1:1:", result.stderr)
+                self.assertIn(b"#include is not supported", result.stderr)
+                self.assertFalse(self.exe.exists())
+        for text in ("#error stop\n", "#define 123\n", " " * 40000 + "#include <x>\n",
+                     "int main(void){return " + "x" * 4096 + ";}\n"):
+            with self.subTest(size=len(text)):
+                self.src.write_text(text)
+                self.invoke(NCC, self.src, fails=True)
+
     def test_diagnostics(self):
         self.exe.write_bytes(b"previous executable")
         for src, reason in (

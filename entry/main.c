@@ -168,6 +168,7 @@ void compile(const char *file) {
 
 	/* set line header */
 	yycurline = yytext;
+	reset_yylines();
 
 	if(is_only_preprocessor) {
 		logd("start preprocessor only...\n");
@@ -177,7 +178,6 @@ void compile(const char *file) {
 		/*lalr*/
 		is_syntax_error = false;
 
-		reset_yylines();
 
 		logd("parse the source code...\n");
 		if (yyparse() || is_syntax_error) exit(EXIT_FAILURE);

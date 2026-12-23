@@ -1,4 +1,5 @@
 #include "front-com.h"
+#include <sys/stat.h>
 
 const int line_width = 60;
 
@@ -10,138 +11,58 @@ int is_report_to_stdout = true;
 /* global onoff for syntax error */
 bool is_syntax_error;
 
-/* line head */
-extern vec_t yylines;
-
-/* current location */
-extern int yylineno, yycolumn, yyleng;
-/* current token */
-extern char *yytext;
-/* current line */
-extern char *yycurline;
-/* active node */
+extern int yylineno, yycolumn;
 extern node_t *active_node;
-/* filename */
 extern char *global_current_filename;
 
-/* lost character at end of yytext */
-char yy_end_char();
-
-int calculate_length(location_t *location) {
-	uintptr_t *lps = vector_ptr(&yylines);
-	return lps[location->last_line] - lps[location->first_line]
-		+ location->last_column	- location->first_column + 1;
+// Flex can move or overwrite its input buffer on refill. Read the excerpt
+// from the source file instead of retaining pointers into that buffer.
+static void excerpt(int line, int column, int width) {
+	struct stat st;
+	if (!global_current_filename || stat(global_current_filename, &st) || !S_ISREG(st.st_mode))
+		return;
+	FILE *fp = fopen(global_current_filename, "r");
+	if (!fp) return;
+	int c;
+	while (line > 1 && (c = fgetc(fp)) != EOF)
+		if (c == '\n') line--;
+	int start = column > line_width ? column - line_width / 2 : 1;
+	int pos = 1;
+	while (pos - start < line_width && (c = fgetc(fp)) != EOF && c != '\n') {
+		if (pos >= start) fputc(c == '\t' ? ' ' : c, stderr);
+		pos++;
+	}
+	fclose(fp);
+	if (pos <= start) return;
+	fputc('\n', stderr);
+	for (int i = start; i < column; i++) fputc(' ', stderr);
+	eprintf(VT_COLOR_GREEN);
+	for (int i = 0; i < width && i < line_width - (column - start); i++) fputc('^', stderr);
+	eprintf(VT_RESET "\n");
 }
 
 int report_at(location_t *location, char *report_tag) {
-	if(!is_report_to_stdout) {
-		return 0;
-	}
-
-	char **lps = vector_ptr(&yylines);
-	char *lp = lps[location->first_line];
-
-	int last_line = location->last_line;
-	int column = location->first_column;
-
-	int length = calculate_length(location);
-
-	int column_start = 0;
-
-	int column_end = column + length;
-
-	int line_end = 0;
-
-	int tag_token_length = length;
-
-	if(column_end > line_width) {
-		if(length > line_width) {
-			column_start = column - 1;
-			column_end = column_start + line_width;
-			tag_token_length = line_width;
-		} else {
-			column_start = column_end - line_width;
-		}
-
-		line_end = column_end;
-	} else {
-		line_end = line_width;
-	}
-
-	ASSERT(last_line < vector_size(&yylines),
-			"last_line:%d, sizeof(yylines):%lu, newest_line:%s$\n",
-			last_line, vector_size(&yylines), lps[vector_size(&yylines) - 1]);
-
-	int is_curline_newest = (last_line + 1 == vector_size(&yylines));
-
-	/*
-	logw("length:%d, line_end:%d\n", length, line_end);
-	logw("first_line:%d, last_line:%d\n", location->first_line, location->last_line);
-	logw("first_column:%d, last_column:%d\n", location->first_column, location->last_column);
-	logw("column_start:%d, column_end:%d\n", column_start, column_end);
-	*/
-
+	if (!is_report_to_stdout) return 0;
+	int line = location ? location->first_line : yylineno;
+	int column = location ? location->first_column : yycolumn;
+	if (line < 1) line = 1;
+	if (column < 1) column = 1;
+	int width = 1;
+	if (location && location->last_line == line && location->last_column >= column)
+		width = location->last_column - column + 1;
 	eprintf(VT_STYLE_BOLD VT_COLOR_WHITE "%s:%d:%d: " VT_RESET "%s: %s\n",
-			global_current_filename, location->first_line, column,
-			report_tag, yy_error_text);
-
-
-	int inner_break = 0;
-	char end_char = yy_end_char();
-	int is_output_end_char = 0;
-
-	for(int i = column_start; i < line_end && !inner_break; i++) {
-		switch(lp[i]) {
-			case '\t':
-				fputc(' ', stderr);
-				break;
-			case '\n':
-				if(i + 1 < column_end)
-					fputc(' ', stderr);
-				else
-					inner_break = 1;
-				break;
-			case '\0':
-				if(is_curline_newest && !is_output_end_char) {
-					if(end_char == '\t')
-						fputc(' ', stderr);
-					else if(end_char == '\n' || end_char == 0)
-						inner_break = 1;
-					else
-						fputc(end_char, stderr);
-
-					is_output_end_char = 1;
-				} else {
-					inner_break = 1;
-				}
-			default:
-				fputc(lp[i], stderr);
-				break;
-		}
-	}
-	fputc('\n', stderr);
-
-	for(int i = column_start + 1; i < column; i++) {
-		fputc(' ', stderr);
-	}
-
-	eprintf(VT_COLOR_GREEN);
-	for(int i = 0; i < tag_token_length; i++)
-		eprintf("^");
-	eprintf(VT_RESET "\n");
-
+	        global_current_filename ? global_current_filename : "<input>",
+	        line, column, report_tag, yy_error_text);
+	excerpt(line, column, width);
 	return 0;
 }
 
 int report_at_active_node(char *tag) {
-	report_at(&(active_node->location), tag);
-	return 0;
+	return report_at(active_node ? &active_node->location : NULL, tag);
 }
 
 int yytag_write_text(const char *fmt, va_list ap) {
-	int nbytes = vsprintf(yy_error_text, fmt, ap);
-	ASSERT(nbytes < sizeof(yy_error_text) - 1, "buffer overflow.\n");
-	return nbytes;
+	return vsnprintf(yy_error_text, sizeof yy_error_text, fmt, ap);
 }
 
 #define ERROR_TAG   "\033[1;31merror\033[0m"
@@ -156,14 +77,13 @@ int yytag_write_text(const char *fmt, va_list ap) {
 	_nbytes = yytag_write_text(_fmt, _ap);				\
 	va_end(_ap);										\
 														\
-	ASSERT(_nbytes < sizeof(yy_error_text) - 1, "buffer overflow.\n"); \
 	_nbytes;											\
 })
 
 #define MAKE_TAG_AT_FUNC(name, tag, ...)					\
 int name(node_t *node, const char *format, ...) {			\
 	int nbytes_write = FORMAT_ARGUMENTS_TO_BUFFER(format);	\
-	report_at(&(node->location), tag);						\
+	report_at(node ? &node->location : NULL, tag);						\
 	__VA_ARGS__;											\
 	return nbytes_write;									\
 }

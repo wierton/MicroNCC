@@ -924,8 +924,8 @@ int next_token_from_all() {
 }
 
 int preprocessor_include() {
-	report_sorry("include hasn't been completed");
-	return swallow_until_newline();
+	error_at(yylval.pnd, "#include is not supported");
+	exit(EXIT_FAILURE);
 }
 
 int preprocessor_undef() {
