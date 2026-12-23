@@ -1,5 +1,5 @@
 FUZZ_GEN := $(OBJ_DIR)/fuzz-gen
-FUZZ_SRC := fuzz/main.cpp fuzz/generator.cpp fuzz/declarations.cpp fuzz/interactions.cpp
+FUZZ_SRC := fuzz/main.cpp fuzz/generator.cpp fuzz/declarations.cpp fuzz/interactions.cpp fuzz/fold.cpp
 .PHONY: fuzz-gen
 fuzz-gen: $(FUZZ_GEN)
 
