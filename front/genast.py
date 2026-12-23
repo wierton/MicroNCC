@@ -1,49 +1,24 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 #coding:utf-8
 
 import re
+from pathlib import Path
 
-xxxx = []
-
-def get_rules_in_list(stream):
-    collection=[]
-    stream = re.sub('(\s+(%[^\n]*?)?{.*?}\s+)|(^\s+)', '', dellrc(stream), flags=re.S|re.M)
-    pa=re.compile(r'^(\w+)\n:(.*?);', re.S|re.M)
-    result=pa.findall(stream)
-    for items in result:
-        sym=items[0]
-        collection.append([sym, [i.replace('\n', '').split(' ') if i else [] for i in items[1].split('|')]])
-    return collection
-
-def regen_yfile_rules(rules):
-    for i in rules:
-        sym = i[0]
-        print sym
-        count = 0
-        for j in i[1]:
-            rule = 'AST_{}_is_{}'.format(sym, '_'.join(j))
-            print '\t{}{}'.format('|' if count else ':',' '.join(j)),
-            print '{{$$=build_subast({}, {});}}'.format(rule,\
-                    ', '.join(['$'+str(k+1) for k in range(len(j))]) )
-            count = count + 1
-        print ';\n'
+FRONT = Path(__file__).resolve().parent
 
 def get_nonterminal(stream):
-    global xxxx
     pa=re.compile(r'%(type)<.*?>(.*?)\n\n', re.S)
     result=pa.findall(stream)
-    token=[re.sub('/\*.*?\*/', '', i[1]) for i in result]
-    xxxx = token
-    token=re.findall('\w+', ' '.join(token))
-    return 'enum {{\n\tNONTERMINAL_BEGIN = 512,\n{}, NONTERMINAL_END\n}};'.format(',\n'.join(['\t{0}'.format(i) for i in token]))
+    token=[re.sub(r'/\*.*?\*/', '', i[1]) for i in result]
+    token=re.findall(r'\w+', ' '.join(token))
+    return token, 'enum {{\n\tNONTERMINAL_BEGIN = 512,\n{}, NONTERMINAL_END\n}};'.format(',\n'.join(['\t{0}'.format(i) for i in token]))
 
-def get_symbol(stream):
-    global xxxx
+def get_symbol(stream, nonterminals):
     pa=re.compile(r'%(token)<.*?>(.*?)\n\n', re.S)
     result=pa.findall(stream)
-    token=[re.sub('/\*.*?\*/', '', i[1]) for i in result]
-    token.extend(xxxx)
-    token=re.findall('\w+', ' '.join(token))
+    token=[re.sub(r'/\*.*?\*/', '', i[1]) for i in result]
+    token=re.findall(r'\w+', ' '.join(token))
+    token.extend(nonterminals)
     return 'static char* node_format_string[] = {{\n{}\n}};'.format(',\n'.join(['\t[{0}] = "{0}"'.format(i) for i in token]))
 
 def delcompst(stream):
@@ -61,8 +36,8 @@ def delcompst(stream):
 
 def get_rules(stream):
     collection=[(0, "AST_NONTERMINAL_BEGIN", "NONTERMINAL_BEGIN")]
-    stream = re.sub('(\s+(%[^\n]*?)?{[^}]*}\s*\n)|(^\s+)', '', delcompst(stream), flags=re.S|re.M)
-    stream = re.sub('\s+{.*?}\s+', ' ', stream, flags=re.S | re.M)
+    stream = re.sub(r'(\s+(%[^\n]*?)?{[^}]*}\s*\n)|(^\s+)', '', delcompst(stream), flags=re.S|re.M)
+    stream = re.sub(r'\s+{.*?}\s+', ' ', stream, flags=re.S | re.M)
     pa=re.compile(r'^(\w+)\n:(.*?);', re.S|re.M)
     result=pa.findall(stream)
     for items in result:
@@ -72,16 +47,16 @@ def get_rules(stream):
     'static ReduceRules syntax_rules[] = {{\n{}\n}};'.format(',\n'.join(['\t[{1}] = {{{0}, {2}, "{1}", "{2}"}}'.format(i, j, k) for i,j,k in collection]))
 
 def get_func():
-    with open('ast.c') as fp:
+    with (FRONT / 'ast.c').open(encoding='utf-8') as fp:
         stream = fp.read()
-    result=re.findall('^(\w+\s+\*?\w+\(.*?\))\s*\{$', stream, flags=re.M)
+    result=re.findall(r'^(\w+\s+\*?\w+\(.*?\))\s*\{$', stream, flags=re.M)
     return ';\n'.join(result)+';'
 
 def genast():
-    with open('syntax.y') as fp:
+    with (FRONT / 'syntax.y').open(encoding='utf-8') as fp:
         stream=fp.read()
-        nonterm = get_nonterminal(stream)
-        sym=get_symbol(stream)
+        names, nonterm = get_nonterminal(stream)
+        sym=get_symbol(stream, names)
         astenum, aststruct=get_rules(stream)
         asth=\
         """#ifndef FRONT_AST_H

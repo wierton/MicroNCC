@@ -58,10 +58,11 @@ void leave_scope() {
 		prev_ie->next = next_ie;
 		next_ie->prev = prev_ie;
 
+		ident_element_t *down = pie->down;
 		free(pie->pii);
 		free(pie);
 
-		pie = pie->down;
+		pie = down;
 	}
 }
 

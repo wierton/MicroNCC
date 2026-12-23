@@ -20,7 +20,7 @@ extern char *yytext;
 /* current line */
 extern char *yycurline;
 /* active node */
-node_t *active_node;
+extern node_t *active_node;
 /* filename */
 extern char *global_current_filename;
 

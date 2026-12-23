@@ -1,4 +1,5 @@
-LEX=flex # flex 2.6.0
+PYTHON ?= python3
+LEX=flex
 YACC=bison # bison (GNU Bison) 3.0.4
 LFILE=front/lexical.l
 YFILE=front/syntax.y
@@ -8,16 +9,23 @@ YHFILE=$(YFILE:.y=.h)
 EX_CFILES=$(LCFILE) $(YCFILE)
 EX_DEPENDENCIES=$(LCFILE) $(YHFILE) $(YCFILE) front/ast.h
 
-$(LCFILE):$(LFILE)
+# Flex and Bison output is tracked. Avoid rewriting it just because a
+# checkout gave the grammar a newer timestamp than the generated files.
+.PHONY: regen-parser
+regen-parser:
 	@$(LEX) -o $(LCFILE) $(LFILE)
-
-$(YHFILE) $(YCFILE):$(YFILE)
 	@$(YACC) -v $(YFILE) --defines=$(YHFILE) -o $(YCFILE)
 
-front/ast.h:front/syntax.y front/ast.c
-	@cd front; python genast.py > ast.h; cd ..
+$(LCFILE) $(YHFILE) $(YCFILE) &:
+	@$(MAKE) regen-parser
+
+front/ast.h: front/syntax.y front/ast.c front/genast.py
+	@set -e; tmp=$@.$$$$; trap 'rm -f "$$tmp"' EXIT; \
+		$(PYTHON) front/genast.py > "$$tmp"; mv "$$tmp" $@
 
 $(eval $(call make_common_rules,front,,$(EX_DEPENDENCIES),$(EX_CFILES)))
+
+$(front_OBJS): | $(EX_DEPENDENCIES)
 
 .PHONY: run-ast run-src run-rdu
 
