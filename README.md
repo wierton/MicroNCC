@@ -2,11 +2,11 @@
 
 MicroNCC 是一个用 C 编写的实验性编译器。默认目标是 Linux x86-64。
 `ncc` 读取单个 C 源文件，完成预处理、语法和语义分析，直接生成可执行的 ELF64 文件。
-生成目标程序时无需调用外部汇编器、链接器或 MIPS 模拟器。
+机器码和 ELF 目标文件由 MicroNCC 生成。独立程序直接输出可执行文件，使用系统库时由 GNU `ld` 完成链接。
 
 ## 快速开始
 
-在 Linux x86-64 上准备 GCC、GNU Make 4.3 及以上版本、Python 3.7 及以上版本和 GNU coreutils。
+在 Linux x86-64 上准备 GCC、GNU Make 4.3 及以上版本、Python 3.7 及以上版本、GNU coreutils、GNU binutils 和 glibc 开发文件（Debian/Ubuntu 上的 `libc6-dev`）。
 仓库已包含 Flex 和 Bison 生成的源码。只有重新生成词法和语法分析器时才需要安装这两个工具。
 
 ```sh
@@ -32,14 +32,62 @@ file build/hello
 省略 `-o` 时，输出文件为当前目录的 `a.out`。用 `make run TESTCASE=path/to/main.c`
 可以替换默认示例。若程序返回非零状态，Make 会报告运行失败。要检查返回值，可单独执行程序后运行 `echo $?`。
 
+## 标准头文件和系统库
+
+```sh
+make run TESTCASE=test/libc.c
+./ncc test/libc.c -o build/hello-libc
+readelf -d build/hello-libc
+./build/hello-libc
+```
+
+[test/libc.c](test/libc.c) 调用系统 libc 的 `printf`、`strlen`、`atoi` 等函数。
+`readelf` 的动态依赖中可见 `libc.so.6`。示例输出如下。
+
+```text
+MicroNCC + libc
+answer 42 A 5
+```
+
+**头文件搜索顺序**
+`#include "name.h"` 先查找当前源文件或当前头文件所在的目录。
+之后两种写法都按以下顺序查找。
+
+1. 各个 `-I DIR`，然后是各个 `-isystem DIR`。
+2. `ncc` 可执行文件旁的 [include/](include/) 目录。移动编译器时请一起移动该目录。
+3. `/usr/local/include`、`/usr/include/x86_64-linux-gnu`、`/usr/include`。
+
+随附的 `stdio.h`、`stdlib.h`、`string.h`、`ctype.h`、`stddef.h`、`stdint.h` 和 `limits.h`
+只声明当前支持的部分接口、类型和常量。编译器可以读取语法兼容的系统头，例如
+`<linux/version.h>`。尚不能直接解析完整的 glibc 头文件及其 GNU C 扩展。
+
+**生成目标文件和链接**
+`-c` 生成 ELF64 可重定位目标文件，默认文件名是输入文件的基本名加 `.o`。
+使用 `#include`、`-l` 或 `-L` 生成可执行文件时，`ncc` 调用 GNU `ld`，加入
+`crt1.o`、`crti.o`、`-lc` 和 `crtn.o`，动态加载器为 `/lib64/ld-linux-x86-64.so.2`。
+启动文件按顺序从 `/usr/lib/x86_64-linux-gnu`、`/usr/lib64`、`/usr/lib` 查找。
+库文件使用 `-L` 指定的目录和 `ld` 的默认搜索路径。手写外部函数声明时可用 `-lc` 显式启用链接。
+
+以下示例把一个函数打包为静态库，再用 `-L` 和 `-l` 链接。
+
+```sh
+printf 'int twice(int x) { return x * 2; }\n' > build/twice.c
+printf 'int twice(int x); int main(void) { return twice(21); }\n' > build/main.c
+./ncc -c build/twice.c -o build/twice.o
+ar rcs build/libexample.a build/twice.o
+./ncc build/main.c -Lbuild -lexample -o build/example
+./build/example
+echo $?    # 42
+```
+
 ## 当前支持范围
 
 | 部分 | 已支持 | 限制 |
 | --- | --- | --- |
-| 预处理 | 对象宏、函数宏、可变参数、字符串化 `#`、拼接 `##`、`#undef` | 尚未实现 `#include` |
-| 整数和控制流 | 32 位有符号和无符号整数、局部变量、赋值、短路求值、条件表达式、分支、三种循环、`switch` 分支贯穿、函数内标签和 `goto`、`break` 和 `continue` | 原生后端尚不支持一般指针、数组、结构体、浮点和全局变量 |
-| 函数 | 直接调用、前向声明和递归 | 最多 6 个整数参数，入口为 `main` |
-| 输出 | `puts` 接受字符串字面量，`putchar` 输出单个字节 | 需要显式声明，使用 Linux 系统调用，未链接 libc |
+| 预处理 | 对象宏、函数宏、可变参数、字符串化 `#`、拼接 `##`、`#undef` | 支持引号和尖括号形式的 `#include`，最多嵌套 64 层 |
+| 整数和控制流 | 32 位整数、64 位 `long long` 和 `size_t`、局部变量、赋值、短路求值、条件表达式、分支、三种循环、`switch` 分支贯穿、函数内标签和 `goto`、`break` 和 `continue` | 原生后端尚不支持指针算术、一般数组、结构体、浮点和全局变量 |
+| 函数 | 直接调用、前向声明和递归 | 最多 6 个整数或指针参数，支持调用可变参数函数，入口为 `main` |
+| 输出 | `puts` 接受字符串字面量，`putchar` 输出单个字节 | 独立模式使用 Linux 系统调用，链接模式使用 libc |
 
 前端能解析的语法多于原生后端能生成的代码。查看语法树时无需生成 ELF。
 
@@ -85,10 +133,10 @@ make clean             # 清理 build/ 和 ncc
 整数差分测试使用固定种子生成 73 组输入，对每组比较 24 个表达式的完整 32 位结果。
 测试单独用 GCC 编译同一份源码作为参照。只运行差分测试可用 `python3 test/check.py Differential`。
 
-压测对仓库里的 C 文件分别执行普通编译和 `-E`，并按字节逐步截断 `test/native.c`。
+压测对仓库里的 C 文件分别执行普通编译、`-E` 和带项目根目录搜索路径的编译，并按字节逐步截断 `test/native.c` 和 `test/libc.c`。
 遇到不支持的语法或头文件时，允许编译器给出诊断并以非零状态退出。
 信号终止、超时、无诊断失败和生成残缺文件都会使测试失败。
-例如 `./ncc x86/codegen.c` 会在第一行报告尚不支持 `#include`，当前还不能自举。
+可用 `./ncc -I. x86/codegen.c` 检查项目头文件的解析和诊断。当前还不能自举。
 
 - [front/](front/) 包含预处理器、词法和语法分析器、AST 及语义检查。构建时使用 Python 3 更新 AST 元数据。
 - [x86/](x86/) 负责指令编码、函数调用、控制流、输出和 ELF64 文件生成。
