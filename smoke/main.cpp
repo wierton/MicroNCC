@@ -25,7 +25,7 @@ int main(int argc, char **argv) try {
         string arg = argv[i];
         if (arg == "--help" || arg == "-h") {
             std::cout
-                << "fuzz-gen [--seed N] [--count N --out NEW_DIR] [--depth 1..5] [--profile NAME]\n"
+                << "smoke-gen [--seed N] [--count N --out NEW_DIR] [--depth 1..5] [--profile NAME]\n"
                 << "Profiles: all run parse explore ncc-asm";
             for (auto p : profiles)
                 std::cout << ' ' << p.name;
@@ -81,6 +81,6 @@ int main(int argc, char **argv) try {
     }
     return 0;
 } catch (const std::exception &e) {
-    std::cerr << "fuzz-gen: " << e.what() << '\n';
+    std::cerr << "smoke-gen: " << e.what() << '\n';
     return 1;
 }

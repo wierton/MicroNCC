@@ -1,0 +1,35 @@
+FUZZ_GEN := $(OBJ_DIR)/smoke-gen
+FUZZ_SRC := smoke/main.cpp smoke/generator.cpp smoke/declarations.cpp smoke/interactions.cpp smoke/fold.cpp
+.PHONY: smoke-gen
+smoke-gen: $(FUZZ_GEN)
+
+$(FUZZ_GEN): $(FUZZ_SRC) smoke/generator.h
+	@mkdir -p $(@D)
+	$(CXX) -std=c++17 -O2 -Wall -Wextra $(CXXFLAGS) $(FUZZ_SRC) -o $@
+
+COUNT ?= 100
+JOBS ?= 4
+REF_CC ?= gcc
+PROFILE ?= all
+DEPTH ?= 3
+.PHONY: smoke
+smoke: $(COMPILER) $(FUZZ_GEN)
+	@$(PYTHON) smoke/run.py $(COUNT) --jobs $(JOBS) --cc "$(REF_CC)" \
+		--profile "$(PROFILE)" --depth $(DEPTH) $(if $(SEED),--seed $(SEED))
+
+.PHONY: smoke-coverage
+smoke-coverage: $(FUZZ_GEN)
+	@$(MAKE) --no-print-directory OBJ_DIR=$(OBJ_DIR)/trace COMPILER=$(OBJ_DIR)/trace/ncc \
+		CFLAGS="$(CFLAGS) -DYYDEBUG=1" $(OBJ_DIR)/trace/ncc
+	@$(PYTHON) smoke/coverage.py $(FUZZ_GEN) $(OBJ_DIR)/trace/ncc
+
+.PHONY: smoke-check
+smoke-check: $(COMPILER) $(FUZZ_GEN)
+	@$(PYTHON) smoke/check.py
+
+.PHONY: smoke-branches
+smoke-branches: $(FUZZ_GEN)
+	@set -e; dir=$$(mktemp -d $(OBJ_DIR)/gcov.XXXXXXXX); \
+		trap 'rm -rf "$$dir"' EXIT; \
+		$(MAKE) --no-print-directory CC="gcc --coverage" OBJ_DIR=$$dir COMPILER=$$dir/ncc $$dir/ncc; \
+		$(PYTHON) smoke/branches.py $(FUZZ_GEN) $$dir $(COUNT) $(DEPTH) $(or $(SEED),0)

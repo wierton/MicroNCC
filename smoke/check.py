@@ -8,7 +8,7 @@ import unittest
 
 import run
 
-GEN = run.ROOT / "build/fuzz-gen"
+GEN = run.ROOT / "build/smoke-gen"
 DRIVER = Path(run.__file__)
 
 
