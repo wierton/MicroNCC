@@ -123,24 +123,3 @@ stream_t *stream_from_file(const char *file) {
 
 	return stream;
 }
-
-void init_pool() {
-	stream_t p;
-	stream_init(&p);
-	uint8_t pl[256];
-	for(int i = 0; i < 256; i++)
-		pl[i] = i;
-
-	while(stream_tell(&p) < 256) {
-		int ps = stream_tell(&p);
-		int left_size = 256 - ps;
-		stream_write(&p, &pl[ps], rand() % left_size + 1);
-	}
-
-	assert(stream_tell(&p) == 256);
-	for(int i = 0; i < 256; i++) {
-		assert(((uint8_t *)p.p)[i] == i);
-	}
-
-	stream_free(&p);
-}

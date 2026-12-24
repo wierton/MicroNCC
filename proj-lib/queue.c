@@ -1,6 +1,3 @@
-#include <time.h>
-
-
 void queue_init(queue_t *q, size_t unit_size) {
 	q->head = NULL;
 	q->size = 0;
@@ -69,42 +66,4 @@ queue_t *queue_cat(queue_t *p, queue_t *q) {
 
 size_t queue_size(queue_t *q) {
 	return q->size;
-}
-
-int init_queue() {
-#ifdef DEBUG
-	srand(time(NULL));
-	UNIT_TEST_START;
-	queue_t q;
-	const int test_size = 65536;
-	int ans[test_size], num;
-	int op = 0, ed = 0;
-	queue_init(&q, sizeof(int));
-	queue_pop(&q);
-	for(int i = 0; i < test_size; i++) {
-		num = rand();
-		if(rand()%16==0 && ed > op) {
-			op ++;
-			int *p = queue_pop(&q);
-			free(p);
-		}else{
-			ans[ed++] = num;
-			queue_push(&q, &num);
-		}
-	}
-
-	/*test push operation*/
-	for(int i = op; i < ed; i++) {
-		int *p = queue_pop(&q);
-		UNIT_TEST_ASSERT(p[0] == ans[i], \
-			"\nfail at case #%d, should be '%d' but got '%d'", i, ans[i], p[i]);
-		free(p);
-	}
-
-	UNIT_TEST_ASSERT(0 == queue_size(&q), \
-			"\ntest failed: inconsistent queue size: %d <> %lu ...",
-			0, queue_size(&q));
-	UNIT_TEST_END;
-#endif
-	return 0;
 }

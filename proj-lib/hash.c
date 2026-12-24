@@ -1,7 +1,3 @@
-//#include "common.h"
-
-#define TEST_HASH_SIZE 3
-
 typedef int (*hash_func_t)(const uint8_t*, size_t);
 
 hash_func_t hash_func = NULL;
@@ -12,10 +8,6 @@ int bkdr_hash(const uint8_t *keybuf, size_t size) {
         h = h * 131 + keybuf[i];
     }
     return (h & 0x7FFFFFFF) % HASH_SIZE;
-}
-
-int test_hash(const uint8_t *keybuf, size_t size) {
-	return bkdr_hash(keybuf, size) % TEST_HASH_SIZE;
 }
 
 void hash_init(hash_table_t *ht) {
@@ -101,64 +93,7 @@ void free_hash() {
 
 }
 
-int init_hash() {
-#ifdef DEBUG
-	UNIT_TEST_START;
-	hash_func = test_hash;
-
-	const char *testcase[] = {
-		"\x01", "\x02", "\x03", "\x04", "\x05", "\x06", "\x07",
-		"1", ".1", "2", ".2", "3", ".3", "4", ".4", "5", ".5",
-		"hello", "world", "!@#$%^&*()", "[]{};':\",.<>", "+-*/",
-		"~", "\0", "\x12\x34\x56",
-	};
-
-	const int testcase_size = sizeof(testcase)/sizeof(testcase[0]) - 1;
-
-	hash_table_t ht;
-	hash_init(&ht);
-	for(int i = 0; i < testcase_size; i++) {
-		hash_push(&ht, (void *)testcase[i], strlen(testcase[i]), testcase[i + 1]);
-	}
-
-	UNIT_TEST_ASSERT(vector_size(&(ht.full)) == TEST_HASH_SIZE, "inconsistent size %lu <> %d.", vector_size(&(ht.full)), TEST_HASH_SIZE);
-
-	for(int i = 0; i < testcase_size; i++) {
-		void * val = hash_get(&ht, (void*)testcase[i], strlen(testcase[i]));
-		UNIT_TEST_ASSERT(val == (void*)testcase[i + 1], "fail at hash_get, case '%s' at %d\n", testcase[i], i);
-	}
-
-	for(int i = 0; i < testcase_size; i++) {
-		int j = rand() % testcase_size;
-		hash_delete(&ht, (void*)testcase[j], strlen(testcase[j]));
-		void * val = hash_get(&ht, (void*)testcase[j], strlen(testcase[j]));
-		UNIT_TEST_ASSERT(val == NULL, "fail at hash_delete, case '%s' at %d\n", testcase[j], j);
-		hash_push(&ht, (void *)testcase[j], strlen(testcase[j]), testcase[j + 1]);
-	}
-
-	hash_destroy_element(&ht);
-	for(int i = 0; i < testcase_size; i++) {
-		int j = rand() % testcase_size;
-		hash_delete(&ht, (void*)testcase[j], strlen(testcase[j]));
-	}
-
-	for(int i = 0; i < testcase_size; i++){
-		void *val = hash_get(&ht, (void*)testcase[i], strlen(testcase[i]));
-		UNIT_TEST_ASSERT(val == NULL, "fail at case '%s'.", testcase[i]);
-	}
-	
-	for(int i = 0; i < HASH_SIZE; i++) {
-		UNIT_TEST_ASSERT(ht.pool[i] == NULL, "fail at hash_destroy element.");
-	}
-
-	UNIT_TEST_ASSERT(vector_size(&(ht.full)) == 0, "inconsistent size %lu <> 0.", vector_size(&(ht.full)));
-
-	hash_free(&ht);
-
-	UNIT_TEST_END;
-#endif
-
-	/*reset hash_func to default hash function*/
+int init_hash(void) {
 	hash_func = bkdr_hash;
 	return 0;
 }

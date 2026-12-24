@@ -1,0 +1,14 @@
+UNIT_SRC := $(sort $(wildcard test/unit/*.c))
+UNIT_BIN := $(OBJ_DIR)/test/unit
+UNIT_FLAGS := -std=c11 -D_POSIX_C_SOURCE=200809L -I. -include common.h -Wall -no-pie
+
+.PHONY: check-unit
+check-unit: $(UNIT_BIN)
+	@$(UNIT_BIN)
+
+$(UNIT_BIN): $(UNIT_SRC) test/unit/unit.h $(front_PART_OBJ) $(proj-lib_PART_OBJ)
+	@mkdir -p $(@D)
+	$(CC) $(UNIT_FLAGS) $(UNIT_SRC) $(front_PART_OBJ) $(proj-lib_PART_OBJ) -o $@
+
+# Use the same harness against the objects emitted by stage 2.
+BOOT_UNIT_OBJECTS := $(addprefix $(BOOT_DIR)/stage3/,$(filter front/% proj-lib/%,$(BOOT_OBJECTS)))

@@ -48,7 +48,7 @@ count:
 	@find . -name "*.c" -or -name "*.h" -or -name "*.l" -or -name "*.y" | sed "s/\(\.\/test.*\|\.\/front\/lexical.c\|\.\/front\/syntax.c\|\.\/front\/syntax.h\)//g" | xargs cat | wc -l
 
 .PHONY: check stress
-check: $(COMPILER) stress
+check: $(COMPILER) stress check-unit
 	@./test/native.sh
 	@$(PYTHON) test/check.py
 
@@ -63,6 +63,8 @@ BOOT_SMOKE_FLAGS = --ncc "$(BOOT_NCC)" --generator "$(FUZZ_GEN)" --jobs $(JOBS) 
 BOOT_SOURCES := $(sort $(foreach part,$(ALL_PARTS),$($(part)_CFILES)))
 BOOT_OBJECTS := $(BOOT_SOURCES:.c=.o)
 BOOT_LIB := /usr/lib/x86_64-linux-gnu
+
+include test/unit/Makefile.part
 
 .PHONY: self-bootstrap
 self-bootstrap: $(FUZZ_GEN)
@@ -94,6 +96,8 @@ self-bootstrap: $(FUZZ_GEN)
 		cmp "$(BOOT_DIR)/stage2/$$f" "$(BOOT_DIR)/stage3/$$f"; \
 	done
 	@echo "Fixed point verified for $(words $(BOOT_OBJECTS)) objects and ncc"
+	@$(CC) $(UNIT_FLAGS) $(UNIT_SRC) $(BOOT_UNIT_OBJECTS) -o $(BOOT_DIR)/stage3/unit
+	@$(BOOT_DIR)/stage3/unit
 	@NCC="$(BOOT_NCC)" ./test/native.sh
 	@NCC="$(BOOT_NCC)" $(PYTHON) test/check.py -v
 	@$(PYTHON) smoke/run.py 180 --seed 0 --depth 5 --profile all $(BOOT_SMOKE_FLAGS)
