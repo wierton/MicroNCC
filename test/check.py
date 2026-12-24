@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import random
+import re
 import struct
 import subprocess
 import sys
@@ -286,11 +287,21 @@ class Driver(CompilerTest):
         self.assertEqual(errors.count(b"undeclared identifier 'missing'"), 1)
 
     def test_parser_diagnostics(self):
-        self.src.write_text("void f(const char *p, const void *v, size_t len);\n")
-        errors = self.invoke(NCC, self.src, fails=True).stderr
-        self.assertIn(b"input.c:1:", errors.splitlines()[0])
-        self.assertIn(b"missing ';'", errors)
-        self.assertNotIn(b"syntax error", errors)
+        for padding in (0, 60, 200):
+            with self.subTest(padding=padding):
+                declaration = (" " * padding + "void write_image(const char *path, const void *header, "
+                               "size_t length, const stream_t *data);")
+                self.src.write_text(declaration + "\n")
+                errors = self.invoke(NCC, self.src, fails=True).stderr
+                lines = re.sub(rb"\x1b\[[0-9;]*m", b"", errors).splitlines()
+                self.assertNotIn(b"syntax error", errors)
+                self.assertNotIn(b"missing ';'", errors)
+                for i, name in enumerate((b"size_t", b"stream_t")):
+                    message, source, marker = lines[i * 3:i * 3 + 3]
+                    column = declaration.encode().index(name) + 1
+                    self.assertIn(f"input.c:1:{column}:".encode(), message)
+                    self.assertIn(b"unknown type name '" + name + b"'", message)
+                    self.assertEqual(marker, b" " * source.index(name) + b"^" * len(name))
 
         self.src.write_text(")\n")
         errors = self.invoke(NCC, self.src, fails=True).stderr

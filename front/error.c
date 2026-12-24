@@ -1,7 +1,7 @@
 #include "front-com.h"
 #include <sys/stat.h>
 
-const int line_width = 60;
+static const int line_width = 120;
 
 char yy_error_text[1024];
 
@@ -27,7 +27,12 @@ static void excerpt(int line, int column, int width) {
 	int c;
 	while (line > 1 && (c = fgetc(fp)) != EOF)
 		if (c == '\n') line--;
-	int start = column > line_width ? column - line_width / 2 : 1;
+	// Leave room for the highlighted token when the line needs clipping.
+	int start = 1;
+	if (column > line_width || width > line_width - column + 1) {
+		int context = width < line_width ? (line_width - width) / 2 : 0;
+		if (column > context) start = column - context;
+	}
 	int pos = 1;
 	while (pos - start < line_width && (c = fgetc(fp)) != EOF && c != '\n') {
 		if (pos >= start) fputc(c == '\t' ? ' ' : c, stderr);

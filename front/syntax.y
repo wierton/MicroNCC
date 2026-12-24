@@ -11,6 +11,19 @@ extern char *yytext;
 
 void push_function_parameters(node_t *declnspec, node_t *declr);
 
+static node_t *invalid_parameter(node_t *spec, node_t *type, node_t *name, YYLTYPE *loc) {
+	while (spec && !get_child_node(spec, TypeSpec))
+		spec = get_child_node(spec, DeclnSpec);
+	if (spec)
+		error_at(name, "unexpected identifier '%s' in parameter declaration", name->id);
+	else
+		error_at(type, "unknown type name '%s'", type->id);
+	node_t *param = new_sym_node(ParaDecln, loc);
+	param->id = name->id;
+	param->dt = convert_btype_to_pointer(BT_BAD);
+	return param;
+}
+
 %}
 
 %locations
@@ -758,4 +771,13 @@ Exp
 		report_error("expected expression before '%s'", yytext);
 		$$ = $1;
 	}
+;
+
+/* An identifier in place of a typedef name must not trigger Decln's
+ * missing-semicolon recovery. Keep the parameter for subsequent diagnostics. */
+ParaDecln
+	:ID ID {$$ = invalid_parameter(NULL, $1, $2, &@$);}
+	|ID StarList ID {$$ = invalid_parameter(NULL, $1, $3, &@$);}
+	|DeclnSpec ID ID {$$ = invalid_parameter($1, $2, $3, &@$);}
+	|DeclnSpec ID StarList ID {$$ = invalid_parameter($1, $2, $4, &@$);}
 ;

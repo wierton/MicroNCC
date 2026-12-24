@@ -307,7 +307,11 @@ enum {
 	AST_Exp_is_Exp_QOP_error,
 	AST_Exp_is_Exp_QOP_Exp_error,
 	AST_Exp_is_Exp_QOP_Exp_COLON_error,
-	AST_Exp_is_Exp_EQUOP_error
+	AST_Exp_is_Exp_EQUOP_error,
+	AST_ParaDecln_is_ID_ID,
+	AST_ParaDecln_is_ID_StarList_ID,
+	AST_ParaDecln_is_DeclnSpec_ID_ID,
+	AST_ParaDecln_is_DeclnSpec_ID_StarList_ID
 };
         
 typedef struct tagReduceRules {
@@ -567,7 +571,11 @@ static ReduceRules syntax_rules[] = {
 	[AST_Exp_is_Exp_QOP_error] = {3, Exp, "AST_Exp_is_Exp_QOP_error", "Exp"},
 	[AST_Exp_is_Exp_QOP_Exp_error] = {4, Exp, "AST_Exp_is_Exp_QOP_Exp_error", "Exp"},
 	[AST_Exp_is_Exp_QOP_Exp_COLON_error] = {5, Exp, "AST_Exp_is_Exp_QOP_Exp_COLON_error", "Exp"},
-	[AST_Exp_is_Exp_EQUOP_error] = {3, Exp, "AST_Exp_is_Exp_EQUOP_error", "Exp"}
+	[AST_Exp_is_Exp_EQUOP_error] = {3, Exp, "AST_Exp_is_Exp_EQUOP_error", "Exp"},
+	[AST_ParaDecln_is_ID_ID] = {2, ParaDecln, "AST_ParaDecln_is_ID_ID", "ParaDecln"},
+	[AST_ParaDecln_is_ID_StarList_ID] = {3, ParaDecln, "AST_ParaDecln_is_ID_StarList_ID", "ParaDecln"},
+	[AST_ParaDecln_is_DeclnSpec_ID_ID] = {3, ParaDecln, "AST_ParaDecln_is_DeclnSpec_ID_ID", "ParaDecln"},
+	[AST_ParaDecln_is_DeclnSpec_ID_StarList_ID] = {4, ParaDecln, "AST_ParaDecln_is_DeclnSpec_ID_StarList_ID", "ParaDecln"}
 };
 
 static char* node_format_string[] = {

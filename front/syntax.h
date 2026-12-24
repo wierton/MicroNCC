@@ -179,7 +179,7 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 18 "front/syntax.y"
+#line 31 "front/syntax.y"
 
 	node_t *pnd;
 
