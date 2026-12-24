@@ -112,7 +112,7 @@ build/self-bootstrap/stage3/ncc test/runtime/native.c -o build/hello
 | 2 | `stage1/ncc -S` | `stage2/ncc` |
 | 3 | `stage2/ncc -S` | `stage3/ncc` |
 
-[自举脚本](test/bootstrap.py) 读取 Makefile 的完整源文件列表，包含词法器、语法分析器和所有后端。后两阶段由上阶段 NCC 完成预处理、解析和 x86-64 汇编生成。GNU `as` 汇编目标文件，GNU `ld` 链接系统启动文件和 glibc。脚本按 Debian / Ubuntu 的 x86-64 目录布局查找运行库。
+[Makefile](Makefile) 中的 `self-bootstrap` 逐个编译所有模块的 C 源文件，包含词法器、语法分析器和所有后端。后两阶段由上阶段 NCC 完成预处理、解析和 x86-64 汇编生成。GNU `as` 汇编目标文件，GNU `ld` 链接系统启动文件和 glibc。构建按 Debian / Ubuntu 的 x86-64 目录布局查找运行库。
 
 构建逐字节比较第二、三阶段的每个目标文件和最终 `ncc`。通过后自动用第三阶段编译器运行原生程序和[驱动回归](test/check.py)。任一环节失败都会令构建失败。
 

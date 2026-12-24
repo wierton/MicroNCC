@@ -58,12 +58,39 @@ stress: $(COMPILER)
 include fuzz/Makefile.part
 
 BOOT_DIR := build/self-bootstrap
-BOOT_SOURCES := $(foreach part,$(ALL_PARTS),$($(part)_CFILES))
+BOOT_SOURCES := $(sort $(foreach part,$(ALL_PARTS),$($(part)_CFILES)))
+BOOT_OBJECTS := $(BOOT_SOURCES:.c=.o)
+BOOT_LIB := /usr/lib/x86_64-linux-gnu
 
 .PHONY: self-bootstrap
 self-bootstrap:
 	@$(MAKE) --no-print-directory OBJ_DIR=$(BOOT_DIR)/stage1 \
 	    COMPILER=$(BOOT_DIR)/stage1/ncc $(BOOT_DIR)/stage1/ncc
-	@$(PYTHON) test/bootstrap.py $(shell $(CC) -print-file-name=crtbegin.o) $(BOOT_SOURCES)
+	@set -e; for stage in $(BOOT_DIR)/stage1 $(BOOT_DIR)/stage2 $(BOOT_DIR)/stage3; do \
+		mkdir -p "$$stage"; \
+		test -d "$$stage/include" || ln -s ../../../include "$$stage/include"; \
+	done
+	@set -e; \
+	crt=$$(dirname "$$($(CC) -print-file-name=crtbegin.o)"); \
+	prev=$(BOOT_DIR)/stage1; \
+	for stage in $(BOOT_DIR)/stage2 $(BOOT_DIR)/stage3; do \
+		mkdir -p $(addprefix $$stage/,$(sort $(dir $(BOOT_SOURCES)))); \
+		for f in $(BOOT_SOURCES); do \
+			echo "$$prev/ncc  $$f -> $$stage"; \
+			out=$$stage/$${f%.c}; \
+			printf '%s\n' '#define _POSIX_C_SOURCE 200809L' '#define __STDC_VERSION__ 201112L' \
+			    '#include "common.h"' "#include \"$$f\"" > "$$out.c"; \
+			"$$prev/ncc" -S -I. -I"$${f%/*}" -Iinclude/hosted -Iinclude "$$out.c" -o "$$out.s"; \
+			$(AS) --64 "$$out.s" -o "$$out.o"; \
+		done; \
+		$(LD) -dynamic-linker /lib64/ld-linux-x86-64.so.2 -o "$$stage/ncc" \
+		    $(BOOT_LIB)/crt1.o $(BOOT_LIB)/crti.o "$$crt/crtbegin.o" \
+		    $(addprefix $$stage/,$(BOOT_OBJECTS)) -lc "$$crt/crtend.o" $(BOOT_LIB)/crtn.o; \
+		prev=$$stage; \
+	done
+	@set -e; for f in $(BOOT_OBJECTS) ncc; do \
+		cmp "$(BOOT_DIR)/stage2/$$f" "$(BOOT_DIR)/stage3/$$f"; \
+	done
+	@echo "Fixed point verified for $(words $(BOOT_OBJECTS)) objects and ncc"
 	@NCC="$(abspath $(BOOT_DIR)/stage3/ncc)" ./test/native.sh
 	@NCC="$(abspath $(BOOT_DIR)/stage3/ncc)" $(PYTHON) test/check.py
