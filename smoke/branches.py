@@ -45,7 +45,7 @@ def measure(generator, work, count, depth, seed):
         if len(files) != count:
             raise RuntimeError("incomplete generation")
         for source in files:
-            result = subprocess.run([work / "ncc", "-I", ROOT / "include", source,
+            result = subprocess.run([work / "ncc", "-I", ROOT / "sysroot" / "include", source,
                                      "-o", work / "program"], capture_output=True, timeout=10)
             if result.returncode or b"profiling error" in result.stderr:
                 raise RuntimeError(f"{source.name}: {result.stderr[-800:]!r}")

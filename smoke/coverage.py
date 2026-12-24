@@ -32,7 +32,7 @@ def audit(generator, compiler):
             subprocess.run([generator, "--profile", profile, "--count", str(count), "--out", out],
                            stdout=subprocess.DEVNULL, check=True)
             for src in sorted(out.glob("*.c")):
-                result = subprocess.run([compiler, "-I", ROOT / "include", "--print-syntax-tree", src],
+                result = subprocess.run([compiler, "-I", ROOT / "sysroot" / "include", "--print-syntax-tree", src],
                                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=10)
                 if result.returncode:
                     raise SystemExit(f"{src.name}: {result.returncode}\n{result.stderr[-800:]!r}")

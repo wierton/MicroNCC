@@ -120,7 +120,7 @@ build/self-bootstrap/stage3/ncc test/runtime/native.c -o build/hello
 
 MicroNCC 实现了 C 的一个子集，支持宏、整数运算、局部变量、递归、循环、`switch` 和 `goto`。x86-64 支持 64 位整数和系统库链接。MIPS32 目前支持 32 位整数和指针传参，内置 `puts`、`putchar`。
 
-默认 ELF 和 `-c` 路径仍以整数和局部变量为主。自编译使用独立的 [`-S` 路径](x86/asm/)，复用 NCC 的词法器和预处理器，使用 LP64 类型布局、递归下降解析器和 [Linux 头文件子集](include/x86/asm/)。它支持自举所需的数组、结构体、全局存储、函数指针和可变参数。按值传递的结构体限于最多 16 字节的整数类布局，`va_arg` 支持整数和指针。两条路径的语法和诊断覆盖范围不同。
+默认 ELF 和 `-c` 路径仍以整数和局部变量为主。自编译使用独立的 [`-S` 路径](x86/asm/)，复用 NCC 的词法器和预处理器，使用 LP64 类型布局、递归下降解析器和 [Linux 头文件子集](sysroot/include/x86/asm/)。它支持自举所需的数组、结构体、全局存储、函数指针和可变参数。按值传递的结构体限于最多 16 字节的整数类布局，`va_arg` 支持整数和指针。两条路径的语法和诊断覆盖范围不同。
 
 ## 快速参考
 
@@ -153,7 +153,7 @@ MicroNCC 实现了 C 的一个子集，支持宏、整数运算、局部变量�
 之后两种写法都按以下顺序查找。
 
 1. 各个 `-I DIR`，然后是各个 `-isystem DIR`。
-2. `ncc` 可执行文件旁的 [include/](include/) 目录。移动编译器时请一起移动该目录。
+2. `ncc` 可执行文件旁的 [sysroot/include/](sysroot/include/) 目录。`-S` 模式先查找其中的 `x86/asm/` 子目录。移动编译器时请一起移动 `sysroot/`。
 3. `/usr/local/include`、`/usr/include/x86_64-linux-gnu`、`/usr/include`。
 
 随附的 `stdio.h`、`stdlib.h`、`string.h`、`ctype.h`、`stddef.h`、`stdint.h` 和 `limits.h`

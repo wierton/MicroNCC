@@ -68,7 +68,7 @@ self-bootstrap:
 	    COMPILER=$(BOOT_DIR)/stage1/ncc $(BOOT_DIR)/stage1/ncc
 	@set -e; for stage in $(BOOT_DIR)/stage1 $(BOOT_DIR)/stage2 $(BOOT_DIR)/stage3; do \
 		mkdir -p "$$stage"; \
-		test -d "$$stage/include" || ln -s ../../../include "$$stage/include"; \
+		test -d "$$stage/sysroot" || ln -s ../../../sysroot "$$stage/sysroot"; \
 	done
 	@set -e; \
 	crt=$$(dirname "$$($(CC) -print-file-name=crtbegin.o)"); \
@@ -80,7 +80,7 @@ self-bootstrap:
 			out=$$stage/$${f%.c}; \
 			printf '%s\n' '#define _POSIX_C_SOURCE 200809L' '#define __STDC_VERSION__ 201112L' \
 			    '#include "common.h"' "#include \"$$f\"" > "$$out.c"; \
-			"$$prev/ncc" -S -I. -I"$${f%/*}" -Iinclude/x86/asm -Iinclude "$$out.c" -o "$$out.s"; \
+			"$$prev/ncc" -S -I. -I"$${f%/*}" -Isysroot/include/x86/asm -Isysroot/include "$$out.c" -o "$$out.s"; \
 			$(AS) --64 "$$out.s" -o "$$out.o"; \
 		done; \
 		$(LD) -dynamic-linker /lib64/ld-linux-x86-64.so.2 -o "$$stage/ncc" \
