@@ -9,9 +9,9 @@ target=${2:---mips}
 
 compile() {
     if [ -n "$runner" ]; then
-        ./ncc "$target" "$@"
+        "${NCC:-./ncc}" "$target" "$@"
     else
-        ./ncc "$@"
+        "${NCC:-./ncc}" "$@"
     fi
 }
 

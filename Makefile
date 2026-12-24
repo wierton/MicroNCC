@@ -57,8 +57,13 @@ stress: $(COMPILER)
 
 include fuzz/Makefile.part
 
+BOOT_DIR := build/self-bootstrap
+BOOT_SOURCES := $(foreach part,$(ALL_PARTS),$($(part)_CFILES))
+
 .PHONY: self-bootstrap
 self-bootstrap:
-	@$(MAKE) --no-print-directory OBJ_DIR=build/self-bootstrap/stage1 \
-	    COMPILER=build/self-bootstrap/stage1/ncc build/self-bootstrap/stage1/ncc
-	@$(PYTHON) test/bootstrap.py $(shell $(CC) -print-file-name=crtbegin.o) $(foreach part,$(ALL_PARTS),$($(part)_CFILES))
+	@$(MAKE) --no-print-directory OBJ_DIR=$(BOOT_DIR)/stage1 \
+	    COMPILER=$(BOOT_DIR)/stage1/ncc $(BOOT_DIR)/stage1/ncc
+	@$(PYTHON) test/bootstrap.py $(shell $(CC) -print-file-name=crtbegin.o) $(BOOT_SOURCES)
+	@NCC="$(abspath $(BOOT_DIR)/stage3/ncc)" ./test/native.sh
+	@NCC="$(abspath $(BOOT_DIR)/stage3/ncc)" $(PYTHON) test/check.py

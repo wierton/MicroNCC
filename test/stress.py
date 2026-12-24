@@ -1,12 +1,13 @@
 """Exercise real and incomplete translation units without running their code."""
 from collections import Counter
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NCC = ROOT / "ncc"
-SOURCES = ("entry", "front", "mips", "proj-lib", "test", "x86")
+NCC = Path(os.environ.get("NCC", ROOT / "ncc")).resolve()
+SOURCES = ("entry", "front", "hosted", "mips", "proj-lib", "test", "x86")
 
 
 def check(src, work, counts, flags=()):
@@ -14,6 +15,8 @@ def check(src, work, counts, flags=()):
     if output.exists():
         output.unlink()
     cmd = [NCC, *flags, src]
+    if "-S" in flags:
+        cmd.extend(["-o", output])
     result = subprocess.run(cmd, cwd=work, timeout=5, capture_output=True)
     if result.returncode < 0:
         raise AssertionError(f"{cmd}: signal {-result.returncode}: {result.stderr[-500:]!r}")
@@ -25,6 +28,9 @@ def check(src, work, counts, flags=()):
         if "-E" in flags:
             if output.exists():
                 raise AssertionError(f"{cmd}: -E produced an executable")
+        elif "-S" in flags:
+            if b".note.GNU-stack" not in output.read_bytes():
+                raise AssertionError(f"{cmd}: missing assembly output")
         elif not output.read_bytes().startswith(b"\x7fELF\x02\x01"):
             raise AssertionError(f"{cmd}: missing ELF64 output")
         counts["accepted"] += 1
@@ -32,7 +38,7 @@ def check(src, work, counts, flags=()):
 
 def main(work):
     files = sorted(src for folder in SOURCES for src in (ROOT / folder).rglob("*.c"))
-    for flags in ((), ("-E",), ("-I", str(ROOT))):
+    for flags in ((), ("-E",), ("-I", str(ROOT)), ("-S", "-I", str(ROOT))):
         counts = Counter()
         for src in files:
             check(src, work, counts, flags)

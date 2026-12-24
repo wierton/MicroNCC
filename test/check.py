@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-NCC = ROOT / "ncc"
+NCC = Path(os.environ.get("NCC", ROOT / "ncc")).resolve()
 
 
 class CompilerTest(unittest.TestCase):
@@ -33,6 +33,29 @@ class CompilerTest(unittest.TestCase):
     def preprocess(self, source):
         self.src.write_text(source + "\n")
         return self.invoke(NCC, "-E", self.src).stdout.decode().strip()
+
+
+class HostedAssembly(CompilerTest):
+    def test_hosted_abi(self):
+        source = ROOT / "test/runtime/hosted.c"
+        self.invoke(NCC, "-S", source)
+        self.invoke("as", "--64", "hosted.s", "-o", "hosted.o")
+        self.invoke("gcc", "-no-pie", "hosted.o", "-o", self.exe)
+        self.assertEqual(self.invoke(self.exe).stdout, b"60 2 36 \\\n")
+
+    def test_no_partial_output(self):
+        self.src.write_text("int main(void) { return missing; }\n")
+        assembly = self.work / "previous.s"
+        assembly.write_text("keep\n")
+        self.invoke(NCC, "-S", self.src, "-o", assembly, fails=True)
+        self.assertEqual(assembly.read_text(), "keep\n")
+        self.invoke(NCC, "-S", self.src, "-o", self.src, fails=True)
+        self.assertIn("missing", self.src.read_text())
+
+    def test_conflicting_modes(self):
+        self.src.write_text("int main(void) { return 0; }\n")
+        for flag in ("-c", "-E", "--mips", "--mips-be"):
+            self.invoke(NCC, "-S", flag, self.src, fails=True)
 
 
 class Linking(CompilerTest):
