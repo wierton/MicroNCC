@@ -207,6 +207,8 @@ void test_constant(void) {
 		union {
 			double f;
 			int i;
+			uint32_t u;
+			uint64_t wide;
 		};
 	} test_case[] = {
 		{"int a = !1;", BT_INT32, {.i = 0}},
@@ -245,8 +247,8 @@ void test_constant(void) {
 		{"int a = 3 >= 2;", BT_INT, {.i = 1}},
 		{"int a = 2 >= 2;", BT_INT, {.i = 1}},
 
-		{"int a = 2147483647 + 2;", BT_INT32, {.i = -2147483647}},
-		{"int a = -2147483647 - 2;", BT_INT32, {.i = 2147483647}},
+		{"unsigned a = 2147483647U + 2U;", BT_UINT32, {.u = 2147483649U}},
+		{"unsigned a = 2147483649U - 2U;", BT_UINT32, {.u = 2147483647U}},
 
 		{"int a = 1 + 2;", BT_INT32, {.i = 3}},
 		{"int a = 1 - 2;", BT_INT32, {.i = -1}},
@@ -257,10 +259,11 @@ void test_constant(void) {
 		{"int a = 1 | 2;", BT_INT32, {.i = 3}},
 		{"int a = 1 ^ 2;", BT_INT32, {.i = 3}},
 		{"int a = 1 << 2;", BT_INT32, {.i = 4}},
-		{"int a = 1 << 31;", BT_INT32, {.i = 0x80000000}},
-		/* NCC folding behavior for a shift equal to the operand width. */
-		{"int a = 1 << 32;", BT_INT32, {.i = 1}},
-		{"int a = 1 >> 32;", BT_INT32, {.i = 1}},
+		// Use unsigned operands and a width greater than the shift count.
+		{"unsigned a = 1U << 31;", BT_UINT32, {.u = 0x80000000U}},
+		{"unsigned a = 0x80000000U >> 31;", BT_UINT32, {.u = 1}},
+		{"unsigned long long a = 1ULL << 32;", BT_UINT64, {.wide = 4294967296ULL}},
+		{"unsigned long long a = 4294967296ULL >> 32;", BT_UINT64, {.wide = 1}},
 		{"int a = 2 >> 1;", BT_INT32, {.i = 1}},
 
 		{"int a = 1.5 - 2.;", BT_FLOAT, {.f = -0.5}},
@@ -282,7 +285,11 @@ void test_constant(void) {
 
 		EXPECT(BT_OF(target) == test_case[i].bt);
 
-		if (IS_INT_TYPE(test_case[i].bt)) {
+		if (test_case[i].bt == BT_UINT64) {
+			EXPECT(test_case[i].wide == VAL_OF(target).u64);
+		} else if (test_case[i].bt == BT_UINT32) {
+			EXPECT(test_case[i].u == VAL_OF(target).u32);
+		} else if (IS_INT_TYPE(test_case[i].bt)) {
 			EXPECT(test_case[i].i == VAL_OF(target).i32);
 		} else {
 			EXPECT(test_case[i].f == VAL_OF(target).f32);
