@@ -59,6 +59,7 @@ void leave_scope() {
 		next_ie->prev = prev_ie;
 
 		ident_element_t *down = pie->down;
+		free(pie->key);
 		free(pie->pii);
 		free(pie);
 
@@ -74,7 +75,7 @@ void push_ident(char *id, ident_t *pii) {
 
 	ident_element_t *pie = zalloc(sizeof(ident_element_t));
 
-	pie->key = id;
+	pie->key = strdup(id);
 	pie->pii = pii;
 	pie->scope_depth = scope_depth;
 

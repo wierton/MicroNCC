@@ -2975,7 +2975,7 @@ static int reg_macro_func() {
 	NODE_SET_VALUE(pnd, STRING, 0);
 
 	pnd->dt = convert_btype_to_pointer(BT_STRING);
-	VAL_OF(pnd).string = "test_func";
+	VAL_OF(pnd).string = strdup("test_func");
 	FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 	return STRING;
 }
@@ -2985,7 +2985,7 @@ static int reg_macro_file() {
 	NODE_SET_VALUE(pnd, STRING, 0);
 
 	pnd->dt = convert_btype_to_pointer(BT_STRING);
-	VAL_OF(pnd).string = global_current_filename;
+	VAL_OF(pnd).string = strdup(global_current_filename);
 	// yytext = VAL_OF(pnd).string;
 	FLAG_OF(pnd).lrv = EF_LEFT_VALUE;
 	return STRING;

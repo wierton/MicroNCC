@@ -904,7 +904,7 @@ int preprocessor_va_args() {
 	yylval.pnd->location.first_column = yycolumn;
 	yylval.pnd->location.last_column = yycolumn + yyleng - 1;
 
-	yylval.pnd->id = "__VA_ARGS__";
+	yylval.pnd->id = strdup("__VA_ARGS__");
 	return 0;
 }
 
@@ -921,6 +921,11 @@ int next_token_from_all() {
 		origin = pbuft->origin;
 		yylval.pnd = new_node();
 		*yylval.pnd = *pbuft->pnd;
+		// Replacement lists can reuse a token. Each AST leaf owns its payload.
+		if (yylval.pnd->token == ID)
+			yylval.pnd->id = strdup(pbuft->pnd->id);
+		if (yylval.pnd->token == STRING)
+			VAL_OF(yylval.pnd).string = strdup(VAL_OF(pbuft->pnd).string);
 		int token = pbuft->token;
 		free(pbuft);
 		return token;

@@ -279,6 +279,12 @@ class Driver(CompilerTest):
                 self.src.write_text(text)
                 self.invoke(NCC, self.src, fails=True)
 
+    def test_repeated_macro_argument_during_recovery(self):
+        self.src.write_text("#define TWICE(x) ((x) ? (x) : 0)\n"
+                            "int main(void) { return TWICE(missing); }\n")
+        errors = self.invoke(NCC, self.src, fails=True).stderr
+        self.assertEqual(errors.count(b"undeclared identifier 'missing'"), 1)
+
     def test_parser_diagnostics(self):
         self.src.write_text("void f(const char *p, const void *v, size_t len);\n")
         errors = self.invoke(NCC, self.src, fails=True).stderr

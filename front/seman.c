@@ -1718,8 +1718,9 @@ void analyse_exp_is_id(node_t *root) {
 	ident_t *pii = find_ident(id);
 	if(!pii) {
 		error_at(idnode, "undeclared identifier '%s'", id);
+		// Recovery discards the ID leaf. Save its spelling in the scope first.
+		push_unique_ident(id, NEW_IDENT(.dt = convert_btype_to_pointer(BT_BAD)));
 		set_exp_to_error_node(root);
-		push_unique_ident(id, NEW_IDENT(.st_info = 0, .dt = root->dt, .origin = root));
 		return;
 	}
 
