@@ -64,49 +64,34 @@ void expand_anonymous_member(type_t *dt) {
 //
 //----------------------------------------------------------------
 //
+static uint32_t member_alignment(type_t *type) {
+	while (type->bt == BT_ARRAY) type = type->dt;
+	if (type->bt == BT_STRUCT || type->bt == BT_UNION)
+		return type->alignment;
+	return type->w;
+}
+
 void backfill_uos_offset(type_t *dt) {
-	/*
-	 * uf->bw: retrict of length in bits
-	 */
-	if(dt->bt == BT_STRUCT) {
-		uint32_t offset = 0;
-		uos_field_t *uf = dt->uf;
-		while(uf) {
-			if(uf->bw > 0) {
-				/* is bit-field */
-				if(is_split_by_word(offset, offset + uf->bw - 1))
-					offset = align_to_word(offset);
-			} else {
-				/* normal field */
-				uf->bw = uf->dt->w * 8;
-				offset = align_to_nearest_width_by(offset, uf->bw);
-			}
+	assert(dt->bt == BT_STRUCT || dt->bt == BT_UNION);
+	uint32_t bits = 0;
+	dt->alignment = 1;
+	for (uos_field_t *uf = dt->uf; uf; uf = uf->next) {
+		uint32_t alignment = member_alignment(uf->dt);
+		if (alignment > dt->alignment) dt->alignment = alignment;
 
-			uf->off = offset;
-
-			offset += uf->bw;
-
-			uf = uf->next;
+		uint32_t offset = dt->bt == BT_STRUCT ? bits : 0;
+		if (uf->bw) {
+			if (is_split_by_word(offset, offset + uf->bw - 1))
+				offset = align_to_word(offset);
+		} else {
+			uf->bw = uf->dt->w * BYTE_BITS;
+			offset = align_to(offset, alignment * BYTE_BITS);
 		}
-
-		dt->w = align_to_nearest_width(offset) / BYTE_BITS;
-	} else if(dt->bt == BT_UNION) {
-		size_t size = 0;
-		uos_field_t *uf = dt->uf;
-		while(uf) {
-			if(uf->bw == 0) uf->bw = uf->dt->w * 8;
-
-			if(uf->bw > size) size = uf->bw;
-
-			uf->off = 0;
-
-			uf = uf->next;
-		}
-
-		dt->w = align_to_nearest_width(size) / BYTE_BITS;
-	} else {
-		assert(0);
+		uf->off = offset;
+		if (offset + uf->bw > bits) bits = offset + uf->bw;
 	}
+	// Include tail padding so each element in an array stays aligned.
+	dt->w = align_to(bits, dt->alignment * BYTE_BITS) / BYTE_BITS;
 }
 
 //

@@ -39,6 +39,29 @@ class CompilerTest(unittest.TestCase):
 class SmokeRegressions(CompilerTest):
     """Reduced inputs stay reproducible as the random generator evolves."""
 
+    def test_aggregate_alignment(self):
+        # Reduced from layout seeds 3 (depth 1) and 0 (depth 5).
+        self.src.write_text(r"""#include <stdio.h>
+struct Header { char tag; void *next; };
+struct Tail { long long value; char tag; };
+struct Bytes { char tag; char data[5]; };
+struct Words { char tag; unsigned short data[3]; };
+struct Nested { char tag; struct Bytes data[2]; };
+union Block { long long value; int words[5]; };
+struct Packet { char tag; union Block data[2]; };
+int main(void) {
+    printf("%u %u %u\n", (unsigned)sizeof(struct Header),
+           (unsigned)sizeof(struct Header[5]), (unsigned)sizeof(struct Tail));
+    printf("%u %u %u\n", (unsigned)sizeof(struct Bytes),
+           (unsigned)sizeof(struct Words), (unsigned)sizeof(struct Nested));
+    printf("%u %u\n", (unsigned)sizeof(union Block), (unsigned)sizeof(struct Packet));
+    return 0;
+}
+""")
+        self.invoke(NCC, self.src)
+        self.invoke("gcc", self.src, "-o", "reference")
+        self.assertEqual(self.invoke(self.exe).stdout, self.invoke(self.work / "reference").stdout)
+
     def test_for_initializer_scope(self):
         # The original seeds 23, 34 and 56 reused the counter name.
         self.src.write_text("""int main(void) {

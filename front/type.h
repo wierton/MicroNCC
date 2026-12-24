@@ -131,6 +131,7 @@ struct type_t {
 		struct {
 			struct uos_field_t *uf;
 			char *uos_name;
+			uint32_t alignment;  // bytes, including nested records
 		};
 
 		/* for function */
