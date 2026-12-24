@@ -165,3 +165,46 @@ string Generator::interactions(const string &profile) {
     return "#include <stdio.h>\n" + helpers.str() + "int main(void) {\n" + body.str() +
            "    return 0;\n}\n";
 }
+
+string Generator::pointers() {
+    std::ostringstream body;
+    body << "#include <stdio.h>\n"
+         << "typedef char *Ptr;\n"
+         << "static Ptr pick(int flag, Ptr a, Ptr b) {\n"
+         << "    if (flag) return a;\n    return b;\n}\n"
+         << "int main(void) {\n"
+         << "    typedef Ptr Alias;\n"
+         << "    Alias p0 = (char *)0, p1 = \"left\", p2 = \"right\";\n";
+    // Track object identity without relying on addresses or string pooling.
+    std::vector<unsigned> ids = {0, 1, 2};
+    auto observe = [&](const string &expr, bool expected) {
+        body << "    printf(\"%d\\n\", " << expr << ");\n"
+             << "    printf(\"%d\\n\", " << expected << ");\n";
+    };
+    for (unsigned i = 0; i < 4 + depth; ++i) {
+        unsigned id = below(ids.size());
+        string expr = "p" + to_string(id);
+        for (unsigned j = 0; j <= i % depth; ++j) {
+            unsigned other = below(ids.size());
+            bool flag = coin();
+            expr = "pick(" + to_string(flag) + ", " + expr + ", p" + to_string(other) + ")";
+            if (!flag)
+                id = other;
+        }
+        string p = "p" + to_string(ids.size());
+        body << "    Alias " << p << " = " << expr << ";\n";
+        unsigned k = below(ids.size());
+        string q = "p" + to_string(k);
+        observe(p + " == " + q, ids[id] == ids[k]);
+        observe(p + " != p0", ids[id] != 0);
+        if (coin())
+            observe(p + " && " + q, ids[id] && ids[k]);
+        else
+            observe(p + " || " + q, ids[id] || ids[k]);
+        // Relational comparisons are defined here only for the same array.
+        if (ids[id])
+            observe(p + " <= p" + to_string(ids[id]), true);
+        ids.push_back(ids[id]);
+    }
+    return body.str() + "    return 0;\n}\n";
+}

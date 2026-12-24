@@ -26,7 +26,7 @@ int main(int argc, char **argv) try {
         if (arg == "--help" || arg == "-h") {
             std::cout
                 << "smoke-gen [--seed N] [--count N --out NEW_DIR] [--depth 1..5] [--profile NAME]\n"
-                << "Profiles: all run parse explore ncc-asm";
+                << "Profiles: all run parse explore baseline layout ncc-asm";
             for (auto p : profiles)
                 std::cout << ' ' << p.name;
             std::cout << '\n';
@@ -51,9 +51,14 @@ int main(int argc, char **argv) try {
         throw std::invalid_argument("invalid count, seed range or depth");
     std::vector<Profile> selected;
     for (auto p : profiles)
-        if ((profile == "explore" && p.explore) || profile == "all" || profile == p.name ||
+        if (profile == "baseline" && !p.parse_only && string(p.name) != "fold" &&
+            string(p.name) != "narrow" && string(p.name) != "pointers")
+            selected.push_back(p);
+        else if ((profile == "explore" && p.explore) || profile == "all" || profile == p.name ||
             profile == (p.parse_only ? "parse" : "run"))
             selected.push_back(p);
+    if (profile == "layout")
+        selected.push_back({"layout", false});
     if (profile == "ncc-asm")
         selected.push_back({"ncc-asm", true});
     if (selected.empty())

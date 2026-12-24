@@ -26,8 +26,8 @@ make smoke COUNT=1000 PROFILE=run REF_CC=clang
 
 | 类别 | 选择方式 | 检查内容 |
 | --- | --- | --- |
-| 全部通用样例 | `all`，默认 | 按种子轮换全部 16 类 |
-| 可执行样例 | `run` | `integer`、`signed`、`wide`、`control`、`calls`、`macros`、`libc`、`freestanding`、`fold` 和下面四类 |
+| 全部通用样例 | `all`，默认 | 按种子轮换全部 18 类 |
+| 可执行样例 | `run` | `integer`、`signed`、`wide`、`control`、`calls`、`macros`、`libc`、`freestanding`、`fold`、`narrow`、`pointers` 和四种组合测试 |
 | 组合测试 | `explore` | `mixed`、`precedence`、`abi`、`effects` |
 | 前端样例 | `parse` | `records`、`declarators`、`extensions` |
 
@@ -42,6 +42,15 @@ make smoke COUNT=1000 PROFILE=run REF_CC=clang
 生成器从同一棵表达式树输出两份代码，分别用带类型后缀的字面量和相同类型的局部变量。
 输入涵盖零、符号位边界和随机值，算术使用无符号类型，除数保证非零，移位量限制在 0 到 31。
 参考程序的每对结果必须相等，再逐行与 NCC 对比。
+
+`narrow` 对 8/16 位整数的嵌套转换分别生成常量表达式和等价的掩码运算。
+有符号目标先将值限制到可表示范围。另用 1 到 127 的整数检查经过整数、float 和
+double 多次转换后是否仍等于原值。`pointers` 用嵌套函数调用传递空指针和两个不同
+字符串的首地址。生成器按对象编号计算预期结果，只对指向同一元素的指针做关系比较。
+
+`layout` 单独检查结构体、联合体及其数组的 `sizeof`，深度控制类型定义的数量。
+此类样例会触发现有的布局差异，未加入 `all` 或 `run`。例如在 x86-64 上运行
+`make smoke PROFILE=layout COUNT=1 SEED=3 DEPTH=1` 可比较含 char 和 void * 两个字段的结构体大小。
 
 具体类别也可直接传给 `--profile` 或 `PROFILE`。需要每个样例都执行时用 `run`。
 例如固定生成控制流程序并用 GCC 对比。
@@ -63,7 +72,8 @@ make smoke COUNT=1000 PROFILE=run REF_CC=clang
 `unique_shapes` 是归一化标识符、字面量和排版后的记号序列去重数，只衡量文本结构多样性。
 
 输出不一致时，`difference` 记录首个不同的输出行和双方内容（各取前 160 字节）。
-四种组合测试和 `fold` 还会记录对应的 `source_line` 和 `statement`。对 `precedence` 和 `fold`，
+四种组合测试及 `fold`、`narrow`、`pointers`、`layout` 还会记录对应的 `source_line` 和 `statement`。
+对 `precedence`、`fold`、`narrow` 和 `pointers`，
 脚本额外核验参考程序每对输出是否一致，分组错误单列为 `reference-pair-mismatch`。
 
 默认只保留失败样例的源码、可用的二进制、各阶段的 `.out` 和 `.err` 以及记录命令与状态的
@@ -92,8 +102,8 @@ NCC 的汇编 clobber 操作数允许字符串后接表达式，GCC 不接受这
 ## 观察分支覆盖增量
 
 `make smoke-branches COUNT=120 DEPTH=5 SEED=0` 使用 GCC 和匹配版本的 gcov（需支持 JSON）。
-它在临时目录构建带计数器的 NCC，先编译 COUNT 个原有可执行样例，再编译 COUNT 个
-`fold` 样例。每次编译后读取累计计数，只保留首次命中新分支的源码。
+它在临时目录构建带计数器的 NCC，依次编译 `baseline`（最初的 12 类可执行样例）、
+`fold`、`narrow`、`pointers` 和 `layout`，每阶段 COUNT 例。每次编译后读取累计计数，只保留首次命中新分支的源码。
 结果写入 `build/corpus-*/coverage.json`，记录各阶段命中数、分支总数和每份保留源码
 新增的分支（文件、行号、行内分支序号）。保留集合受样例顺序影响。
 

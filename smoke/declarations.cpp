@@ -77,7 +77,7 @@ string Generator::declarators() {
     for (auto &d : decls)
         s << d << "\n";
     s << "typedef int (*Callback)(int);\nint invoke(Callback cb, int x) {\n"
-      << "    int (*ptr)(int) = cb;\n    return (*ptr)(x) " << choice({"^", "|", "&"})
+      << "    int (*const volatile ptr)(int) = cb;\n    return (*ptr)(x) " << choice({"^", "|", "&"})
       << " (int)sizeof(int [" << number(8, 1) << "]);\n}\n";
     return s.str();
 }
@@ -150,4 +150,27 @@ string Generator::library_block() {
     s << "    printf(\"%s %zu\\n\", " << text << ", " << length << ");\n"
       << "    free(" << ptr << ");\n}\n";
     return s.str();
+}
+
+string Generator::layout() {
+    std::ostringstream s;
+    s << "#include <stdio.h>\n"
+      << "enum { First = " << number(4, 1) << ", Next, Count = Next + " << below(4) << " };\n";
+    List types = {"char", "unsigned short", "int", "long long", "void *"};
+    List records;
+    for (unsigned i = 0; i <= depth; ++i) {
+        string tag = choice({"struct ", "union "}) + fresh("T");
+        s << tag << " {\n";
+        for (unsigned k = 2 + below(3); k; --k)
+            s << "    " << choice(types) << " " << fresh("m")
+              << choice({"", "", "[First]", "[Next]", "[Count]"}) << ";\n";
+        s << "};\n";
+        records.push_back(tag);
+        types.push_back(tag);
+    }
+    s << "int main(void) {\n";
+    for (const auto &tag : records)
+        s << "    printf(\"%u\\n\", (unsigned)sizeof(" << tag << "));\n"
+          << "    printf(\"%u\\n\", (unsigned)sizeof(" << tag << " [Next]));\n";
+    return s.str() + "    return 0;\n}\n";
 }

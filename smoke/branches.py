@@ -36,17 +36,12 @@ def measure(generator, work, count, depth, seed):
     corpus = Path(tempfile.mkdtemp(prefix="corpus-", dir=work.parent))
     seen = set()
     report = dict(seed=seed, depth=depth, count_per_phase=count, phases={}, retained={})
-    for phase in ("baseline", "fold"):
+    for phase in ("baseline", "fold", "narrow", "pointers", "layout"):
         target = work / phase
-        # The run selector includes fold. Omit it until the second phase.
-        profile = "run" if phase == "baseline" else phase
-        size = count * 2 if phase == "baseline" else count
-        rows = subprocess.check_output([generator, "--profile", profile, "--seed", str(seed),
-                                        "--depth", str(depth), "--count", str(size),
+        rows = subprocess.check_output([generator, "--profile", phase, "--seed", str(seed),
+                                        "--depth", str(depth), "--count", str(count),
                                         "--out", target], text=True)
         files = [target / row.split("\t")[0] for row in rows.splitlines()]
-        if phase == "baseline":
-            files = [f for f in files if not f.name.endswith("-fold.c")][:count]
         if len(files) != count:
             raise RuntimeError("incomplete generation")
         for source in files:

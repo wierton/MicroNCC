@@ -155,7 +155,7 @@ def first_difference(directory, filename, profile):
             diff = {"output_line": index}
             for key, value in (("reference", expected), ("ncc", actual)):
                 diff[key] = None if value is None else value[:160].decode(errors="replace")
-            if profile in {"mixed", "effects", "precedence", "abi", "fold"}:
+            if profile in {"mixed", "effects", "precedence", "abi", "fold", "narrow", "pointers", "layout"}:
                 for line, source in enumerate((directory / filename).read_text().splitlines(), 1):
                     if source.strip().startswith("printf("):
                         index -= 1
@@ -180,7 +180,7 @@ def check_case(args, root, row):
     trace = {}
     result = compare(args, directory, filename, mode, trace)
     case = {"shape": shape(directory / filename), "seed": int(seed), "profile": profile, "mode": mode, "result": result}
-    if profile in {"precedence", "fold"} and "ref-run" in trace and result in ("pass", "stdout-mismatch"):
+    if profile in {"precedence", "fold", "narrow", "pointers"} and "ref-run" in trace and result in ("pass", "stdout-mismatch"):
         if not paired_outputs_match(directory / "ref-run.out"):
             case["result"] = result = "reference-pair-mismatch"
     if result == "stdout-mismatch":

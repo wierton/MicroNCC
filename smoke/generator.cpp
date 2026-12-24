@@ -10,7 +10,8 @@ const std::vector<Profile> profiles = {
     {"wide", false},    {"libc", false},       {"macros", false},   {"freestanding", false},
     {"records", true},  {"declarators", true}, {"extensions", true},
     {"mixed", false, true}, {"precedence", false, true},
-    {"abi", false, true}, {"effects", false, true}, {"fold", false}};
+    {"abi", false, true}, {"effects", false, true}, {"fold", false}, {"narrow", false},
+    {"pointers", false}};
 
 string Generator::number(unsigned bound, unsigned base) { return to_string(base + below(bound)); }
 string Generator::fresh(const string &prefix) { return prefix + to_string(serial++); }
@@ -272,6 +273,12 @@ void dump(unsigned int v) {
 )C";
 
 string Generator::generate(const string &profile) {
+    if (profile == "pointers")
+        return pointers();
+    if (profile == "layout")
+        return layout();
+    if (profile == "narrow")
+        return narrowing();
     if (profile == "fold")
         return folding();
     for (auto p : profiles)

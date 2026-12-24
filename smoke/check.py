@@ -20,14 +20,14 @@ class Checks(unittest.TestCase):
 
     def test_replay(self):
         batch = self.work / "examples"
-        cmd = [GEN, "--count", "16", "--seed", "17", "--out", batch]
+        cmd = [GEN, "--count", "18", "--seed", "17", "--out", batch]
         manifest = subprocess.check_output(cmd, text=True)
         for row in manifest.splitlines():
             filename, _ = row.split("\t")
             seed, profile = Path(filename).stem.split("-", 1)
             single = subprocess.check_output([GEN, "--seed", seed, "--profile", profile])
             self.assertEqual(single, (batch / filename).read_bytes())
-        self.assertEqual(len(list(batch.glob("*.c"))), 16)
+        self.assertEqual(len(list(batch.glob("*.c"))), 18)
         self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
 
     def test_bounds(self):
@@ -37,20 +37,35 @@ class Checks(unittest.TestCase):
 
     def test_smoke(self):
         out = self.work / "run"
-        subprocess.run([sys.executable, DRIVER, "32", "--seed", "0", "--out", out], check=True)
+        subprocess.run([sys.executable, DRIVER, "36", "--seed", "0", "--out", out], check=True)
         report = json.loads((out / "summary.json").read_text())
-        self.assertEqual(report["passed"], {"run": 26, "parse": 6})
-        self.assertEqual(report["unique_shapes"], 32)
+        self.assertEqual(report["passed"], {"run": 30, "parse": 6})
+        self.assertEqual(report["unique_shapes"], 36)
 
-    def test_folding_pairs(self):
-        out = self.work / "fold"
-        subprocess.run([sys.executable, DRIVER, "5", "--profile", "fold", "--depth", "5",
-                        "--seed", "4", "--out", out, "--keep"], check=True)
-        for seed in range(4, 9):
-            path = out / f"{seed}-fold" / "ncc-run.out"
-            lines = path.read_bytes().splitlines()
-            self.assertGreaterEqual(len(lines), 16)
-            self.assertEqual(lines[::2], lines[1::2])
+    def test_output_pairs(self):
+        for profile in ("fold", "narrow", "pointers"):
+            with self.subTest(profile=profile):
+                out = self.work / profile
+                subprocess.run([sys.executable, DRIVER, "5", "--profile", profile, "--depth", "5",
+                                "--seed", "4", "--out", out, "--keep"], check=True)
+                for seed in range(4, 9):
+                    path = out / f"{seed}-{profile}" / "ncc-run.out"
+                    lines = path.read_bytes().splitlines()
+                    self.assertGreaterEqual(len(lines), 16)
+                    self.assertEqual(lines[::2], lines[1::2])
+
+    def test_layout(self):
+        # Check the input with GCC independently of NCC's aggregate layout.
+        source = subprocess.check_output([GEN, "--profile", "layout", "--depth", "5"])
+        binary = self.work / "layout"
+        subprocess.run(["gcc", "-std=gnu11", "-x", "c", "-", "-o", binary],
+                       input=source, check=True)
+        sizes = list(map(int, subprocess.check_output([binary]).splitlines()))
+        self.assertEqual(len(sizes), 12)
+        for size, array in zip(sizes[::2], sizes[1::2]):
+            self.assertGreater(size, 0)
+            self.assertGreater(array, size)
+            self.assertEqual(array % size, 0)
 
     def test_retain_mismatch(self):
         # Simulate a compiler producing a different executable.

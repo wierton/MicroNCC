@@ -78,3 +78,51 @@ string Generator::folding() {
     }
     return body.str() + "    return 0;\n}\n";
 }
+
+// The native backend has no byte or halfword locals. Model each narrowing
+// with a full-width mask in the runtime expression instead.
+string Generator::narrowing() {
+    std::ostringstream body;
+    body << "#include <stdio.h>\nint main(void) {\n";
+    List kinds = {"unsigned char", "signed char", "unsigned short", "short"};
+    for (unsigned i = 0; i < 12; ++i) {
+        if (i % kinds.size() == 0)
+            shuffle(kinds);
+        string kind = kinds[i % kinds.size()];
+        unsigned limit = kind.find("char") != string::npos ? 256 : 65536;
+        uint64_t bits = i < 4 ? 0 : i < 8 ? limit - 1 : rng();
+        string name = fresh("v");
+        string value = to_string(bits) + "ULL";
+        body << "    unsigned long long " << name << " = " << value << ";\n";
+        Pair p{value, name};
+        for (unsigned j = 0, n = 1 + below(depth); j < n; ++j) {
+            if (j)
+                kind = choice(kinds);
+            unsigned mask = kind.find("char") != string::npos ? 255 : 65535;
+            string low = " & " + to_string(mask) + "U)";
+            if (kind.find("unsigned") == string::npos) {
+                // Stay in range even for signed destinations.
+                string bias = " - " + to_string((mask + 1) / 2);
+                p = p.wrap("(int)(", low + bias);
+            } else {
+                p.runtime = "(" + p.runtime + low;
+            }
+            p.constant = "((" + kind + ")" + p.constant + ")";
+        }
+        for (const string &expr : {p.constant, p.runtime})
+            body << "    printf(\"%llu\\n\", (unsigned long long)" << expr << ");\n";
+    }
+    // Small positive integers survive every conversion exactly, including
+    // float and double. Vary adjacent source/destination types independently.
+    kinds.insert(kinds.end(), {"int", "unsigned int", "long long", "unsigned long long",
+                               "float", "double"});
+    for (const auto &source : kinds) {
+        string value = number(127, 1);
+        string expr = "(" + source + ")" + value;
+        for (unsigned j = 0; j < depth; ++j)
+            expr = "(" + choice(kinds) + ")" + expr;
+        body << "    printf(\"%d\\n\", (int)" << expr << ");\n"
+             << "    printf(\"%d\\n\", " << value << ");\n";
+    }
+    return body.str() + "    return 0;\n}\n";
+}

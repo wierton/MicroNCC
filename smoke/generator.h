@@ -38,6 +38,9 @@ class Generator {
     void shuffle(List &items);
     Text literal();
     Text folding();
+    Text narrowing();
+    Text pointers();
+    Text layout();
     Text mixedTree(const List &names, unsigned level);
     std::pair<Text, Text> precedencePair(const List &names);
     Text sequencedUpdates(const List &names);
