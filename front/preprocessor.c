@@ -15,9 +15,6 @@ typedef union YYSTYPE {
 /* preprocess code */
 bool is_only_preprocessor = false;
 
-/* onoff */
-extern int is_report_to_stdout;
-
 /* line header */
 extern char *yycurline;
 
@@ -54,14 +51,8 @@ void yy_switch_to_buffer(void *);
 /* delete given buffer */
 void yy_delete_buffer(void *);
 
-/* destroy lex state */
-void yylex_destroy();
-
 /* store cond, which used for nested #if */
 static vec_t cond_buffer;
-
-/* function to format macro */
-char *macro_format(macro_t *macro);
 
 /* function to parse const expression of #if condition */
 int match_const_macro_exp();
@@ -369,34 +360,6 @@ int match_macro() {
 	hash_push(&macro_buffer, (void *)name, strlen(name), ma);
 	return lexval;
 }
-
-int macro_format_token(macro_token_t *pmt, char *buf) {
-	int ret_len = 0;
-	if(pmt->mtt == MacroTokenArg) {
-		sprintf(buf + strlen(buf), "@%d:%s ", pmt->p, pmt->raw_s);
-		ret_len = 1;
-	}else if(pmt->mtt == MacroTokenStringify){
-		sprintf(buf + strlen(buf), "#%d:%s ", pmt->p, pmt->raw_s);
-		ret_len = 1;
-	}else if(pmt->mtt == MacroTokenCommon){
-		sprintf(buf + strlen(buf), "%s ", pmt->raw_s);
-		ret_len = 1;
-	}else if(pmt->mtt == MacroTokenConcat){
-		for(int i = 1; i <= pmt->len; i++) {
-			macro_format_token(&pmt[i], buf + strlen(buf));
-			if(i < pmt->len)
-				sprintf(buf + strlen(buf), "## ");
-		}
-		ret_len = pmt->len + 1;
-	}else{
-		logw("check it! mtt=%d, p_l=%d, raw_s=%s\n",
-				pmt->mtt, pmt->p, pmt->raw_s);
-		sprintf(buf + strlen(buf), "~%s ", pmt->raw_s);
-		ret_len = 1;
-	}
-	return ret_len;
-}
-
 
 // store token created by macro expansion
 // yylex fetch token from this queue firstly
@@ -781,49 +744,6 @@ bool expand_identifier(void) {
 	return true;
 }
 
-int macro_format_arg(macro_arg_t *pma, char *buf) {
-	if(pma->token == ID)
-		sprintf(buf, "%s", pma->id);
-	else if(pma->token == ELLIPSIS) {
-		sprintf(buf, "...");
-	}else if(pma->token == IDELLIPSIS){
-		sprintf(buf, "%s...", pma->id);
-	}else{
-		logw("check it! ma.token=%d\n", pma->token);
-	}
-	return 0;
-}
-
-char *macro_format(macro_t *macro) {
-	if(!macro) return NULL;
-	// format arg
-	char *buf = get_memory_pointer();
-	if(macro->bt == MacroArgs) {
-		sprintf(buf, "#define %s(", macro->id);
-		for(int i = 0; i < macro->argc; i++) {
-			macro_format_arg(&(macro->argv[i]), buf + strlen(buf));
-
-			if(i != macro->argc - 1)
-				sprintf(buf + strlen(buf), ", ");
-		}
-		sprintf(buf + strlen(buf), ") ");
-	}else{
-		sprintf(buf, "#define %s ", macro->id);
-		assert(macro->argc == 0); // number of parameters
-	}
-
-	// format token stream
-	if(macro->bt != MacroNil) {
-		int exlen = 0;
-		for(int i = 0; i < macro->mtlen; i += exlen) {
-			// FIXME: MacroTokenConcat
-			exlen = macro_format_token(&(macro->mt[i]), buf + strlen(buf));
-		}
-	}
-	buf = require_memory(strlen(buf) + 1);
-	return buf;
-}
-
 typedef struct {
 	bool taken;
 	bool saw_else;
@@ -1091,23 +1011,6 @@ void preprocessor() {
 	}
 }
 
-void tokenize_from_string(const char *string) {
-	// reset column
-	yycolumn = 1;
-
-	// create buffer
-	void *buffer_state = yy_scan_string(string);
-
-	// switch to new buffer
-	yy_switch_to_buffer(buffer_state);
-
-	// tokenize string
-	while(yylex() > 0);
-
-	// destroy this scanner
-	yylex_destroy();
-}
-
 static void define_target_flag(char *name) {
 	macro_t *macro = zalloc(sizeof(*macro));
 	macro->id = name;
@@ -1131,214 +1034,6 @@ int init_macro() {
 	vector_init(&cond_buffer, sizeof(conditional_t));
 	token_queue_ptr = malloc(sizeof(queue_t));
 	queue_init(token_queue_ptr, sizeof(buffered_token_t));
-
-#ifdef DEBUG
-	UNIT_TEST_START;
-
-	is_report_to_stdout = false;
-	
-	struct {
-		char *sample, *ans;
-	}test_macro_scan_string[] = {
-		{"#define macro",
-		 "#define macro "},
-		{"#define macro()",
-		 "#define macro() "},
-		{"#define macro() ",
-		 "#define macro() "},
-		{"#define macro(a) ",
-		 "#define macro(a) "},
-		{"#define macro(a) \n",
-		 "#define macro(a) "},
-		{"#define macro(a, b) ",
-		 "#define macro(a, b) "},
-		{"#define macro a e + - extern int * /",
-		 "#define macro a e + - extern int * / "},
-		{"#define macro a b c \\\n d e\n",
-		 "#define macro a b c d e "},
-		{"#define macro() a b c \\\n d e\n",
-		 "#define macro() a b c d e "},
-		{"#define macro() a b c \\/\n d e\n",
-		 "#define macro() a b c / "},
-		{"#define macro(aa) aa vv dd \\/\n d e\n",
-		 "#define macro(aa) @0:aa vv dd / "},
-		{"#define macro(aa) a vv dd \\/\n d e\n",
-		 "#define macro(aa) a vv dd / "},
-		{"#define macro(aa,vv,dd) aa vv dd \\/\n d e\n",
-		 "#define macro(aa, vv, dd) @0:aa @1:vv @2:dd / "},
-		{"#define macro(a,b,c) # a vv dd \\/",
-		 "#define macro(a, b, c) #0:a vv dd / "},
-		{"#define macro(a,b,c) # a",
-		 "#define macro(a, b, c) #0:a "},
-		{"#define macro(a,b,c) # a b ## c",
-		 "#define macro(a, b, c) #0:a @1:b ## @2:c "},
-		{"#define macro(a,b) c##d",
-		 "#define macro(a, b) c ## d "},
-		{"#define macro(a,b) c##d##e",
-		 "#define macro(a, b) c ## d ## e "},
-		{"#define macro(a,b) c##d####e",
-		 "#define macro(a, b) c ## d ## e "},
-		{"#define macro(a,b) c##d## #a",
-		 "#define macro(a, b) c ## d ## #0:a "},
-		{"#define macro(a,b) a##b",
-		 "#define macro(a, b) @0:a ## @1:b "},
-		{"#define macro(a,b,c)  d## vv dd ",
-		 "#define macro(a, b, c) d ## vv dd "},
-		{"#define macro(a,b,c)  a## vv dd ",
-		 "#define macro(a, b, c) @0:a ## vv dd "},
-		{"#define macro(a,b,c)  vv## c dd ",
-		 "#define macro(a, b, c) vv ## @2:c dd "},
-		{"#define macro(a,b,c)  a## c dd ",
-		 "#define macro(a, b, c) @0:a ## @2:c dd "},
-		{"#define macro(a,b,c)  vv## vv##vv dd ",
-		 "#define macro(a, b, c) vv ## vv ## vv dd "},
-		{"#define macro(a,b,c)  vv## vv##a dd ",
-		 "#define macro(a, b, c) vv ## vv ## @0:a dd "},
-		{"#define macro(a,b,c)  vv## a##vv dd ",
-		 "#define macro(a, b, c) vv ## @0:a ## vv dd "},
-		{"#define macro(a,b,c)  a## vv##vv dd ",
-		 "#define macro(a, b, c) @0:a ## vv ## vv dd "},
-		{"#define macro(a,b,c)  a## b##vv dd ",
-		 "#define macro(a, b, c) @0:a ## @1:b ## vv dd "},
-		{"#define macro(a,b,c)  vv ##a## b vv dd ",
-		 "#define macro(a, b, c) vv ## @0:a ## @1:b vv dd "},
-		{"#define macro(a,b,c)  c ##a## b vv dd ",
-		 "#define macro(a, b, c) @2:c ## @0:a ## @1:b vv dd "},
-		{"#define macro(a,b,c)  vv ##vv## a## vv##b##c##as##q vv dd ",
-		 "#define macro(a, b, c) vv ## vv ## @0:a ## vv ## @1:b ## @2:c ## as ## q vv dd "},
-		{"#define macro(a,b,c)  vv ##a## b## vv dd ",
-		 "#define macro(a, b, c) vv ## @0:a ## @1:b ## vv dd "},
-		{"#define macro(a,b,c)  vv #### b## vv dd ",
-		 "#define macro(a, b, c) vv ## @1:b ## vv dd "},
-		{"#define macro(a,b,...)  vv #### b## __VA_ARGS__ vv dd ",
-		 "#define macro(a, b, ...) vv ## @1:b ## @2:__VA_ARGS__ vv dd "},
-		{"#define macro(a,b...)  vv #### b## __VA_ARGS__ vv dd ",
-		 "#define macro(a, b...) vv ## @1:b ## __VA_ARGS__ vv dd "},
-		{"#define macro(a)  vv ## vv ## dd ## cc ",
-		 "#define macro(a) vv ## vv ## dd ## cc "},
-	};
-
-	for(int i = 0; i < sizeof(test_macro_scan_string)/sizeof(test_macro_scan_string[0]); i++) {
-		tokenize_from_string(test_macro_scan_string[i].sample);
-		macro_t *pma = hash_get(&macro_buffer, (void*)"macro", 5);
-		UNIT_TEST_STR_EQUAL(macro_format(pma), test_macro_scan_string[i].ans);
-		hash_destroy_element(&macro_buffer);
-	}
-
-	struct {
-		char *sample;
-		int a[64];
-	} test_macro_expansion_string[] = {
-		{"#define macro(a) a \n"
-			"macro( 1 2 ( 3 4 ) );",
-			{NUM, NUM, LP, NUM, NUM, RP, SEMI}},
-		{"#define macro b \n"
-			"macro( 1 2 ( 34 56 ) );",
-			{ID, LP, NUM, NUM, LP, NUM, NUM, RP, RP, SEMI}},
-		{"#define macro(a...) a\n"
-			"macro( 1 2 , (a));",
-			{NUM, NUM, COMMA, LP, ID, RP, SEMI}},
-		{"#define macro(a, b) a, b\n"
-			"macro(, (a));",
-			{COMMA, LP, ID, RP, SEMI}},
-		{"#define macro(a) d a b c\n"
-			"macro( 2 (a));",
-			{ID, NUM, LP, ID, RP, ID, ID, SEMI}},
-		{"#define macro(a) #a\n"
-			"macro( 2 (a));",
-			{STRING, SEMI}},
-		{"#define macro(a) a##b\n"
-			"macro( 2 (a));",
-			{NUM, LP, ID, RP, ID, SEMI}},
-		{"#define macro a##1##c##d##e\n"
-			"macro;",
-			{ID, SEMI}},
-		{"#define macro(a) a##1##c##d##e\n"
-			"macro( 2 3 );",
-			{NUM, NUM, NUM, SEMI}},
-		{"#define macro(a) #a\n"
-			"macro( 2 (a));",
-			{STRING, SEMI}},
-		{"#define macro(a) int a = 1\n"
-			"macro(a);",
-			{TYPE, ID, ASSIGNOP, NUM, SEMI}},
-		{"#define macro int a = 1\n"
-			"macro();",
-			{TYPE, ID, ASSIGNOP, NUM, LP, RP, SEMI}},
-		{"#define macro(a, ...) int a = 1\n"
-			"macro(1, 2);",
-			{TYPE, NUM, ASSIGNOP, NUM, SEMI}},
-		{"#define macro(a, ...) int a = 1\n"
-			"macro(1, 2, 3);",
-			{TYPE, NUM, ASSIGNOP, NUM, SEMI}},
-		{"#define macro(a, ...) int a = 1\n"
-			"macro(1, 2, 3, 4);",
-			{TYPE, NUM, ASSIGNOP, NUM, SEMI}},
-		{"#define macro_nested(a) int a = 1\n"
-			"#define macro(a) macro##a(4+3)\n"
-			"macro(_nested);",
-			{TYPE, NUM, ADD, NUM, ASSIGNOP, NUM, SEMI}},
-		{"#define macro_nested(a, b) a = b\n"
-			"#define macro(a...) macro##a(4(,),3)\n"
-			"macro( _nested(, _nested) , macro_nested);",
-			{ASSIGNOP, ID, COMMA, NUM, LP, COMMA, RP, ASSIGNOP, NUM, SEMI}},
-		{"#define macro(a, ...) int a = __VA_ARGS__\n"
-			"macro(1, 2, 3, 4);",
-			{TYPE, NUM, ASSIGNOP, NUM, COMMA, NUM, COMMA, NUM, SEMI}},
-		{"#ifndef macro\n"
-			"#define macro(a) ;\n"
-			"macro(1)\n"
-			"#endif",
-			{SEMI}},
-		{"#define macro\n"
-			"#ifdef macro\n"
-			"#undef macro k\n"
-			"#ifndef macro\n"
-			"#define macro(a) ;\n"
-			"#endif\n"
-			"macro(1)\n"
-			"#endif",
-			{SEMI}},
-		{"#if (-+~!~!1+4)*2\n"
-			"#ifdef macro\n"
-			"#undef macro\n"
-			"#ifndef macro\n"
-			"#define macro(a) ;\n"
-			"#endif\n"
-			"macro(1)\n"
-			"#endif",
-			{ID, LP, NUM, RP}},
-		{"#if 1+~!~!1*1\n"
-			"#ifdef macro\n"
-			"#undef macro\n"
-			"#ifndef macro\n"
-			"#define macro(a) ;\n"
-			"#endif\n"
-			"macro(1)\n"
-			"#endif",
-			{ID, LP, NUM, RP}},
-	};
-
-	for(int i = 0; i < sizeof(test_macro_expansion_string)/sizeof(test_macro_expansion_string[0]); i++) {
-		yycolumn = 1;
-		char *string = test_macro_expansion_string[i].sample;
-		yycurline = string;
-		void *buffer_state = yy_scan_string(string);
-		yy_switch_to_buffer(buffer_state);
-		for(int j = 0; j < 64; j++) {
-			int lexval = yylex();
-			UNIT_TEST_ASSERT(lexval == test_macro_expansion_string[i].a[j], "fail at #%d:%d, %s <> %s\n", i, j,
-					token_format(lexval),
-					token_format(test_macro_expansion_string[i].a[j]));
-		}
-		yylex_destroy();
-		hash_destroy_element(&macro_buffer);
-	}
-
-	is_report_to_stdout = true;
-
-	UNIT_TEST_END;
-#endif
 
 	return 0;
 }

@@ -524,6 +524,26 @@ int main(void){
                 self.invoke(NCC, self.src)
                 self.assertEqual(self.invoke(self.exe, status=42).stdout, b'"hello"\n')
 
+    def test_unclosed_nested_conditions(self):
+        for condition in ("(-+~!~!1+4)*2", "1+~!~!1*1"):
+            with self.subTest(condition=condition):
+                self.src.write_text(f"#if {condition}\n#ifdef macro\n#undef macro\n"
+                                    "#ifndef macro\n#define macro(a) ;\n#endif\nmacro(1)\n#endif")
+                error = self.invoke(NCC, "-E", self.src, fails=True)
+                self.assertIn(b"unterminated conditional directive", error.stderr)
+
+    def test_consecutive_token_pastes(self):
+        for definition in (
+            "#define macro(a,b) c##d####e",
+            "#define macro(a,b,c)  vv #### b## vv dd ",
+            "#define macro(a,b,...)  vv #### b## __VA_ARGS__ vv dd ",
+            "#define macro(a,b...)  vv #### b## __VA_ARGS__ vv dd ",
+        ):
+            with self.subTest(definition=definition):
+                self.src.write_text(definition + "\n")
+                error = self.invoke(NCC, "-E", self.src, fails=True)
+                self.assertIn(b"missing right operand of ##", error.stderr)
+
     def test_replacement_errors(self):
         for body in ("## x", "x ##", "x ## ## x", "__VA_ARGS__"):
             with self.subTest(body=body):

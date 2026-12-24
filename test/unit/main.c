@@ -21,5 +21,7 @@ int main(void) {
 	RUN(test_type_system);
 	RUN(test_constant);
 	RUN(test_qualifiers);
+	RUN(test_macro_definitions);
+	RUN(test_macro_expansion);
 	return 0;
 }

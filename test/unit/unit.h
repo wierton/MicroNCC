@@ -25,3 +25,5 @@ void test_basic_types(void);
 void test_type_system(void);
 void test_constant(void);
 void test_qualifiers(void);
+void test_macro_definitions(void);
+void test_macro_expansion(void);
