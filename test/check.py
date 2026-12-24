@@ -36,6 +36,22 @@ class CompilerTest(unittest.TestCase):
         return self.invoke(NCC, "-E", self.src).stdout.decode().strip()
 
 
+class SmokeCorpus(CompilerTest):
+    """Run the original failing sources even if the generator changes."""
+
+    def test_saved_programs(self):
+        sources = sorted((ROOT / "test/smoke").glob("*.c"))
+        self.assertTrue(sources, "missing smoke regression corpus")
+        for source in sources:
+            with self.subTest(source=source.name):
+                self.invoke("gcc", "-std=gnu11", "-O1", source, "-o", "reference")
+                self.invoke(NCC, source, "-o", self.exe)
+                expected = self.invoke(self.work / "reference")
+                actual = self.invoke(self.exe)
+                self.assertEqual(actual.stdout, expected.stdout)
+                self.assertEqual(actual.stderr, expected.stderr)
+
+
 class SmokeRegressions(CompilerTest):
     """Reduced inputs stay reproducible as the random generator evolves."""
 

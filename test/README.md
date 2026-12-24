@@ -13,6 +13,7 @@
 ## 测试文件
 
 - [runtime/](runtime/) 放可运行的程序。[native.sh](native.sh) 检查退出码和标准输出。新增通用程序时，在脚本中添加一行 `check_exit 文件名 预期退出码`，文件名省略 `.c`。其中 `libc.c` 由 [check.py](check.py) 验证 x86-64 系统库链接，`mips_o32.c` 专测 MIPS 调用约定。
+- [smoke/](smoke/) 保存 104 个去重后的历史失败程序原件。文件名记录类别、深度和种子，例如 [layout_d1_seed003.c](smoke/layout_d1_seed003.c)。`make check` 和 `make self-bootstrap` 会直接编译目录内的每份 C 文件，执行并与 GCC 对比。可用 `python3 test/check.py SmokeCorpus` 单独运行，无需生成器。
 - [frontend/](frontend/) 放词法、宏和内联汇编输入，包括故意构造的非法字符及注释。
 - [semantic/](semantic/) 按行为命名，覆盖作用域、表达式、声明、调用及类型检查。[check.py](check.py) 对部分错误样例断言诊断内容。
 - [corpus/](corpus/) 保存历史实验、IR 及 Csmith 输入。实验组保留原始题号，便于对应历史记录。
