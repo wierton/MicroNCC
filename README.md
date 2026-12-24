@@ -4,6 +4,7 @@
 
 <p align="center">
   <strong>用 C 写的实验性 C 编译器，自己生成机器码和 ELF。</strong><br>
+  <a href="#自编译">自编译</a> ·
   <a href="#快速参考">快速参考</a> ·
   <a href="test/runtime/">示例程序</a> ·
   <a href="test/README.md">回归测试</a> ·
@@ -95,11 +96,31 @@ make fuzz PROFILE=fold COUNT=200 SEED=0 DEPTH=5 # 生成并对比 200 份程序
 
 随机测试需要 C++17 编译器和参考编译器的 UBSan 运行库。[查看如何复现失败样例、测量分支覆盖](fuzz/README.md)。
 
+## 自编译
+
+在 Linux x86-64 上执行一次三阶段自举。构建保留仓库根目录的 `ncc`，全部中间文件放在 `build/self-bootstrap/`。
+
+```sh
+make -j self-bootstrap
+build/self-bootstrap/stage3/ncc test/runtime/native.c -o build/hello
+./build/hello
+```
+
+| 阶段 | C 编译器 | 输出 |
+| --- | --- | --- |
+| 1 | 系统 GCC | `stage1/ncc` |
+| 2 | `stage1/ncc -S` | `stage2/ncc` |
+| 3 | `stage2/ncc -S` | `stage3/ncc` |
+
+[自举脚本](test/bootstrap.py) 读取 Makefile 的完整源文件列表，包含词法器、语法分析器和所有后端。后两阶段由上阶段 NCC 完成预处理、解析和 x86-64 汇编生成。GNU `as` 汇编目标文件，GNU `ld` 链接系统启动文件和 glibc。脚本按 Debian / Ubuntu 的 x86-64 目录布局查找运行库。
+
+构建逐字节比较第二、三阶段的每个目标文件和最终 `ncc`。通过后自动用第三阶段编译器运行原生程序和[驱动回归](test/check.py)。任一环节失败都会令构建失败。
+
 ## 支持范围
 
 MicroNCC 实现了 C 的一个子集，支持宏、整数运算、局部变量、递归、循环、`switch` 和 `goto`。x86-64 支持 64 位整数和系统库链接。MIPS32 目前支持 32 位整数和指针传参，内置 `puts`、`putchar`。
 
-前端可解析的语法比后端能执行的更多。通用数组、结构体、浮点运算和全局变量的代码生成仍未完成。当前还不能自举。
+默认 ELF 和 `-c` 路径仍以整数和局部变量为主。自编译使用独立的 [`-S` 路径](hosted/)，复用 NCC 的词法器和预处理器，使用 LP64 类型布局、递归下降解析器和 [Linux 头文件子集](include/hosted/)。它支持自举所需的数组、结构体、全局存储、函数指针和可变参数。按值传递的结构体限于最多 16 字节的整数类布局，`va_arg` 支持整数和指针。两条路径的语法和诊断覆盖范围不同。
 
 ## 快速参考
 
@@ -109,6 +130,8 @@ MicroNCC 实现了 C 的一个子集，支持宏、整数运算、局部变量�
 | 命令 | 用途 |
 | --- | --- |
 | `./ncc input.c -o app` | 指定输出路径，默认生成 `a.out` |
+| `make self-bootstrap` | 三阶段自编译、逐文件比较和回归测试 |
+| `./ncc -S input.c` | 生成 GNU as 可读的 x86-64 汇编 `input.s` |
 | `./ncc -E input.c` | 只做预处理 |
 | `./ncc --print-syntax-tree input.c` | 打印语法树 |
 | `./ncc -c input.c` | 生成 x86-64 可重定位目标文件 |
