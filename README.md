@@ -86,10 +86,11 @@ int main(void) {
 }
 ```
 
-两次比较都应为真。只读右操作数的低 32 位就会把它误判为零。[`fold` 生成器](smoke/fold.cpp) 把同一棵表达式树写成这两种形式，再用 GCC 或 Clang 做交叉验证。这类测试发现的混合整数转换错误已加入[回归测试](test/check.py#L60)。
+两次比较都应为真。只读右操作数的低 32 位就会把它误判为零。[`fold` 生成器](smoke/fold.cpp) 把同一棵表达式树写成这两种形式，再用 GCC 或 Clang 做交叉验证。这类测试发现的混合整数转换错误已加入[回归测试](test/check.py)。
 
 ```sh
-make check                                      # x86-64 回归和源码压测
+make check-unit                                 # 单独运行前端和基础库单元测试
+make check                                      # 单元测试、x86-64 回归和源码压测
 make check-mips check-mips-be                   # QEMU 大小端回归
 make smoke PROFILE=fold COUNT=200 SEED=0 DEPTH=5 # 生成并对比 200 份程序
 ```
@@ -114,7 +115,7 @@ build/self-bootstrap/stage3/ncc test/runtime/native.c -o build/hello
 
 [Makefile](Makefile) 中的 `self-bootstrap` 逐个编译所有模块的 C 源文件，包含词法器、语法分析器和所有后端。后两阶段由上阶段 NCC 完成预处理、解析和 x86-64 汇编生成。GNU `as` 汇编目标文件，GNU `ld` 链接系统启动文件和 glibc。构建按 Debian / Ubuntu 的 x86-64 目录布局查找运行库。
 
-构建逐字节比较第二、三阶段的每个目标文件和最终 `ncc`。通过后自动用第三阶段编译器运行原生程序、[驱动回归](test/check.py)和 305 个固定种子的 [smoke 差分样例](test/README.md#验证自编译产物)。差分测试需要 C++17 编译器和参考编译器的 UBSan 运行库。任一环节失败都会令构建失败。
+构建逐字节比较第二、三阶段的每个目标文件和最终 `ncc`。通过后先用第三阶段的目标文件运行[单元测试](test/unit/)，再用第三阶段编译器运行原生程序、[驱动回归](test/check.py)和 305 个固定种子的 [smoke 差分样例](test/README.md#验证自编译产物)。差分测试需要 C++17 编译器和参考编译器的 UBSan 运行库。任一环节失败都会令构建失败。
 
 ## 支持范围
 

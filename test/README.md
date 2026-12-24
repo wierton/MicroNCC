@@ -5,10 +5,22 @@
 | 命令 | 检查内容 |
 | --- | --- |
 | `make self-bootstrap` | 检查自编译固定点，使用第三阶段的 NCC 跑原生程序、驱动回归和固定种子的 smoke 差分测试 |
-| `make check` | 源码压测、x86-64 程序执行、编译器回归和 GCC 差分测试 |
+| `make check-unit` | 单独构建并执行基础库和前端单元测试 |
+| `make check` | 单元测试、源码压测、x86-64 程序执行、编译器回归和 GCC 差分测试 |
 | `make check-mips` | 用 `qemu-mipsel` 执行小端 MIPS32 测试 |
 | `make check-mips-be` | 用 `qemu-mips` 执行大端 MIPS32 测试 |
 | `make stress` | 递归编译测试和项目源码，检查诊断、崩溃、超时及截断输入 |
+
+## 单元测试
+
+`make check-unit` 将 [unit/](unit/) 下的 C 测试与前端和基础库目标文件链接，生成
+`build/test/unit`。测试不依赖 `DEBUG`，随机操作使用固定种子。任何断言失败都会返回非零状态。
+`make self-bootstrap` 使用同一套测试代码链接第三阶段的目标文件，生成 `build/self-bootstrap/stage3/unit`。
+
+- [containers.c](unit/containers.c) 检查数组、向量、队列、流和哈希冲突。
+- [lexical.c](unit/lexical.c) 检查字符串转义和不同进制的数字扫描。
+- [semantic.c](unit/semantic.c) 检查基本类型、声明、布局、常量折叠和限定符。类型表按 MIPS32 的 4 字节指针布局验证。
+- [preprocessor.c](unit/preprocessor.c) 检查宏定义、展开后的记号序列和诊断。会终止编译进程的非法输入由 [check.py](check.py) 的 `Macros` 在子进程中验证。
 
 ## 测试文件
 
