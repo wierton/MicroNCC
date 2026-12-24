@@ -19,6 +19,8 @@ int warning_at(node_t *root, const char *format, ...);
 
 int note_at(node_t *root, const char *format, ...);
 
+bool parse_translation_unit(void);
+
 int yyerr(const char *format, ...);
 
 int yyerror(const char *, ...);//called only by YACC

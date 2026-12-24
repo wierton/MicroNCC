@@ -279,11 +279,23 @@ class Driver(CompilerTest):
                 self.src.write_text(text)
                 self.invoke(NCC, self.src, fails=True)
 
+    def test_parser_diagnostics(self):
+        self.src.write_text("void f(const char *p, const void *v, size_t len);\n")
+        errors = self.invoke(NCC, self.src, fails=True).stderr
+        self.assertIn(b"input.c:1:", errors.splitlines()[0])
+        self.assertIn(b"missing ';'", errors)
+        self.assertNotIn(b"syntax error", errors)
+
+        self.src.write_text(")\n")
+        errors = self.invoke(NCC, self.src, fails=True).stderr
+        self.assertIn(b"input.c:1:", errors.splitlines()[0])
+        self.assertIn(b"syntax error", errors)
+
     def test_diagnostics(self):
         self.exe.write_bytes(b"previous executable")
         for src, reason in (
             ("int main(){return 1/0;}", b"zero"),
-            ("int main(){return 3", b"syntax error"),
+            ("int main(){return 3", b"missing ';'"),
             ("int f(void); int main(){return f();}", b"undefined function"),
             ("int foo; int main(){return 0;}", b"global storage"),
             ("int main(void){break;}", b"outside a loop"),

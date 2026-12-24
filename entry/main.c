@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include "front/node.h"
+#include "front/error.h"
 #include "front/include.h"
 #include "x86/native.h"
 #include "mips/mips.h"
@@ -10,7 +10,6 @@
 void hosted_compile(const char *path);
 int init_library(void);
 int init_front(void);
-int yyparse(void);
 void print_ast(node_t *);
 void yyrestart(FILE *);
 void preprocessor();
@@ -203,11 +202,8 @@ void compile(const char *file) {
 		preprocessor();
 		if (is_syntax_error) exit(EXIT_FAILURE);
 	}else{
-		/*lalr*/
-		is_syntax_error = false;
-
 		logd("parse the source code...\n");
-		if (yyparse() || is_syntax_error) exit(EXIT_FAILURE);
+		if (!parse_translation_unit()) exit(EXIT_FAILURE);
 
 		/*print ast structure*/
 		if(is_print_ast) {

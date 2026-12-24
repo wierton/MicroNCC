@@ -10,6 +10,7 @@ int is_report_to_stdout = true;
 
 /* global onoff for syntax error */
 bool is_syntax_error;
+static bool reported_error;
 
 extern int yylineno, yycolumn;
 extern node_t *active_node;
@@ -88,7 +89,7 @@ int name(node_t *node, const char *format, ...) {			\
 	return nbytes_write;									\
 }
 
-MAKE_TAG_AT_FUNC(error_at, ERROR_TAG, is_syntax_error = true);
+MAKE_TAG_AT_FUNC(error_at, ERROR_TAG, reported_error = is_syntax_error = true);
 MAKE_TAG_AT_FUNC(warning_at, WARNING_TAG);
 MAKE_TAG_AT_FUNC(note_at, NOTE_TAG);
 
@@ -101,19 +102,29 @@ int name(const char *format, ...) {				\
 	return nbytes_write;									\
 }
 
-MAKE_REPORT_TAG_FUNC(report_error, ERROR_TAG, is_syntax_error = true);
+MAKE_REPORT_TAG_FUNC(report_error, ERROR_TAG, reported_error = is_syntax_error = true);
 MAKE_REPORT_TAG_FUNC(report_warning, WARNING_TAG);
 MAKE_REPORT_TAG_FUNC(report_sorry, SORRY_TAG);
 
 
-/* for compatibility */
+// Bison calls yyerror before the grammar can diagnose the offending token.
 int yyerror(const char *format, ...) {
 	is_syntax_error = true;
-	int nbytes_write;
+	if (!strcmp(format, "syntax error")) return 0;
+
 	va_list ap;
 	va_start(ap, format);
-	nbytes_write = veprintf(format, ap);
-	eprintf("\n");
+	int n = yytag_write_text(format, ap);
 	va_end(ap);
-	return nbytes_write;
+	report_at_active_node(ERROR_TAG);
+	reported_error = true;
+	return n;
+}
+
+bool parse_translation_unit(void) {
+	is_syntax_error = false;
+	reported_error = false;
+	if (yyparse() == 0 && !is_syntax_error) return true;
+	if (!reported_error) report_error("syntax error");
+	return false;
 }
