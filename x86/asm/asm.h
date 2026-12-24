@@ -1,5 +1,5 @@
-#ifndef HOST_H
-#define HOST_H
+#ifndef X86_ASM_H
+#define X86_ASM_H
 #include <ctype.h>
 
 typedef struct HType Type;
@@ -91,6 +91,6 @@ void normalize(Type *);
 void gen_call(Expr *);
 void gen_va(Expr *);
 extern int stack_depth;
-void hosted_return(Type *);
+void x86_asm_return(Type *);
 void memory_expr(Expr *);
 #endif

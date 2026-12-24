@@ -7,7 +7,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NCC = Path(os.environ.get("NCC", ROOT / "ncc")).resolve()
-SOURCES = ("entry", "front", "hosted", "mips", "proj-lib", "test", "x86")
+SOURCES = ("entry", "front", "mips", "proj-lib", "test", "x86")
 
 
 def check(src, work, counts, flags=()):

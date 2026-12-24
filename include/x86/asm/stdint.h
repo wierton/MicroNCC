@@ -1,6 +1,6 @@
 #ifndef NCC_LP64_STDINT
 #define NCC_LP64_STDINT
-#include "../stdint.h"
+#include "../../stdint.h"
 typedef signed char int8_t;
 typedef unsigned char uint8_t;
 typedef short int16_t;

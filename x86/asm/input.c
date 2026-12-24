@@ -1,10 +1,10 @@
-#include "host.h"
+#include "asm.h"
 
 #include "entry/image.h"
 extern char *global_current_filename;
 extern int yylineno;
 extern bool is_syntax_error;
-char *hosted_token(void);
+char *x86_asm_token(void);
 Token *tok;
 FILE *output;
 void fail(char *message) {
@@ -47,10 +47,10 @@ char *ident(void) {
 	return advance();
 }
 
-void hosted_compile(const char *path) {
+void x86_asm_compile(const char *path) {
 	Token **tail = &tok;
 	for (;;) {
-		char *text = hosted_token();
+		char *text = x86_asm_token();
 		Token *t = calloc(1, sizeof(Token));
 		*tail = t;
 		t->line = yylineno;

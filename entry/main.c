@@ -7,7 +7,7 @@
 #include "mips/mips.h"
 #include <sys/stat.h>
 
-void hosted_compile(const char *path);
+void x86_asm_compile(const char *path);
 int init_library(void);
 int init_front(void);
 void print_ast(node_t *);
@@ -92,7 +92,7 @@ char *get_cmd_value(int arg) {
 static void print_help_information(void) {
 	puts("Usage: ncc [options] file.c\n"
 	     "  -o FILE                 Write output to FILE (default a.out)\n"
-	     "  -S                      Emit x86-64 assembly for the hosted C subset\n"
+	     "  -S                      Emit x86-64 assembly\n"
 	     "  -c                      Emit an x86-64 relocatable object\n"
 	     "  -I DIR, -isystem DIR    Add header search paths\n"
 	     "  -L DIR, -l NAME         Link using ld and the requested libraries\n"
@@ -196,7 +196,7 @@ void compile(const char *file) {
 		if (!stat(file, &in) && !stat(output_filename, &out) &&
 		    in.st_dev == out.st_dev && in.st_ino == out.st_ino)
 			loge("input and output refer to the same file\n");
-		hosted_compile(output_filename);
+		x86_asm_compile(output_filename);
 	} else if(is_only_preprocessor) {
 		logd("start preprocessor only...\n");
 		preprocessor();

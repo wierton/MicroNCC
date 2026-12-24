@@ -1344,7 +1344,7 @@ int init_macro() {
 }
 
 // Preserve token boundaries and spelling for the LP64 parser.
-char *hosted_token(void) {
+char *x86_asm_token(void) {
 	int kind = yylex();
 	while (kind == MACRO_LINE) {
 		swallow_until_newline();

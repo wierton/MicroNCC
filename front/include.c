@@ -67,7 +67,7 @@ static FILE *search(const char *name, bool quoted, char *path) {
 		*strrchr(exe, '/') = 0;
 		char dir[PATH_MAX];
 		if (get_cmd_onoff(CmdAssembly) &&
-		    snprintf(dir, sizeof dir, "%s/include/hosted", exe) < PATH_MAX &&
+		    snprintf(dir, sizeof dir, "%s/include/x86/asm", exe) < PATH_MAX &&
 		    (file = try_path(dir, name, path)))
 			return file;
 		if (snprintf(dir, sizeof dir, "%s/include", exe) < PATH_MAX &&

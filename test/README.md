@@ -32,7 +32,7 @@ python3 smoke/run.py 500 --jobs 8 --seed 2442 --ncc "$NCC"
 unset NCC
 ```
 
-[`runtime/hosted.c`](runtime/hosted.c) 专门覆盖 `-S` 的结构体传参、嵌套初始化、间接调用、静态地址和可变参数。压测将 `-S` 和默认 ELF 路径分别检查。
+[`runtime/x86_asm.c`](runtime/x86_asm.c) 专门覆盖 `-S` 的结构体传参、嵌套初始化、间接调用、静态地址和可变参数。压测将 `-S` 和默认 ELF 路径分别检查。
 
 ## 单独复现
 

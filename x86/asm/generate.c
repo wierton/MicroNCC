@@ -1,4 +1,4 @@
-#include "host.h"
+#include "asm.h"
 
 static int loop_exit, loop_next;
 static void convert(Type *a, Type *b) {
@@ -183,7 +183,7 @@ void generate(Expr *e) {
 		control(e);
 	else if (eq(op, "return")) {
 		generate(e->a);
-		hosted_return(function->type->base);
+		x86_asm_return(function->type->base);
 	} else if (eq(op, "break"))
 		emit("jmp .Lend%d", loop_exit);
 	else if (eq(op, "continue"))

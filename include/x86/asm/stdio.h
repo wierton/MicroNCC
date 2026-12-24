@@ -1,6 +1,6 @@
 #ifndef NCC_LP64_STDIO
 #define NCC_LP64_STDIO
-#include "../stdio.h"
+#include "../../stdio.h"
 #include <stdarg.h>
 typedef struct _IO_FILE FILE;
 extern FILE *stdin, *stdout, *stderr;

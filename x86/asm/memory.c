@@ -1,4 +1,4 @@
-#include "host.h"
+#include "asm.h"
 
 void normalize(Type *t) {
 	if (t->kind != H_INT)

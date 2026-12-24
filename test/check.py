@@ -36,12 +36,12 @@ class CompilerTest(unittest.TestCase):
         return self.invoke(NCC, "-E", self.src).stdout.decode().strip()
 
 
-class HostedAssembly(CompilerTest):
-    def test_hosted_abi(self):
-        source = ROOT / "test/runtime/hosted.c"
+class X86Assembly(CompilerTest):
+    def test_x86_asm_abi(self):
+        source = ROOT / "test/runtime/x86_asm.c"
         self.invoke(NCC, "-S", source)
-        self.invoke("as", "--64", "hosted.s", "-o", "hosted.o")
-        self.invoke("gcc", "-no-pie", "hosted.o", "-o", self.exe)
+        self.invoke("as", "--64", "x86_asm.s", "-o", "x86_asm.o")
+        self.invoke("gcc", "-no-pie", "x86_asm.o", "-o", self.exe)
         self.assertEqual(self.invoke(self.exe).stdout, b"60 2 36 \\\n")
 
     def test_no_partial_output(self):

@@ -1,4 +1,4 @@
-#include "host.h"
+#include "asm.h"
 
 // The expression stack holds one eightbyte per scalar. Aggregates use their
 // address until an ABI boundary where integer-class records occupy 1-2 slots.
@@ -123,7 +123,7 @@ void gen_va(Expr *e) {
 	}
 }
 
-void hosted_return(Type *t) {
+void x86_asm_return(Type *t) {
 	if (aggregate(t)) {
 		if (slots(t) == 2)
 			emit("mov 8(%%rax),%%rdx");

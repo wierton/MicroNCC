@@ -1,4 +1,4 @@
-#include "host.h"
+#include "asm.h"
 
 void emit(char *fmt, ...) {
 	va_list ap;

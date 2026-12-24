@@ -5,7 +5,7 @@ CFLAGS := -c -I. -std=c11 -D_POSIX_C_SOURCE=200809L -O0 -Wall -MMD -MP -include 
 LDFLAGS := -r
 OBJ_DIR := build
 COMPILER := ncc
-ALL_PARTS := front proj-lib entry mips x86 hosted
+ALL_PARTS := front proj-lib entry mips x86
 
 .PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)
 
@@ -80,7 +80,7 @@ self-bootstrap:
 			out=$$stage/$${f%.c}; \
 			printf '%s\n' '#define _POSIX_C_SOURCE 200809L' '#define __STDC_VERSION__ 201112L' \
 			    '#include "common.h"' "#include \"$$f\"" > "$$out.c"; \
-			"$$prev/ncc" -S -I. -I"$${f%/*}" -Iinclude/hosted -Iinclude "$$out.c" -o "$$out.s"; \
+			"$$prev/ncc" -S -I. -I"$${f%/*}" -Iinclude/x86/asm -Iinclude "$$out.c" -o "$$out.s"; \
 			$(AS) --64 "$$out.s" -o "$$out.o"; \
 		done; \
 		$(LD) -dynamic-linker /lib64/ld-linux-x86-64.so.2 -o "$$stage/ncc" \
