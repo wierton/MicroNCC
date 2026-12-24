@@ -58,12 +58,14 @@ stress: $(COMPILER)
 include smoke/Makefile.part
 
 BOOT_DIR := build/self-bootstrap
+BOOT_NCC := $(abspath $(BOOT_DIR)/stage3/ncc)
+BOOT_SMOKE_FLAGS = --ncc "$(BOOT_NCC)" --generator "$(FUZZ_GEN)" --jobs $(JOBS) --cc "$(REF_CC)"
 BOOT_SOURCES := $(sort $(foreach part,$(ALL_PARTS),$($(part)_CFILES)))
 BOOT_OBJECTS := $(BOOT_SOURCES:.c=.o)
 BOOT_LIB := /usr/lib/x86_64-linux-gnu
 
 .PHONY: self-bootstrap
-self-bootstrap:
+self-bootstrap: $(FUZZ_GEN)
 	@$(MAKE) --no-print-directory OBJ_DIR=$(BOOT_DIR)/stage1 \
 	    COMPILER=$(BOOT_DIR)/stage1/ncc $(BOOT_DIR)/stage1/ncc
 	@set -e; for stage in $(BOOT_DIR)/stage1 $(BOOT_DIR)/stage2 $(BOOT_DIR)/stage3; do \
@@ -92,5 +94,8 @@ self-bootstrap:
 		cmp "$(BOOT_DIR)/stage2/$$f" "$(BOOT_DIR)/stage3/$$f"; \
 	done
 	@echo "Fixed point verified for $(words $(BOOT_OBJECTS)) objects and ncc"
-	@NCC="$(abspath $(BOOT_DIR)/stage3/ncc)" ./test/native.sh
-	@NCC="$(abspath $(BOOT_DIR)/stage3/ncc)" $(PYTHON) test/check.py
+	@NCC="$(BOOT_NCC)" ./test/native.sh
+	@NCC="$(BOOT_NCC)" $(PYTHON) test/check.py -v
+	@$(PYTHON) smoke/run.py 180 --seed 0 --depth 5 --profile all $(BOOT_SMOKE_FLAGS)
+	@$(PYTHON) smoke/run.py 5 --seed 0 --depth 1 --profile layout $(BOOT_SMOKE_FLAGS)
+	@$(PYTHON) smoke/run.py 120 --seed 0 --depth 5 --profile layout $(BOOT_SMOKE_FLAGS)
