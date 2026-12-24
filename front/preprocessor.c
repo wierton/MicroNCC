@@ -987,7 +987,8 @@ int yylex(void) {
 		token = lex_file();
 	} while (!token && close_include(vector_size(&cond_buffer)));
 	// Enter here so skipped directives and unexpanded macros cannot open scopes.
-	if (token == FOR && !is_only_preprocessor && !get_cmd_onoff(CmdAssembly)) enter_scope();
+	if ((token == LC || token == FOR) && !is_only_preprocessor && !get_cmd_onoff(CmdAssembly))
+		enter_scope();
 	if (!token && vector_size(&cond_buffer)) loge("unterminated conditional directive\n");
 	return token;
 }

@@ -532,6 +532,19 @@ int main(void){
                 error = self.invoke(NCC, "-E", self.src, fails=True)
                 self.assertIn(b"unterminated conditional directive", error.stderr)
 
+    def test_repeated_block_scope(self):
+        self.src.write_text("""#define STEP(x) do { int delta = 1; x += delta; } while (0)
+int main(void) {
+    int sum = 0;
+    STEP(sum);
+    STEP(sum);
+    STEP(sum);
+    return sum;
+}
+""")
+        self.invoke(NCC, self.src)
+        self.invoke(self.exe, status=3)
+
     def test_consecutive_token_pastes(self):
         for definition in (
             "#define macro(a,b) c##d####e",

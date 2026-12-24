@@ -26,11 +26,6 @@ char* register_id(const char *text);
 /* get fileno of FILE pointer */
 int fileno(FILE *stream);
 
-/* increase current action scope depth */
-void enter_scope();
-/* decrease current action scope depth */
-void leave_scope();
-
 /* store line head */
 void store_current_line_head(char *);
 
@@ -185,7 +180,7 @@ linecomment      \/\/.*$
 ")"                 {YY_RETURN(node_sym(RP));}
 "["                 {YY_RETURN(node_sym(LB));}
 "]"                 {YY_RETURN(node_sym(RB));}
-"{"                 {enter_scope();YY_RETURN(node_sym(LC));}
+"{"                 {YY_RETURN(node_sym(LC));}
 "}"                 {YY_RETURN(node_sym(RC));}
 "."                 {YY_RETURN(node_sym(DOT));}
 "->"                {YY_RETURN(node_sym(PTR));}
