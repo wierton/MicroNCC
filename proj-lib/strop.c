@@ -244,7 +244,7 @@ int64_t strint(char **ps, bool *overflow) {
 				break;
 		}
 
-		if(ret < 0 && (ret != 0x8000000000000000ll || !is_neg) && overflow)
+		if(ret < 0 && (ret != INT64_MIN || !is_neg) && overflow)
 			*overflow = true;
 
 		s++;

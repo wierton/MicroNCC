@@ -31,7 +31,7 @@ char *node_format(node_t *);
 extern YYSTYPE yylval;
 
 /* length of current token */
-extern size_t yyleng;
+extern int yyleng;
 
 /* line number and column */
 extern int yylineno, yycolumn;
@@ -1062,7 +1062,7 @@ int yylex(void) {
 		token = lex_file();
 	} while (!token && close_include(vector_size(&cond_buffer)));
 	// Enter here so skipped directives and unexpanded macros cannot open scopes.
-	if (token == FOR && !is_only_preprocessor) enter_scope();
+	if (token == FOR && !is_only_preprocessor && !get_cmd_onoff(CmdAssembly)) enter_scope();
 	if (!token && vector_size(&cond_buffer)) loge("unterminated conditional directive\n");
 	return token;
 }
@@ -1336,4 +1336,17 @@ int init_macro() {
 #endif
 
 	return 0;
+}
+
+// Preserve token boundaries and spelling for the LP64 parser.
+char *hosted_token(void) {
+	int kind = yylex();
+	while (kind == MACRO_LINE) {
+		swallow_until_newline();
+		kind = yylex();
+	}
+	if (!kind) return NULL;
+	if (!strcmp(yytext, "__LINE__")) return sformat("%d", yylval.VAL_OF(pnd).i32);
+	if (!strcmp(yytext, "__FILE__")) return sformat("\"%s\"", yylval.VAL_OF(pnd).string);
+	return strdup(yytext);
 }

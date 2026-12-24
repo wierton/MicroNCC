@@ -5,7 +5,7 @@ CFLAGS := -c -I. -std=c11 -D_POSIX_C_SOURCE=200809L -O0 -Wall -MMD -MP -include 
 LDFLAGS := -r
 OBJ_DIR := build
 COMPILER := ncc
-ALL_PARTS := front proj-lib entry mips x86
+ALL_PARTS := front proj-lib entry mips x86 hosted
 
 .PHONY: branch-cover count run run-preprocessor clean gdb $(ALL_PARTS)
 
@@ -56,3 +56,9 @@ stress: $(COMPILER)
 	@$(PYTHON) test/stress.py
 
 include fuzz/Makefile.part
+
+.PHONY: self-bootstrap
+self-bootstrap:
+	@$(MAKE) --no-print-directory OBJ_DIR=build/self-bootstrap/stage1 \
+	    COMPILER=build/self-bootstrap/stage1/ncc build/self-bootstrap/stage1/ncc
+	@$(PYTHON) test/bootstrap.py $(shell $(CC) -print-file-name=crtbegin.o) $(foreach part,$(ALL_PARTS),$($(part)_CFILES))

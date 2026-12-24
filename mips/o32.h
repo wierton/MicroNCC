@@ -1,4 +1,5 @@
-#pragma once
+#ifndef NCC_MIPS_O32_H
+#define NCC_MIPS_O32_H
 #include "front/ast.h"
 
 // MIPS32r2 Linux. Expressions leave a single word in v0.
@@ -73,3 +74,5 @@ void mips_start(void);
 void mips_exit(void);
 void mips_write_linux(const char *path);
 void mips_output_builtin(bool newline);
+
+#endif

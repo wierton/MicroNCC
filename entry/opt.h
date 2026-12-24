@@ -8,6 +8,7 @@ enum {
 	CmdNoSemanticAnalysis,
 	CmdOutput,
 	CmdObject,
+	CmdAssembly,
 	CmdMipsTarget,
 	CmdMipsBigEndian,
 /* declare your own opt here

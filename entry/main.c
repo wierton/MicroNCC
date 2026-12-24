@@ -7,6 +7,7 @@
 #include "mips/mips.h"
 #include <sys/stat.h>
 
+void hosted_compile(const char *path);
 int init_library(void);
 int init_front(void);
 int yyparse(void);
@@ -63,6 +64,7 @@ static struct {
 	[CmdPrintReduceStep]    = {NULL, "print-reduce-step"},
 	[CmdPreprocessOnly]     = {"E", NULL},
 	[CmdNoSemanticAnalysis] = {NULL, "no-semantic-analysis"},
+	[CmdAssembly]           = {"S", NULL},
 	[CmdObject]             = {"c", NULL},
 	[CmdOutput]             = {"o:", NULL},
 	[CmdMipsBigEndian]      = {NULL, "mips-be"},
@@ -91,6 +93,7 @@ char *get_cmd_value(int arg) {
 static void print_help_information(void) {
 	puts("Usage: ncc [options] file.c\n"
 	     "  -o FILE                 Write output to FILE (default a.out)\n"
+	     "  -S                      Emit x86-64 assembly for the hosted C subset\n"
 	     "  -c                      Emit an x86-64 relocatable object\n"
 	     "  -I DIR, -isystem DIR    Add header search paths\n"
 	     "  -L DIR, -l NAME         Link using ld and the requested libraries\n"
@@ -155,14 +158,14 @@ static void parse_arguments(int argc, char **argv) {
 	if (vector_size(&cmd_files) != 1) loge("expected one input file\n");
 	global_current_filename = *(char **)vector_ptr(&cmd_files);
 	output_filename = get_cmd_onoff(CmdOutput) ? get_cmd_value(CmdOutput) : "a.out";
-	if (get_cmd_onoff(CmdObject) && !get_cmd_onoff(CmdOutput)) {
+	if ((get_cmd_onoff(CmdObject) || get_cmd_onoff(CmdAssembly)) && !get_cmd_onoff(CmdOutput)) {
 		const char *base = strrchr(global_current_filename, '/');
 		base = base ? base + 1 : global_current_filename;
 		output_filename = malloc(strlen(base) + 3);
 		strcpy(output_filename, base);
 		char *ext = strrchr(output_filename, '.');
 		if (ext) *ext = 0;
-		strcat(output_filename, ".o");
+		strcat(output_filename, get_cmd_onoff(CmdAssembly) ? ".s" : ".o");
 	}
 }
 
@@ -187,7 +190,15 @@ void compile(const char *file) {
 	yycurline = yytext;
 	reset_yylines();
 
-	if(is_only_preprocessor) {
+	if (get_cmd_onoff(CmdAssembly)) {
+		if (is_only_preprocessor || get_cmd_onoff(CmdObject) || get_cmd_onoff(CmdMipsTarget))
+			loge("-S cannot be combined with -E, -c or MIPS\n");
+		struct stat in, out;
+		if (!stat(file, &in) && !stat(output_filename, &out) &&
+		    in.st_dev == out.st_dev && in.st_ino == out.st_ino)
+			loge("input and output refer to the same file\n");
+		hosted_compile(output_filename);
+	} else if(is_only_preprocessor) {
 		logd("start preprocessor only...\n");
 		preprocessor();
 		if (is_syntax_error) exit(EXIT_FAILURE);
