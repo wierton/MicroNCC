@@ -865,8 +865,11 @@ static int conditional(int directive) {
 		if (directive == MACRO_IF) {
 			take = match_const_macro_exp();
 		} else {
-			if (swallow_space() != ID) loge("expected macro name in conditional directive\n");
-			take = (find_macro_by_id(yylval.pnd->id) != NULL) == (directive == MACRO_IFDEF);
+			swallow_space();
+			// C keywords are identifiers in preprocessing directives.
+			if (!isalpha((unsigned char)*yytext) && *yytext != '_')
+				loge("expected macro name in conditional directive\n");
+			take = (find_macro_by_id(yytext) != NULL) == (directive == MACRO_IFDEF);
 			end_directive();
 		}
 		conditional_t group = {take, false};

@@ -115,8 +115,8 @@ oct              0[0-7]+
 int_suffix       (?i:(l|u|ll|lu|ul|llu|ull))
 int              ({dec}|{hex}|{oct}){int_suffix}?
 invalidnum       \.*[0-9][_a-zA-Z0-9\.]*
-string           \"([^\"]*(\\\")?)*\"
-literal          \'([^\']*(\\\')?)*\'
+string           \"([^\"\\\n]|\\.)*\"
+literal          \'([^\'\\\n]|\\.)*\'
 id               [_a-zA-Z][_a-zA-Z0-9]*
 nb               [ \t\f\r]*
 linecomment      \/\/.*$
