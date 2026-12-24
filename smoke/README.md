@@ -4,20 +4,20 @@
 NCC 或外部生成器。自动对比使用 Python 3、GCC 或 Clang，以及参考编译器对应的 UBSan 运行库。
 
 ```sh
-make fuzz-gen
-./build/fuzz-gen --seed 23 > build/example.c
-./build/fuzz-gen --seed 23 --count 100 --out build/examples
+make smoke-gen
+./build/smoke-gen --seed 23 > build/example.c
+./build/smoke-gen --seed 23 --count 100 --out build/examples
 ```
 
 单例写到标准输出。批量模式要求一个尚不存在的目录，每个程序一个 C 文件，
-标准输出逐行列出文件名和检查方式。用 `./build/fuzz-gen --help` 查看选项。
+标准输出逐行列出文件名和检查方式。用 `./build/smoke-gen --help` 查看选项。
 
 ## 生成、编译和对比
 
 ```sh
-make fuzz COUNT=1000 SEED=0 JOBS=8
-make fuzz COUNT=1000 PROFILE=run REF_CC=clang
-./fuzz/run.sh 100 --seed 42 -j 4 --depth 4 --keep
+make smoke COUNT=1000 SEED=0 JOBS=8
+make smoke COUNT=1000 PROFILE=run REF_CC=clang
+./smoke/run.sh 100 --seed 42 -j 4 --depth 4 --keep
 ```
 
 `COUNT` 是生成的程序数。省略种子时脚本会随机选择并打印首个种子。第 i 个程序
@@ -31,14 +31,14 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 | 组合测试 | `explore` | `mixed`、`precedence`、`abi`、`effects` |
 | 前端样例 | `parse` | `records`、`declarators`、`extensions` |
 
-用 `make fuzz COUNT=256 PROFILE=explore SEED=0 JOBS=8` 集中检查跨类型和求值顺序。
+用 `make smoke COUNT=256 PROFILE=explore SEED=0 JOBS=8` 集中检查跨类型和求值顺序。
 
 - `mixed` 在同一棵表达式树中混用 32/64 位有符号和无符号整数，分别输出值与 sizeof。
 - `precedence` 对同一串无符号运算分别输出省略括号和按优先级显式分组的结果。除数和模数用按位或保证非零。
 - `abi` 随机生成 2 至 6 个异型参数的函数，嵌套调用已经定义的函数，检查参数传递和返回值。
 - `effects` 用逗号、短路和条件表达式组合自增及无符号复合赋值，每步同时输出表达式结果和所有可写变量。
 
-用 `make fuzz PROFILE=fold COUNT=200 SEED=0 DEPTH=5 JOBS=8` 专测常量折叠。
+用 `make smoke PROFILE=fold COUNT=200 SEED=0 DEPTH=5 JOBS=8` 专测常量折叠。
 生成器从同一棵表达式树输出两份代码，分别用带类型后缀的字面量和相同类型的局部变量。
 输入涵盖零、符号位边界和随机值，算术使用无符号类型，除数保证非零，移位量限制在 0 到 31。
 参考程序的每对结果必须相等，再逐行与 NCC 对比。
@@ -47,7 +47,7 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 例如固定生成控制流程序并用 GCC 对比。
 
 ```sh
-./fuzz/run.sh 500 --profile control --seed 0 --cc gcc --timeout 5 -j 8
+./smoke/run.sh 500 --profile control --seed 0 --cc gcc --timeout 5 -j 8
 ```
 
 - 运行样例分别由 NCC 和参考编译器编译，逐字节比较标准输出、标准错误及退出状态。程序可以合法返回非零值。
@@ -58,7 +58,7 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 
 ## 定位差异
 
-每个批次默认写入 `fuzz/results/` 下的独立目录，或用 `--out` 指定新目录。
+每个批次默认写入 `smoke/results/` 下的独立目录，或用 `--out` 指定新目录。
 `summary.json` 记录参数、类别分布和汇总，`cases.jsonl` 每行对应一例。
 `unique_shapes` 是归一化标识符、字面量和排版后的记号序列去重数，只衡量文本结构多样性。
 
@@ -70,19 +70,19 @@ make fuzz COUNT=1000 PROFILE=run REF_CC=clang
 `result.json`。`--keep` 同时保留成功样例。复现时使用失败记录里的类别、种子和深度。
 
 ```sh
-./fuzz/run.sh 1 --seed 23 --profile control --depth 3 --keep
-./build/fuzz-gen --seed 23 --profile control --depth 3 > build/repro.c
+./smoke/run.sh 1 --seed 23 --profile control --depth 3 --keep
+./build/smoke-gen --seed 23 --profile control --depth 3 > build/repro.c
 ```
 
 ## 验证生成器
 
 ```sh
-make fuzz-check
-make fuzz-coverage
+make smoke-check
+make smoke-coverage
 ```
 
-`fuzz-check` 测试批量与单例复现、参数边界、差异保留和 UBSan 分类。
-`fuzz-coverage` 在 `build/trace/` 单独构建开启 Bison 追踪的 NCC，按
+`smoke-check` 测试批量与单例复现、参数边界、差异保留和 UBSan 分类。
+`smoke-coverage` 在 `build/trace/` 单独构建开启 Bison 追踪的 NCC，按
 `front/syntax.y` 的行号核对实际归约。只统计源码语法分支，排除错误恢复、
 内部类型转换和坏节点。先运行 110 个通用样例，再加入 1 个 `ncc-asm` 专用样例。
 NCC 的汇编 clobber 操作数允许字符串后接表达式，GCC 不接受这种写法，因此这个样例
@@ -91,11 +91,11 @@ NCC 的汇编 clobber 操作数允许字符串后接表达式，GCC 不接受这
 
 ## 观察分支覆盖增量
 
-`make fuzz-branches COUNT=120 DEPTH=5 SEED=0` 使用 GCC 和匹配版本的 gcov（需支持 JSON）。
+`make smoke-branches COUNT=120 DEPTH=5 SEED=0` 使用 GCC 和匹配版本的 gcov（需支持 JSON）。
 它在临时目录构建带计数器的 NCC，先编译 COUNT 个原有可执行样例，再编译 COUNT 个
 `fold` 样例。每次编译后读取累计计数，只保留首次命中新分支的源码。
 结果写入 `build/corpus-*/coverage.json`，记录各阶段命中数、分支总数和每份保留源码
 新增的分支（文件、行号、行内分支序号）。保留集合受样例顺序影响。
 
 统计范围为 `front/constant.c`、`front/seman.c`、`x86/expression.c` 和 `x86/codegen.c`。
-比较增量时要使用相同的编译器构建和选项。这个目标只测编译过程，运行结果由 `make fuzz` 检查。
+比较增量时要使用相同的编译器构建和选项。这个目标只测编译过程，运行结果由 `make smoke` 检查。

@@ -38,14 +38,14 @@ def options():
     targets.add_argument("--qemu-mipsel", metavar="PATH", help="run little-endian O32 outputs")
     targets.add_argument("--qemu-mips", metavar="PATH", help="run big-endian O32 outputs")
     parser.add_argument("--ncc", type=Path, default=ROOT / "ncc")
-    parser.add_argument("--generator", type=Path, default=ROOT / "build/fuzz-gen")
+    parser.add_argument("--generator", type=Path, default=ROOT / "build/smoke-gen")
     parser.add_argument("--profile", default="all")
     parser.add_argument("--depth", type=int, choices=range(1, 6), default=3)
     parser.add_argument("--out", type=Path, help="new result directory")
     parser.add_argument("--keep", action="store_true", help="retain successful cases too")
     args = parser.parse_args()
     if args.profile == "ncc-asm":
-        parser.error("ncc-asm is NCC-only; use make fuzz-coverage")
+        parser.error("ncc-asm is NCC-only; use make smoke-coverage")
     args.emulator = args.qemu_mipsel or args.qemu_mips
     if args.emulator:
         path = shutil.which(args.emulator)
@@ -199,7 +199,7 @@ def main():
         root = args.out.resolve()
         root.mkdir(parents=True, exist_ok=False)
     else:
-        base = ROOT / "fuzz/results"
+        base = ROOT / "smoke/results"
         base.mkdir(parents=True, exist_ok=True)
         root = Path(tempfile.mkdtemp(prefix=datetime.now().strftime("%Y%m%d-%H%M%S-"), dir=base))
     print(f"seed={args.seed} count={args.count} profile={args.profile} ref={args.cc}", flush=True)

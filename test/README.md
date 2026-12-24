@@ -17,7 +17,7 @@
 - [semantic/](semantic/) 按行为命名，覆盖作用域、表达式、声明、调用及类型检查。[check.py](check.py) 对部分错误样例断言诊断内容。
 - [corpus/](corpus/) 保存历史实验、IR 及 Csmith 输入。实验组保留原始题号，便于对应历史记录。
 
-[stress.py](stress.py) 会自动发现以上目录里的 C 文件。压测允许编译器明确拒绝输入，只检查编译过程，不执行生成的程序。随机生成和差分测试另见 [fuzz/](../fuzz/README.md)。
+[stress.py](stress.py) 会自动发现以上目录里的 C 文件。压测允许编译器明确拒绝输入，只检查编译过程，不执行生成的程序。随机生成和差分测试另见 [smoke/](../smoke/README.md)。
 
 ## 验证自编译产物
 
@@ -27,8 +27,8 @@ export NCC="$PWD/build/self-bootstrap/stage3/ncc"
 python3 test/stress.py
 ./test/native.sh qemu-mipsel
 ./test/native.sh qemu-mips --mips-be
-make fuzz-gen
-python3 fuzz/run.py 500 --jobs 8 --seed 2442 --ncc "$NCC"
+make smoke-gen
+python3 smoke/run.py 500 --jobs 8 --seed 2442 --ncc "$NCC"
 unset NCC
 ```
 

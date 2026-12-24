@@ -55,7 +55,7 @@ check: $(COMPILER) stress
 stress: $(COMPILER)
 	@$(PYTHON) test/stress.py
 
-include fuzz/Makefile.part
+include smoke/Makefile.part
 
 BOOT_DIR := build/self-bootstrap
 BOOT_SOURCES := $(sort $(foreach part,$(ALL_PARTS),$($(part)_CFILES)))

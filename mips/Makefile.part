@@ -23,7 +23,7 @@ check-mips: $(COMPILER)
 .PHONY: fuzz-mips-be
 fuzz-mips: emulator = --qemu-mipsel "$(QEMU_MIPSEL)"
 fuzz-mips-be: emulator = --qemu-mips "$(QEMU_MIPS)"
-fuzz-mips fuzz-mips-be: $(COMPILER) $(OBJ_DIR)/fuzz-gen
-	@$(PYTHON) fuzz/run.py $(COUNT) --jobs $(JOBS) --cc "$(REF_CC)" \
+fuzz-mips fuzz-mips-be: $(COMPILER) $(OBJ_DIR)/smoke-gen
+	@$(PYTHON) smoke/run.py $(COUNT) --jobs $(JOBS) --cc "$(REF_CC)" \
 		--profile freestanding $(emulator) \
 		--depth $(DEPTH) $(if $(SEED),--seed $(SEED))

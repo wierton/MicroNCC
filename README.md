@@ -8,7 +8,7 @@
   <a href="#快速参考">快速参考</a> ·
   <a href="test/runtime/">示例程序</a> ·
   <a href="test/README.md">回归测试</a> ·
-  <a href="fuzz/README.md">差分测试</a>
+  <a href="smoke/README.md">差分测试</a>
 </p>
 
 ## 同一份 C 程序，三种 Linux 可执行文件
@@ -86,15 +86,15 @@ int main(void) {
 }
 ```
 
-两次比较都应为真。只读右操作数的低 32 位就会把它误判为零。[`fold` 生成器](fuzz/fold.cpp) 把同一棵表达式树写成这两种形式，再用 GCC 或 Clang 做交叉验证。这类测试发现的混合整数转换错误已加入[回归测试](test/check.py#L60)。
+两次比较都应为真。只读右操作数的低 32 位就会把它误判为零。[`fold` 生成器](smoke/fold.cpp) 把同一棵表达式树写成这两种形式，再用 GCC 或 Clang 做交叉验证。这类测试发现的混合整数转换错误已加入[回归测试](test/check.py#L60)。
 
 ```sh
 make check                                      # x86-64 回归和源码压测
 make check-mips check-mips-be                   # QEMU 大小端回归
-make fuzz PROFILE=fold COUNT=200 SEED=0 DEPTH=5 # 生成并对比 200 份程序
+make smoke PROFILE=fold COUNT=200 SEED=0 DEPTH=5 # 生成并对比 200 份程序
 ```
 
-随机测试需要 C++17 编译器和参考编译器的 UBSan 运行库。[查看如何复现失败样例、测量分支覆盖](fuzz/README.md)。
+随机测试需要 C++17 编译器和参考编译器的 UBSan 运行库。[查看如何复现失败样例、测量分支覆盖](smoke/README.md)。
 
 ## 自编译
 
@@ -212,8 +212,8 @@ echo $?    # 42
 <summary>MIPS32 调用约定与差分测试</summary>
 
 ```sh
-make fuzz-mips COUNT=500 DEPTH=5 SEED=0 JOBS=8
-make fuzz-mips-be COUNT=500 DEPTH=5 SEED=500 JOBS=8
+make smoke-mips COUNT=500 DEPTH=5 SEED=0 JOBS=8
+make smoke-mips-be COUNT=500 DEPTH=5 SEED=500 JOBS=8
 ```
 
 可以用 `TESTCASE` 更换示例，用 `QEMU_MIPSEL` 和 `QEMU_MIPS` 指定模拟器路径。
