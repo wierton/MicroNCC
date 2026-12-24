@@ -36,6 +36,52 @@ class CompilerTest(unittest.TestCase):
         return self.invoke(NCC, "-E", self.src).stdout.decode().strip()
 
 
+class SmokeRegressions(CompilerTest):
+    """Reduced inputs stay reproducible as the random generator evolves."""
+
+    def test_for_initializer_scope(self):
+        # The original seeds 23, 34 and 56 reused the counter name.
+        self.src.write_text("""int main(void) {
+    int sum = 0;
+    for (int i = 0; i < 3; ++i) sum += i;
+    for (int i = 0; i < 4; ++i) sum += i;
+    int i = 10;
+    return sum + i;
+}
+""")
+        self.invoke(NCC, self.src)
+        self.invoke(self.exe, status=19)
+
+    def test_identifier_list_order(self):
+        self.src.write_text("""static int legacy(a, b, c) { return a*100 + b*10 + c; }
+int main(void) { return legacy(1, 2, 3); }
+""")
+        self.invoke(NCC, self.src)
+        self.invoke(self.exe, status=123)
+
+    def test_callback_qualifiers_and_postfix_casts(self):
+        self.src.write_text("""struct Row { int value; };
+unsigned int read_row(struct Row *p, int a[], int (*fn)(int)) {
+    int (*const volatile cb)(int) = fn;
+    return (unsigned int)p->value + (unsigned int)a[0] + (unsigned int)cb(1)
+         + (cb == fn);
+}
+""")
+        self.invoke(NCC, "--print-syntax-tree", self.src)
+
+    def test_enum_and_statement_expression(self):
+        self.src.write_text("""enum Kind { A, B };
+enum Kind kind = B;
+int value(void) { return 1 + ({ int t = kind; t; }); }
+""")
+        self.invoke(NCC, "--print-syntax-tree", self.src)
+
+    def test_forwarded_stringification(self):
+        self.assertEqual(self.preprocess("""#define TEXT(x) #x
+#define FORWARD(x) TEXT(x)
+FORWARD(unsigned   long long)"""), '"unsigned long long"')
+
+
 class X86Assembly(CompilerTest):
     def test_x86_asm_abi(self):
         source = ROOT / "test/runtime/x86_asm.c"
