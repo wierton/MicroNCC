@@ -571,17 +571,4 @@ void init_type() {
 	construct_type_relations();
 
 	reset_btarr_state();
-
-#ifdef DEBUG
-	UNIT_TEST_START;
-
-	for(int i = 0; i < BT_SEPARATOR; i++) {
-		type_t *type = convert_btype_to_pointer(i);
-		UNIT_TEST_EQUAL(type->bt, i);
-		UNIT_TEST_EQUAL(type->w, btype_width[i]);
-	}
-
-	UNIT_TEST_END;
-
-#endif
 }

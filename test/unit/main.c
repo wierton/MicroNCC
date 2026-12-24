@@ -3,7 +3,7 @@
 int init_library(void);
 int init_front(void);
 
-// Link the front end without the command-line driver.
+// The legacy type tables describe the MIPS32 data model.
 char *global_current_filename = "<unit>";
 bool get_cmd_onoff(int arg) { return arg == CmdMipsTarget; }
 
@@ -15,5 +15,11 @@ int main(void) {
 	RUN(test_queue);
 	RUN(test_stream);
 	RUN(test_hash);
+	init_front();
+	RUN(test_lexical);
+	RUN(test_basic_types);
+	RUN(test_type_system);
+	RUN(test_constant);
+	RUN(test_qualifiers);
 	return 0;
 }

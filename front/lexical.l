@@ -631,77 +631,11 @@ YY_BUFFER_STATE yy_current_buffer() {
 	return YY_CURRENT_BUFFER;
 }
 
-void scan_from_string(const char *string) {
-	extern bool is_syntax_error;
-
-	is_syntax_error = false;
-	YY_BUFFER_STATE buffer_state = yy_scan_string(string);
-	yy_switch_to_buffer(buffer_state);
-	reset_yylines();
-	yyparse();
-	yylex_destroy();
-}
-
 char yy_end_char() {
 	return yy_hold_char;
 }
 
 int init_lexical() {
 	vector_init(&yylines, sizeof(char *));
-#ifdef DEBUG
-	/* unit test of register_string */
-	UNIT_TEST_START;
-	const char *ss[] = {
-		"\"Hello World!\"",
-		"\"prefix\"\"\\n\\r\\t\\\\suffix\"",
-		"\"prefix\" \r\n  \t  \"suffix\"",
-		"\"pre\\\"fix\"  \t\n \"suf\\\"fix\"",
-		"\"\\x48\\x65\\x6c\\x6c\\x6f\\x20\\x57\\x6f\\x72\\x6c\\x64\\x21\"",
-		"\"\\0110\\0145\\0154\\0154\\0157\\040\\0127\\0157\\0162\\0154\\0144\\041\""
-	};
-	const char *ans[] = {
-		"Hello World!",
-		"prefix\n\r\t\\suffix",
-		"prefixsuffix",
-		"pre\"fixsuf\"fix",
-		"Hello World!",
-		"Hello World!"
-	};
-
-	int test_len = sizeof(ss)/sizeof(ss[0]);
-	for(int i = 0; i < test_len; i++)
-	{
-		char* p = register_string(ss[i]);
-		UNIT_TEST_ASSERT(strcmp(p, ans[i]) == 0, "fail at case #%d, should be '%s' but got '%s'.", i, ans[i], p);
-	}
-
-	const char *ns[] = {
-		"12345678", "98765432", "87654321", "7654321",
-		"7fa", "6ffaewr",
-	};
-
-	const int nas[] = {
-		01234567, 12345678, 0x12345678,
-		00, 98765432, 0x98765432,
-		00, 87654321, 0x87654321,
-		07654321, 7654321, 0x7654321,
-		07, 7, 0x7fa,
-		06, 6, 0x6ffae,
-	};
-
-	for(int i = 0; i < sizeof(ns)/sizeof(ns[0]); i++) {
-		char *p = (char *)ns[i];
-		int a = next_number(&p, 8);
-		UNIT_TEST_ASSERT(a == nas[3 * i], "fail at case #%d, oct, should be %d but got %d.", i, nas[3 * i], a);
-		p = (char *)ns[i];
-		a = next_number(&p, 10);
-		UNIT_TEST_ASSERT(a == nas[3 * i + 1], "fail at case #%d, dec, should be %d but got %d.", i, nas[3 * i + 1], a);
-		p = (char *)ns[i];
-		a = next_number(&p, 16);
-		UNIT_TEST_ASSERT(a == nas[3 * i + 2], "fail at case #%d, hex, should be %d but got %d.", i, nas[3 * i + 2], a);
-	}
-
-	UNIT_TEST_END;
-#endif
 	return 0;
 }

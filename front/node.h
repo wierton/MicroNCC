@@ -179,9 +179,6 @@ typedef void (*node_handler_t)(node_t *);
 /* analyse syntax of a single production */
 void semantic_analysis(node_t *root);
 
-/*scan string and parse it*/
-void scan_from_string(const char *string);
-
 /* format lexval */
 char *token_format(int lexval);
 
